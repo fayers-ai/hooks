@@ -22,6 +22,8 @@ from cline_hooks.core.plugin import recover_scripts
 from cline_hooks.core.user_install import is_venv_scripts_dir, resolve_user_binary
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from cline_hooks.core.protocol import HookRegistration, Protocol
 
 
@@ -238,21 +240,15 @@ class JsonHookInstaller(Installer):
         rewritten = 0
         for registration in protocol_cls.supported_hooks.values():
             current = existing.get(registration.native_name, [])
-            installed = False
-            for entry in current:
-                if not isinstance(entry, dict):
-                    continue
-                for handler in self.entry_handlers(entry):
-                    old = str(handler.get("command", "")).removeprefix(self.command("", protocol_cls))
-                    if Path(old).name not in names:
-                        continue
-                    installed = True
-                    keep = not force and Path(old).exists() and not is_venv_scripts_dir(Path(old).parent)
-                    command = self.command(old if keep else str(binary), protocol_cls)
-                    if handler["command"] != command:
-                        handler["command"] = command
-                        rewritten += 1
-            if not installed:
+            own = [
+                handler
+                for entry in current
+                if isinstance(entry, dict)
+                for handler in self.entry_handlers(entry)
+                if Path(self._handler_binary(handler, protocol_cls)).name in names
+            ]
+            rewritten += sum(self._repoint(handler, binary, protocol_cls, force=force) for handler in own)
+            if not own:
                 new_entry = self.build_entry(binary, registration)
                 for handler in self.entry_handlers(new_entry):
                     handler["command"] = self.command(str(binary), protocol_cls)
@@ -268,6 +264,43 @@ class JsonHookInstaller(Installer):
             print(f"Updated the cline-hook path in {rewritten} hook(s) in {config_path}.")
         if not added and not rewritten:
             print(f"{config_path} already has all cline-hooks entries.")
+
+    def _handler_binary(self, handler: dict[str, Any], protocol_cls: type[Protocol]) -> str:
+        """Return the binary path a handler's command runs, without the frontend's command prefix."""
+        return str(handler.get("command", "")).removeprefix(self.command("", protocol_cls))
+
+    def _repoint(self, handler: dict[str, Any], binary: Path, protocol_cls: type[Protocol], *, force: bool) -> bool:
+        """Point a cline-hook handler at `binary`, keeping a still-existing path outside a virtual environment.
+
+        Returns:
+            Whether the handler's command changed.
+        """
+        old = self._handler_binary(handler, protocol_cls)
+        keep = not force and Path(old).exists() and not is_venv_scripts_dir(Path(old).parent)
+        command = self.command(old if keep else str(binary), protocol_cls)
+        if handler["command"] == command:
+            return False
+        handler["command"] = command
+        return True
+
+    def _drop_own(self, entries: list[object], is_own: Callable[[dict[str, Any]], bool]) -> tuple[list[object], int]:
+        """Remove the cline-hook handlers from an event's entries, dropping an entry left with no handler.
+
+        Returns:
+            The entries kept, and the number of handlers removed.
+        """
+        kept: list[object] = []
+        removed = 0
+        for entry in entries:
+            handlers = self.entry_handlers(entry) if isinstance(entry, dict) else []
+            own = [handler for handler in handlers if is_own(handler)]
+            removed += len(own)
+            if handlers and len(own) == len(handlers):
+                continue
+            if own and isinstance(entry, dict):
+                entry["hooks"] = [handler for handler in entry["hooks"] if handler not in own]
+            kept.append(entry)
+        return kept, removed
 
     def uninstall(self, protocol_cls: type[Protocol], target: str | None) -> None:
         """Remove the cline-hook handlers from the frontend's JSON config.
@@ -303,16 +336,8 @@ class JsonHookInstaller(Installer):
             if not isinstance(entries, list):
                 kept_events[event] = entries
                 continue
-            kept_entries = []
-            for entry in entries:
-                handlers = self.entry_handlers(entry) if isinstance(entry, dict) else []
-                own = [handler for handler in handlers if is_own(handler)]
-                removed += len(own)
-                if handlers and len(own) == len(handlers):
-                    continue
-                if own:
-                    entry["hooks"] = [handler for handler in entry["hooks"] if handler not in own]
-                kept_entries.append(entry)
+            kept_entries, dropped = self._drop_own(entries, is_own)
+            removed += dropped
             if kept_entries or not entries:
                 kept_events[event] = kept_entries
         if not removed:

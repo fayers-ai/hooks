@@ -4,10 +4,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from cline_hooks.core.hook_kwargs import TrackToolUseKwargs
-from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent
+from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent, reset_on_lifecycle
 from cline_hooks.core.state import PluginStateStore
 from cline_hooks.core.vocabulary import (
-    NO_RESET_TASK_START_SOURCES,
     PLAN_EXIT_TOOLS,
     CanonicalHook,
     PluginScope,
@@ -148,20 +147,6 @@ class PlanHandoffPlugin(HooksPlugin):
                     logger.debug("Fired plan-handoff nudge")
                 return result
             return None
-        if hook_name == CanonicalHook.TASK_START:
-            task_id = kwargs.get("task_id")
-            source = kwargs.get("source")
-            if isinstance(task_id, str) and source not in NO_RESET_TASK_START_SOURCES:
-                reset(task_id)
-            return None
-        if hook_name == CanonicalHook.TASK_COMPLETE:
-            task_id = kwargs.get("task_id")
-            if isinstance(task_id, str):
-                reset(task_id)
-            return None
-        if hook_name == CanonicalHook.SUBAGENT_STOP:
-            task_id = kwargs.get("task_id")
-            if is_subagent(kwargs) and isinstance(task_id, str):
-                reset(task_id)
+        if reset_on_lifecycle(hook_name, kwargs, reset):
             return None
         return None

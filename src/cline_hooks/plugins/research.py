@@ -5,11 +5,18 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from cline_hooks.core.parameters import WebResearchParameters
-from cline_hooks.core.plugin import HookResult, HooksPlugin, collect_contributions, hookimpl, hookspec, is_subagent
+from cline_hooks.core.plugin import (
+    HookResult,
+    HooksPlugin,
+    collect_contributions,
+    hookimpl,
+    hookspec,
+    is_subagent,
+    reset_on_lifecycle,
+)
 from cline_hooks.core.protocol import get_protocol
 from cline_hooks.core.state import PluginStateStore
 from cline_hooks.core.vocabulary import (
-    NO_RESET_TASK_START_SOURCES,
     CanonicalHook,
     CanonicalTool,
 )
@@ -258,16 +265,9 @@ class ResearchPlugin(HooksPlugin):
             A HookResult carrying the trace note, or None if there is nothing
             to report.
         """
-        if hook_name == CanonicalHook.TASK_START:
-            task_id = kwargs.get("task_id")
-            source = kwargs.get("source")
-            if isinstance(task_id, str) and source not in NO_RESET_TASK_START_SOURCES:
-                reset(task_id)
-            return None
-        if hook_name == CanonicalHook.TASK_COMPLETE:
-            task_id = kwargs.get("task_id")
-            if isinstance(task_id, str):
-                reset(task_id)
+        if reset_on_lifecycle(
+            hook_name, kwargs, reset, frozenset({CanonicalHook.TASK_START, CanonicalHook.TASK_COMPLETE})
+        ):
             return None
         if hook_name != CanonicalHook.STOP:
             return None

@@ -165,14 +165,28 @@ function contentOf(result: ToolResult): unknown[] {
   return [{ type: "text", text: typeof output === "string" ? output : JSON.stringify(output ?? "") }];
 }
 
-async function setup(ctx: Context) {
+/** Resolves a tool name, prefixing an MCP tool with its server as `mcp__<server>__<tool>`. */
+function mcpToolNamer(ctx: Context): (tool: string) => Promise<string> {
+  let mcpServers: Promise<string[]> | undefined;
+  return async (tool) => {
+    mcpServers ??= ctx.mcp.list().then(
+      (result) =>
+        (result.data ?? []).map((server) => server.name).sort((a, b) => sanitize(b).length - sanitize(a).length),
+      () => [],
+    );
+    for (const server of await mcpServers) {
+      const prefix = `${sanitize(server)}_`;
+      if (tool.startsWith(prefix)) return `mcp__${server}__${tool.slice(prefix.length)}`;
+    }
+    return tool;
+  };
+}
+
+function hooksFor(ctx: Context) {
   const sessions = new Map<string, Promise<SessionInfo | undefined>>();
   const agents = new Map<string, string>();
   const spawning = new Map<string, string[]>();
-  const started = new Set<string>();
-  const stopActive = new Set<string>();
-  const notes = new Map<string, string[]>();
-  let mcpServers: Promise<string[]> | undefined;
+  const toolName = mcpToolNamer(ctx);
 
   const sessionOf = (sessionID: string) => {
     let info = sessions.get(sessionID);
@@ -184,19 +198,6 @@ async function setup(ctx: Context) {
       sessions.set(sessionID, info);
     }
     return info;
-  };
-
-  const toolName = async (tool: string) => {
-    mcpServers ??= ctx.mcp.list().then(
-      (result) =>
-        (result.data ?? []).map((server) => server.name).sort((a, b) => sanitize(b).length - sanitize(a).length),
-      () => [],
-    );
-    for (const server of await mcpServers) {
-      const prefix = `${sanitize(server)}_`;
-      if (tool.startsWith(prefix)) return `mcp__${server}__${tool.slice(prefix.length)}`;
-    }
-    return tool;
   };
 
   const hook = async (sessionID: string, payload: Record<string, unknown>) => {
@@ -220,56 +221,128 @@ async function setup(ctx: Context) {
     tool_input: input,
   });
 
+  return { agents, spawning, sessionOf, hook, toolPayload };
+}
+
+type Hooks = ReturnType<typeof hooksFor>;
+
+/** Returns the notes of the session start hook, on a session's first prompt, and of the prompt hook. */
+async function promptNotes(hooks: Hooks, started: Set<string>, event: PromptEvent): Promise<string[]> {
+  const { sessionID } = event;
+  const messages: string[] = [];
+  if (!started.has(sessionID)) {
+    started.add(sessionID);
+    const info = await hooks.sessionOf(sessionID);
+    const agent = info?.parentID ? hooks.spawning.get(info.parentID)?.shift() : undefined;
+    if (agent) hooks.agents.set(sessionID, agent);
+    const { message } = await hooks.hook(sessionID, {
+      hook_event_name: "session.start",
+      source: info?.time?.idle ? "resume" : "startup",
+    });
+    if (message) messages.push(message);
+  }
+  const { message } = await hooks.hook(sessionID, { hook_event_name: "session.prompt", prompt: event.prompt.text });
+  if (message) messages.push(message);
+  return messages;
+}
+
+function addReplyNotes(messages: string[], skills: Set<string>, reply: HookReply | undefined, output: string) {
+  // Files of one patch can need the same skill, which is shown once.
+  for (const [id, note] of Object.entries(reply?.skills ?? {})) {
+    if (!skills.has(id)) messages.push(note);
+    skills.add(id);
+  }
+  const message = reply ? reply.message : output;
+  if (message && !messages.includes(message)) messages.push(message);
+}
+
+/** Runs the before hook on each input, throwing on a block, and returns the notes to deliver after the tool. */
+async function beforeNotes(hooks: Hooks, event: ToolEvent): Promise<string[]> {
+  const inputs = inputsOf(event);
+  const messages: string[] = [];
+  const skills = new Set<string>();
+  for (const input of inputs) {
+    const outcome = await hooks.hook(event.sessionID, {
+      hook_event_name: "tool.execute.before",
+      ...(await hooks.toolPayload(event, input)),
+    });
+    if (outcome.blocked) throw new Error(outcome.message);
+    const reply = parseReply(outcome.message);
+    if (reply?.updated_input && inputs.length === 1) event.input = reply.updated_input;
+    addReplyNotes(messages, skills, reply, outcome.message);
+  }
+  return messages;
+}
+
+function trackSubagent(hooks: Hooks, event: ToolEvent) {
+  const input = record(event.input);
+  if (event.tool !== "subagent" || typeof input.agent !== "string") return;
+  if (typeof input.sessionID === "string") hooks.agents.set(input.sessionID, input.agent);
+  else hooks.spawning.set(event.sessionID, [...(hooks.spawning.get(event.sessionID) ?? []), input.agent]);
+}
+
+/** Runs the after hook on each input, and appends the `pending` notes plus its notes to a completed result. */
+async function afterTool(hooks: Hooks, event: ToolAfterEvent, pending: string[]) {
+  // A tool that errored drops the notes buffered before it ran.
+  const notesDelivered = pending.length > 0 && event.status === "completed" && Boolean(event.result);
+  const response = {
+    success: event.status === "completed" && (event.tool !== "shell" || record(event.result?.output).exitCode === 0),
+    result: resultText(event),
+  };
+  for (const input of inputsOf(event)) {
+    const { message } = await hooks.hook(event.sessionID, {
+      hook_event_name: "tool.execute.after",
+      ...(await hooks.toolPayload(event, input)),
+      tool_response: response,
+      notes_delivered: notesDelivered,
+    });
+    if (message) pending.push(message);
+  }
+  if (pending.length && event.status === "completed" && event.result) {
+    const note = { type: "text", text: pending.join("\n\n") };
+    event.result = { ...event.result, content: [...contentOf(event.result), note] };
+  }
+}
+
+/** Runs the idle hook on a top-level session with no background work, and wakes the session when it blocks. */
+async function onIdle(ctx: Context, hooks: Hooks, stopActive: Set<string>, event: IdleEvent) {
+  const { sessionID } = event;
+  if ((await hooks.sessionOf(sessionID))?.parentID) return;
+  // The session wakes again when its own background work finishes.
+  if (event.background.some((work) => work.sessionID === sessionID)) return;
+  const closing = (await ctx.session.context({ sessionID })).filter((message) => message.type === "assistant").pop();
+  const outcome = await hooks.hook(sessionID, {
+    hook_event_name: "session.idle",
+    stop_hook_active: stopActive.has(sessionID),
+    last_assistant_message: (closing?.content ?? [])
+      .flatMap((part) => (part.type === "text" ? [part.text] : []))
+      .join("\n"),
+  });
+  if (!outcome.blocked || !outcome.message) return;
+  stopActive.add(sessionID);
+  await ctx.session.synthetic({ sessionID, text: outcome.message });
+}
+
+async function setup(ctx: Context) {
+  const hooks = hooksFor(ctx);
+  const started = new Set<string>();
+  const stopActive = new Set<string>();
+  const notes = new Map<string, string[]>();
+
   await ctx.session.hook("prompt", async (event) => {
     try {
-      const { sessionID } = event;
-      stopActive.delete(sessionID);
-      const messages: string[] = [];
-      if (!started.has(sessionID)) {
-        started.add(sessionID);
-        const info = await sessionOf(sessionID);
-        const agent = info?.parentID ? spawning.get(info.parentID)?.shift() : undefined;
-        if (agent) agents.set(sessionID, agent);
-        const { message } = await hook(sessionID, {
-          hook_event_name: "session.start",
-          source: info?.time?.idle ? "resume" : "startup",
-        });
-        if (message) messages.push(message);
-      }
-      const { message } = await hook(sessionID, { hook_event_name: "session.prompt", prompt: event.prompt.text });
-      if (message) messages.push(message);
-      for (const text of messages) await ctx.session.synthetic({ sessionID, text, resume: false });
+      stopActive.delete(event.sessionID);
+      for (const text of await promptNotes(hooks, started, event))
+        await ctx.session.synthetic({ sessionID: event.sessionID, text, resume: false });
     } catch {
       // A hook failure never stops the prompt.
     }
   });
 
   await ctx.tool.hook("execute.before", async (event) => {
-    if (event.agent) agents.set(event.sessionID, event.agent);
-    const inputs = inputsOf(event);
-    const messages: string[] = [];
-    const skills = new Set<string>();
-    for (const input of inputs) {
-      const outcome = await hook(event.sessionID, {
-        hook_event_name: "tool.execute.before",
-        ...(await toolPayload(event, input)),
-      });
-      if (outcome.blocked) throw new Error(outcome.message);
-      const reply = parseReply(outcome.message);
-      if (reply?.updated_input && inputs.length === 1) event.input = reply.updated_input;
-      // Files of one patch can need the same skill, which is shown once.
-      for (const [id, note] of Object.entries(reply?.skills ?? {})) {
-        if (!skills.has(id)) messages.push(note);
-        skills.add(id);
-      }
-      const message = reply ? reply.message : outcome.message;
-      if (message && !messages.includes(message)) messages.push(message);
-    }
-    const input = record(event.input);
-    if (event.tool === "subagent" && typeof input.agent === "string") {
-      if (typeof input.sessionID === "string") agents.set(input.sessionID, input.agent);
-      else spawning.set(event.sessionID, [...(spawning.get(event.sessionID) ?? []), input.agent]);
-    }
+    if (event.agent) hooks.agents.set(event.sessionID, event.agent);
+    const messages = await beforeNotes(hooks, event);
+    trackSubagent(hooks, event);
     if (messages.length) notes.set(event.id, messages);
   });
 
@@ -277,26 +350,7 @@ async function setup(ctx: Context) {
     try {
       const pending = notes.get(event.id) ?? [];
       notes.delete(event.id);
-      // A tool that errored drops the notes buffered before it ran.
-      const notesDelivered = pending.length > 0 && event.status === "completed" && Boolean(event.result);
-      const response = {
-        success:
-          event.status === "completed" && (event.tool !== "shell" || record(event.result?.output).exitCode === 0),
-        result: resultText(event),
-      };
-      for (const input of inputsOf(event)) {
-        const { message } = await hook(event.sessionID, {
-          hook_event_name: "tool.execute.after",
-          ...(await toolPayload(event, input)),
-          tool_response: response,
-          notes_delivered: notesDelivered,
-        });
-        if (message) pending.push(message);
-      }
-      if (pending.length && event.status === "completed" && event.result) {
-        const note = { type: "text", text: pending.join("\n\n") };
-        event.result = { ...event.result, content: [...contentOf(event.result), note] };
-      }
+      await afterTool(hooks, event, pending);
     } catch {
       // A hook failure never fails the tool call.
     }
@@ -304,7 +358,7 @@ async function setup(ctx: Context) {
 
   await ctx.session.hook("compaction", async (event) => {
     try {
-      const { message } = await hook(event.sessionID, { hook_event_name: "session.compaction" });
+      const { message } = await hooks.hook(event.sessionID, { hook_event_name: "session.compaction" });
       if (message) event.system.push({ type: "text", text: message });
     } catch {
       // A hook failure never stops the compaction.
@@ -313,23 +367,7 @@ async function setup(ctx: Context) {
 
   await ctx.session.hook("experimental.idle", async (event) => {
     try {
-      const { sessionID } = event;
-      if ((await sessionOf(sessionID))?.parentID) return;
-      // The session wakes again when its own background work finishes.
-      if (event.background.some((work) => work.sessionID === sessionID)) return;
-      const closing = (await ctx.session.context({ sessionID }))
-        .filter((message) => message.type === "assistant")
-        .pop();
-      const outcome = await hook(sessionID, {
-        hook_event_name: "session.idle",
-        stop_hook_active: stopActive.has(sessionID),
-        last_assistant_message: (closing?.content ?? [])
-          .flatMap((part) => (part.type === "text" ? [part.text] : []))
-          .join("\n"),
-      });
-      if (!outcome.blocked || !outcome.message) return;
-      stopActive.add(sessionID);
-      await ctx.session.synthetic({ sessionID, text: outcome.message });
+      await onIdle(ctx, hooks, stopActive, event);
     } catch {
       // A hook failure never stops the session going idle.
     }

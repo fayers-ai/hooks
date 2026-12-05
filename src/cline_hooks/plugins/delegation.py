@@ -10,11 +10,10 @@ from typing import TYPE_CHECKING
 
 from cline_hooks.config import agent_teams_enabled
 from cline_hooks.core.hook_kwargs import PreShellKwargs, PreToolUseKwargs
-from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent
+from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent, reset_on_lifecycle
 from cline_hooks.core.state import PluginStateStore
 from cline_hooks.core.vocabulary import (
     FILE_EDIT_TOOLS,
-    NO_RESET_TASK_START_SOURCES,
     CanonicalHook,
     PluginScope,
 )
@@ -180,11 +179,7 @@ class DelegationPlugin(HooksPlugin):
         Returns:
             A HookResult carrying the nudge, or None.
         """
-        if hook_name == CanonicalHook.TASK_START:
-            task_id = kwargs.get("task_id")
-            source = kwargs.get("source")
-            if isinstance(task_id, str) and source not in NO_RESET_TASK_START_SOURCES:
-                reset(task_id)
+        if reset_on_lifecycle(hook_name, kwargs, reset, frozenset({CanonicalHook.TASK_START})):
             return None
         if hook_name not in {CanonicalHook.PRE_TOOL_USE, PluginScope.PRE_SHELL}:
             return None

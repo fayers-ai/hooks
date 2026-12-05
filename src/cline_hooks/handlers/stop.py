@@ -69,12 +69,7 @@ def _dispatch_stop(hook: HookInput, canonical_hook: CanonicalHook, stop_fields: 
     result = collect_hook_results(
         load_plugins(),
         canonical_hook,
-        task_id=hook.stateKey,
-        workspace_roots=hook.workspaceRoots,
-        agent_type=hook.agentType,
-        transcript_path=hook.transcriptPath,
-        agent_id=hook.agentId,
-        is_teammate=hook.isTeammate,
+        **hook.agent_kwargs(),
         last_assistant_message=_closing_message(hook, stop_fields),
     )
     notes = list(result.notes)

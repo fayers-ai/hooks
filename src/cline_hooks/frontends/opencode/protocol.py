@@ -102,10 +102,7 @@ class OpencodeProtocol(StandardPayloadProtocol):
         Returns:
             True if `hook_event_name` is one of opencode's own hook or event names.
         """
-        data = payload.data
-        if data is None:
-            return False
-        return data.get(cls.hook_event_key) in cls.native_hook_names()
+        return cls.names_native_event(payload)
 
     def allow(self, message: str | None = None, *, system_message: str | None = None) -> NoReturn:
         """Allow via exit 0, context on stdout."""

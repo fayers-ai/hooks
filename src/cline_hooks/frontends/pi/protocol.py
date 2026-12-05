@@ -113,10 +113,7 @@ class PiProtocol(StandardPayloadProtocol):
         Returns:
             True if `hook_event_name` is one of pi's own event names.
         """
-        data = payload.data
-        if data is None:
-            return False
-        return data.get(cls.hook_event_key) in cls.native_hook_names()
+        return cls.names_native_event(payload)
 
     def supports_user_message(self) -> bool:
         """Pi surfaces a user message through the bridge extension.

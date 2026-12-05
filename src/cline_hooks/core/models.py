@@ -61,6 +61,21 @@ class HookInput(BaseModel):
         """
         return f"{self.taskId}:{self.agentId}" if self.agentId else self.taskId
 
+    def agent_kwargs(self) -> dict[str, object]:
+        """Return the agent identity kwargs that the Stop and UserPromptSubmit handlers pass to plugins.
+
+        Returns:
+            The task id, workspace roots, agent type, transcript path, agent id and teammate flag.
+        """
+        return {
+            "task_id": self.stateKey,
+            "workspace_roots": self.workspaceRoots,
+            "agent_type": self.agentType,
+            "transcript_path": self.transcriptPath,
+            "agent_id": self.agentId,
+            "is_teammate": self.isTeammate,
+        }
+
     @cached_property
     def liveKey(self) -> str | None:  # ruff: ignore[invalid-function-name]
         """The key that tracks this agent's live or finished state under its lead session.

@@ -386,7 +386,7 @@ def _parse_args(parser: argparse.ArgumentParser) -> argparse.Namespace:
     return args
 
 
-def main() -> NoReturn:  # ruff: ignore[too-many-branches]
+def main() -> NoReturn:  # ruff: ignore[too-many-branches, complex-structure]
     """Entrypoint - dispatches to install subcommands or hook processing."""
     _configure_logging()
     if len(sys.argv) == 1:

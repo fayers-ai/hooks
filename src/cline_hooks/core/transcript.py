@@ -11,7 +11,7 @@ from abc import ABC, abstractmethod
 import contextlib
 import json
 from pathlib import Path
-from typing import ClassVar
+from typing import Any, ClassVar
 
 
 class TranscriptReader(ABC):
@@ -159,3 +159,29 @@ def latest_entry_field(transcript_path: str, entry_type: str, field: str) -> str
             if isinstance(entry, dict) and entry.get("type") == entry_type:
                 value = str(entry.get(field) or "")
     return value
+
+
+def parse_entry(line: str) -> dict[str, Any] | None:
+    """Parse a single JSONL line, or None if it isn't a JSON object.
+
+    Returns:
+        The parsed entry, or None if the line is not valid JSON or not an object.
+    """
+    try:
+        entry = json.loads(line)
+    except (json.JSONDecodeError, ValueError):
+        return None
+    return entry if isinstance(entry, dict) else None
+
+
+def read_entries(path: Path) -> list[dict[str, Any]]:
+    """Parse a JSONL transcript, skipping any line that isn't a JSON object.
+
+    Returns:
+        The parsed entries, or [] if the file cannot be read.
+    """
+    try:
+        with path.open(encoding="utf-8") as handle:
+            return [entry for line in handle if (entry := parse_entry(line)) is not None]
+    except OSError:
+        return []
