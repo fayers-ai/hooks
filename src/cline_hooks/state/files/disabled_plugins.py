@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, TypedDict
 
-from cline_hooks.state.jsonfile import read_json, updated_json
+from cline_hooks.state.files.jsonfile import read_json, updated_json
 from cline_hooks.state.paths import get_data_dir
 
 if TYPE_CHECKING:

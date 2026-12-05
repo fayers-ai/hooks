@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, ClassVar, NoReturn, get_args
 
 from pydantic import BaseModel, model_validator
 
-from cline_hooks.core.frontends import FRONTENDS
-from cline_hooks.core.models import HOOK_INPUTS, HookFields
+from cline_hooks.core.hook.models import HOOK_INPUTS, HookFields
+from cline_hooks.core.host.frontends import FRONTENDS
 from cline_hooks.core.payload import (
     Flag,
     PayloadEnvelope,

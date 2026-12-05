@@ -8,7 +8,7 @@ from pathlib import Path
 import shutil
 import sys
 
-from cline_hooks.state.config_file import env_name
+from cline_hooks.state.files.config_file import env_name
 
 DEV_BIN_DIR_ENV = env_name("dev_bin_dir")
 

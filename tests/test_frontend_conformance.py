@@ -8,15 +8,15 @@ import pytest
 
 import cline_hooks._main  # ruff: ignore[unused-import]
 from cline_hooks.core.frontend import FrontendSpec, select_protocol
-from cline_hooks.core.frontends import (
+from cline_hooks.core.hook.registry import HOOK_HANDLERS
+from cline_hooks.core.host.frontends import (
     DETECTION_ORDER,
     FRONTENDS,
     FRONTENDS_BY_NAME,
 )
-from cline_hooks.core.install import Installer
+from cline_hooks.core.host.install import Installer
 from cline_hooks.core.payload import StandardPayloadProtocol
 from cline_hooks.core.protocol import Protocol, RawPayload
-from cline_hooks.core.registry import HOOK_HANDLERS
 from cline_hooks.plugins.research import RESEARCH_TRACE_HEADERS
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"

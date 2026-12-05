@@ -15,7 +15,7 @@ from cline_hooks.plugins.nudges import (
 from tests.conftest import CanonicalProtocol
 
 if TYPE_CHECKING:
-    from cline_hooks.core.models import HookInput
+    from cline_hooks.core.hook.models import HookInput
 
 
 def parse_data(raw: str) -> HookInput:

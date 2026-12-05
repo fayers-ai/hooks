@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from cline_hooks.core.hook_kwargs import PreToolUseKwargs
+from cline_hooks.core.hook.hook_kwargs import PreToolUseKwargs
 from cline_hooks.core.parameters import FileEditParameters
 from cline_hooks.core.plugin import HookResult, HooksPlugin
 from cline_hooks.core.vocabulary import FILE_EDIT_TOOLS, CanonicalHook

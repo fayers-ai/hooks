@@ -12,7 +12,7 @@ from cline_hooks.handlers.commands import changed_targets, extract_commands, par
 from cline_hooks.handlers.search_scope import effective_cwd
 
 if TYPE_CHECKING:
-    from cline_hooks.core.models import PostToolUseFields
+    from cline_hooks.core.hook.models import PostToolUseFields
     from cline_hooks.core.parameters import FileEditParameters
 
 

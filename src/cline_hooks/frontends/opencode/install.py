@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
-from cline_hooks.core.install import Installer, remove_bridge, write_bridge
+from cline_hooks.core.host.install import Installer, remove_bridge, write_bridge
 
 if TYPE_CHECKING:
     from cline_hooks.core.protocol import Protocol

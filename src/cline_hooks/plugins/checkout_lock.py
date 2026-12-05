@@ -6,9 +6,9 @@ import shlex
 import time
 from typing import TYPE_CHECKING, TypedDict, cast
 
-from cline_hooks.core.git import run_git
-from cline_hooks.core.hook_kwargs import PreShellKwargs, PreToolUseKwargs
-from cline_hooks.core.install import binary_names
+from cline_hooks.core.hook.hook_kwargs import PreShellKwargs, PreToolUseKwargs
+from cline_hooks.core.host.git import run_git
+from cline_hooks.core.host.install import binary_names
 from cline_hooks.core.parameters import FileEditParameters, parameters_for
 from cline_hooks.core.plugin import HookResult, HooksPlugin
 from cline_hooks.core.protocol import get_protocol
@@ -22,7 +22,7 @@ from cline_hooks.handlers.commands import (
 )
 from cline_hooks.handlers.search_scope import effective_cwd
 from cline_hooks.server import agent_pid
-from cline_hooks.state.jsonfile import updated_json
+from cline_hooks.state.files.jsonfile import updated_json
 from cline_hooks.state.paths import get_data_dir
 
 if TYPE_CHECKING:

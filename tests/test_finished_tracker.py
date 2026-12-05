@@ -4,8 +4,8 @@ import time
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
-from cline_hooks.state import finished
-from cline_hooks.state.finished import finished_keys, live_keys, mark_finished, mark_started, reset, touch_live
+from cline_hooks.state.track import finished
+from cline_hooks.state.track.finished import finished_keys, live_keys, mark_finished, mark_started, reset, touch_live
 
 if TYPE_CHECKING:
     import pytest

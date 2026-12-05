@@ -6,7 +6,7 @@ from typing import Any
 
 from pydantic import Field, model_validator
 
-from cline_hooks.core.models import PostToolUseFields, StopFields
+from cline_hooks.core.hook.models import PostToolUseFields, StopFields
 from cline_hooks.core.payload import PayloadEnvelope, ToolParams, diff_envelope, edit_blocks
 
 

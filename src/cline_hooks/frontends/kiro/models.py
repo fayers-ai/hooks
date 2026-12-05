@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pydantic import AliasPath, Field, model_validator
 
-from cline_hooks.core.models import StopFields, TaskStartFields, UserPromptSubmitFields
+from cline_hooks.core.hook.models import StopFields, TaskStartFields, UserPromptSubmitFields
 from cline_hooks.core.payload import Flag, ToolParams, diff_envelope
 
 

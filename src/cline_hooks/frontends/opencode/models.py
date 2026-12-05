@@ -9,7 +9,7 @@ from typing import Any
 
 from pydantic import Field, model_validator
 
-from cline_hooks.core.models import PostToolUseFields
+from cline_hooks.core.hook.models import PostToolUseFields
 from cline_hooks.core.payload import Flag, PayloadEnvelope, ToolParams, diff_envelope, line_range
 
 _PATCH_FILE = re.compile(r"^\*\*\* (Add|Update|Delete) File: (.+)$")

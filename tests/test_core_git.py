@@ -3,7 +3,7 @@ from __future__ import annotations
 import subprocess
 from typing import TYPE_CHECKING
 
-from cline_hooks.core.git import run_git
+from cline_hooks.core.host.git import run_git
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -12,6 +12,6 @@ if TYPE_CHECKING:
 
 
 def test_a_git_call_that_times_out_returns_none(tmp_path: Path, mocker: MockerFixture) -> None:
-    mocker.patch("cline_hooks.core.git.subprocess.run", side_effect=subprocess.TimeoutExpired("git", 5))
+    mocker.patch("cline_hooks.core.host.git.subprocess.run", side_effect=subprocess.TimeoutExpired("git", 5))
 
     assert run_git(tmp_path, "status") is None

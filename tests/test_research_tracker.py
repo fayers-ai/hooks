@@ -9,7 +9,7 @@ from cline_hooks.plugins.research import (
     record_research,
     reset,
 )
-from cline_hooks.state.finished import mark_finished
+from cline_hooks.state.track.finished import mark_finished
 
 _TASK = "task-1"
 

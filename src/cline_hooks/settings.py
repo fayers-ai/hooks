@@ -21,7 +21,7 @@ from pydantic_settings import (
     TomlConfigSettingsSource,
 )
 
-from cline_hooks.state.config_file import ENV_PREFIX, config_file, env_name, is_true
+from cline_hooks.state.files.config_file import ENV_PREFIX, config_file, env_name, is_true
 
 logger = logging.getLogger("hooks.settings")
 

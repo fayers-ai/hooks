@@ -6,7 +6,7 @@ import contextlib
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from cline_hooks.core.transcript import TranscriptReader, latest_entry_field, parse_entry
+from cline_hooks.core.host.transcript import TranscriptReader, latest_entry_field, parse_entry
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

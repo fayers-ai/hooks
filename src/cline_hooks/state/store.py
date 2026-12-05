@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 import time
 from typing import TYPE_CHECKING, Any, cast
 
-from cline_hooks.state.jsonfile import discard_key, discard_prefix, read_json, updated_json
+from cline_hooks.state.files.jsonfile import discard_key, discard_prefix, read_json, updated_json
 from cline_hooks.state.paths import get_data_dir
 
 if TYPE_CHECKING:

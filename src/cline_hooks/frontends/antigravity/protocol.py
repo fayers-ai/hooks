@@ -33,9 +33,9 @@ from cline_hooks.frontends.antigravity.transcript import AntigravityTranscriptRe
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from cline_hooks.core.models import HookFields, HookInput
+    from cline_hooks.core.hook.models import HookFields, HookInput
+    from cline_hooks.core.host.transcript import TranscriptReader
     from cline_hooks.core.protocol import RawPayload
-    from cline_hooks.core.transcript import TranscriptReader
 
 # Antigravity sends both on every event, and no other frontend sends either.
 _ENVELOPE_KEYS = ("conversationId", "artifactDirectoryPath")

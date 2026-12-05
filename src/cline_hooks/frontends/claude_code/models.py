@@ -6,7 +6,7 @@ from typing import Any
 
 from pydantic import AliasChoices, Field, model_validator
 
-from cline_hooks.core.models import (
+from cline_hooks.core.hook.models import (
     PostToolUseFields,
     StopFields,
     TaskStartFields,

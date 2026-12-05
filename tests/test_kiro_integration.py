@@ -7,7 +7,7 @@ import sys
 from typing import TYPE_CHECKING
 
 from cline_hooks.core.frontend import select_protocol
-from cline_hooks.core.models import HookInputTaskStart
+from cline_hooks.core.hook.models import HookInputTaskStart
 import cline_hooks.core.protocol as protocol_module
 from cline_hooks.core.protocol import RawPayload, set_protocol
 from cline_hooks.frontends.claude_code import ClaudeCodeProtocol
@@ -16,7 +16,7 @@ from cline_hooks.frontends.kiro import KiroProtocol
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from cline_hooks.core.models import HookInput
+    from cline_hooks.core.hook.models import HookInput
 
 _KIRO_ENV = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
 

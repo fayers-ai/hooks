@@ -33,8 +33,8 @@ def _herdr_get(command: list[str], **_: object) -> MagicMock:
 @pytest.fixture(autouse=True)
 def herdr_agents(mocker: MockerFixture, monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     monkeypatch.setenv("HERDR_PANE_ID", NEW_PANE)
-    mocker.patch("cline_hooks.handlers.herdr_guard.shutil.which", return_value="/usr/bin/herdr")
-    return mocker.patch("cline_hooks.handlers.herdr_guard.subprocess.run", side_effect=_herdr_get)
+    mocker.patch("cline_hooks.handlers.guards.herdr_guard.shutil.which", return_value="/usr/bin/herdr")
+    return mocker.patch("cline_hooks.handlers.guards.herdr_guard.subprocess.run", side_effect=_herdr_get)
 
 
 def _hook(hook_name: str, task_id: str = "t", **kwargs: object) -> HookResult | None:

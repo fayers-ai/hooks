@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from cline_hooks.settings import DEPRECATED_ENV, ENV_SETTINGS, Settings, load_settings
-from cline_hooks.state.config_file import config_file, env_name
+from cline_hooks.state.files.config_file import config_file, env_name
 
 if TYPE_CHECKING:
     from collections.abc import Callable

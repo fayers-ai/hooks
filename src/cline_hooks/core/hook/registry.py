@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from cline_hooks.core.outcome import Outcome
+    from cline_hooks.core.hook.outcome import Outcome
     from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool
 
 HOOK_HANDLERS: dict[str, Callable[..., Any]] = {}

@@ -12,14 +12,14 @@ from typing import TYPE_CHECKING, Any, ClassVar, NoReturn
 import pytest
 
 from cline_hooks.core.frontend import FrontendSpec
-from cline_hooks.core.models import HOOK_INPUTS, HookInput
+from cline_hooks.core.hook.models import HOOK_INPUTS, HookInput
+from cline_hooks.core.host.transcript import TranscriptReader
 from cline_hooks.core.plugin import HooksPlugin, _plugin_cache, hookspec, plugins_override
 from cline_hooks.core.protocol import HookRegistration, Protocol, RawPayload, get_protocol, set_protocol
 import cline_hooks.core.state as core_state_module
-from cline_hooks.core.transcript import TranscriptReader
 from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool
 from cline_hooks.settings import DEPRECATED_ENV, load_settings
-from cline_hooks.state.config_file import config_file, env_name
+from cline_hooks.state.files.config_file import config_file, env_name
 from cline_hooks.state.paths import get_data_dir
 import cline_hooks.state.store as state_store_module
 
@@ -220,7 +220,7 @@ def isolate_state_files(mocker: MockerFixture, tmp_path: Path, monkeypatch: pyte
 @pytest.fixture(autouse=True)
 def no_cline_hook_on_path(mocker: MockerFixture) -> None:
     """Keep install tests from finding a real cline-hook on the PATH."""
-    mocker.patch("cline_hooks.core.install.resolve_user_binary", return_value=None)
+    mocker.patch("cline_hooks.core.host.install.resolve_user_binary", return_value=None)
 
 
 @pytest.fixture(autouse=True)

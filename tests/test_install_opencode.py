@@ -22,7 +22,7 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     monkeypatch.delenv("OPENCODE_CONFIG_DIR", raising=False)
     monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
     with (
-        patch("cline_hooks.core.install.resolve_user_binary", return_value=Path("/fake/bin/cline-hook")),
+        patch("cline_hooks.core.host.install.resolve_user_binary", return_value=Path("/fake/bin/cline-hook")),
         patch.object(Path, "home", return_value=tmp_path),
     ):
         yield tmp_path

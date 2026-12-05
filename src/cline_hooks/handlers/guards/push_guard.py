@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from cline_hooks.config import get_push_block_markers
-from cline_hooks.core.git import repo_root
+from cline_hooks.core.host.git import repo_root
 
 
 def marker_above_repo(workspace_roots: list[str]) -> str | None:

@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import pytest
 
-from cline_hooks.core.models import (
+from cline_hooks.core.hook.models import (
     HookInputStop,
     HookInputSubagentStart,
     HookInputUserPromptSubmit,
@@ -16,11 +16,11 @@ from cline_hooks.core.models import (
 )
 from cline_hooks.core.protocol import set_protocol
 from cline_hooks.frontends.claude_code import ClaudeCodeProtocol
-from cline_hooks.handlers.stop import handle_stop
-from cline_hooks.handlers.task_lifecycle import handle_subagent_start
-from cline_hooks.handlers.user_prompt import handle_user_prompt_submit
+from cline_hooks.handlers.hooks.stop import handle_stop
+from cline_hooks.handlers.hooks.task_lifecycle import handle_subagent_start
+from cline_hooks.handlers.hooks.user_prompt import handle_user_prompt_submit
 from cline_hooks.plugins.nudges import NudgesPlugin
-from cline_hooks.state.finished import live_keys, mark_finished, mark_started
+from cline_hooks.state.track.finished import live_keys, mark_finished, mark_started
 from tests.conftest import CanonicalProtocol
 
 if TYPE_CHECKING:

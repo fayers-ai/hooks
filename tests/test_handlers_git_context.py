@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 import git
 import pytest
 
-from cline_hooks.handlers.git_context import MAX_UNMERGED_BRANCHES, get_git_context
+from cline_hooks.handlers.context.git_context import MAX_UNMERGED_BRANCHES, get_git_context
 
 if TYPE_CHECKING:
     from pathlib import Path

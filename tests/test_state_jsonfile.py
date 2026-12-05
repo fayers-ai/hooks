@@ -6,7 +6,7 @@ import subprocess
 import sys
 import threading
 
-from cline_hooks.state.jsonfile import discard_prefix, read_json, updated_json
+from cline_hooks.state.files.jsonfile import discard_prefix, read_json, updated_json
 
 
 class TestReadJson:
@@ -64,7 +64,7 @@ class TestUpdatedJson:
         process_count = 16
         script = (
             "from pathlib import Path\n"
-            "from cline_hooks.state.jsonfile import updated_json\n"
+            "from cline_hooks.state.files.jsonfile import updated_json\n"
             f"with updated_json(Path({str(path)!r}), {{'count': 0}}) as data:\n"
             "    data['count'] += 1\n"
         )

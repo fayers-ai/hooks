@@ -9,7 +9,7 @@ import shlex
 from typing import TYPE_CHECKING
 
 from cline_hooks.config import agent_teams_enabled
-from cline_hooks.core.hook_kwargs import PreShellKwargs, PreToolUseKwargs
+from cline_hooks.core.hook.hook_kwargs import PreShellKwargs, PreToolUseKwargs
 from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent, reset_on_lifecycle
 from cline_hooks.core.state import PluginStateStore
 from cline_hooks.core.vocabulary import (
@@ -24,7 +24,7 @@ from cline_hooks.handlers.commands import (
     is_read_only_git,
     parse_command,
 )
-from cline_hooks.state.agents import has_agent_use
+from cline_hooks.state.track.agents import has_agent_use
 
 if TYPE_CHECKING:
     import logging

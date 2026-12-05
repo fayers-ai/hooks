@@ -8,7 +8,7 @@ import pytest
 from cline_hooks.core.plugin import HookResult
 from cline_hooks.core.vocabulary import CanonicalHook, PluginScope
 from cline_hooks.plugins.delegation import DelegationPlugin
-from cline_hooks.state.agents import record_agent_use
+from cline_hooks.state.track.agents import record_agent_use
 from tests.conftest import UNSUPPORTED_SYNTAX
 
 if TYPE_CHECKING:

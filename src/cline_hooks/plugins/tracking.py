@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from cline_hooks.core.hook_kwargs import TrackToolUseKwargs
+from cline_hooks.core.hook.hook_kwargs import TrackToolUseKwargs
 from cline_hooks.core.parameters import (
     McpToolUse,
     ReadParameters,
@@ -12,9 +12,9 @@ from cline_hooks.core.parameters import (
 )
 from cline_hooks.core.plugin import HooksPlugin
 from cline_hooks.core.vocabulary import SHELL_TOOLS, CanonicalTool, PluginScope
-from cline_hooks.state.agents import is_agent_tool, record_agent_use
-from cline_hooks.state.memory import is_memory_write, record_mcp_call, record_memory_write
-from cline_hooks.state.skills import record_skill, skill_key, skills_in_command
+from cline_hooks.state.track.agents import is_agent_tool, record_agent_use
+from cline_hooks.state.track.memory import is_memory_write, record_mcp_call, record_memory_write
+from cline_hooks.state.track.skills import record_skill, skill_key, skills_in_command
 
 if TYPE_CHECKING:
     import logging

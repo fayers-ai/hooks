@@ -13,7 +13,7 @@ from cline_hooks.frontends.codex.protocol import CodexProtocol
 from cline_hooks.frontends.kiro.protocol import KiroProtocol
 from cline_hooks.frontends.pi.protocol import PiProtocol
 from cline_hooks.plugins.skill_guard import SkillGuardPlugin
-from cline_hooks.state.skills import record_skill
+from cline_hooks.state.track.skills import record_skill
 from tests.conftest import UNSUPPORTED_SYNTAX
 
 if TYPE_CHECKING:

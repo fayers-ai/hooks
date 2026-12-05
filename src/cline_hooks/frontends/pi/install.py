@@ -9,7 +9,7 @@ import shlex
 import subprocess
 from typing import TYPE_CHECKING, ClassVar
 
-from cline_hooks.core.install import Installer, remove_bridge, resolve_binary, write_bridge
+from cline_hooks.core.host.install import Installer, remove_bridge, resolve_binary, write_bridge
 
 if TYPE_CHECKING:
     from cline_hooks.core.protocol import Protocol

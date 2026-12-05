@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from cline_hooks.core.protocol import get_protocol
-from cline_hooks.state.agents import has_agent_use
+from cline_hooks.state.track.agents import has_agent_use
 
 _TEAM_ACTIVE_CLAUSE = (
     "An agent team appears to be active this session. Before handing off, MUST collect each teammate's progress "

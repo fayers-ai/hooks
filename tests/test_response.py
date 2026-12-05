@@ -7,8 +7,8 @@ from unittest.mock import patch
 
 import pytest
 
-from cline_hooks.core.outcome import Outcome
-from cline_hooks.core.response import allow, block, emit, feedback
+from cline_hooks.core.hook.outcome import Outcome
+from cline_hooks.core.hook.response import allow, block, emit, feedback
 from cline_hooks.frontends.claude_code import ClaudeCodeProtocol
 from cline_hooks.frontends.kiro import KiroProtocol
 from cline_hooks.frontends.opencode import OpencodeProtocol
@@ -234,7 +234,7 @@ class TestEmitInputUpdate:
 
     def test_claude_code_sends_the_updated_input_without_the_fallback_note(self) -> None:
         outcome = Outcome.allow("ctx", label="REMINDER", updated_input={"prompt": "new"}, fallback_note="try this")
-        with patch("cline_hooks.core.response.get_protocol", return_value=ClaudeCodeProtocol("PreToolUse")):
+        with patch("cline_hooks.core.hook.response.get_protocol", return_value=ClaudeCodeProtocol("PreToolUse")):
             result = _capture_emit(outcome)
         assert result == {
             "hookSpecificOutput": {
@@ -246,13 +246,13 @@ class TestEmitInputUpdate:
 
     def test_claude_code_sends_only_the_updated_input_when_there_is_no_context(self) -> None:
         outcome = Outcome.allow(updated_input={"prompt": "new"}, fallback_note="try this")
-        with patch("cline_hooks.core.response.get_protocol", return_value=ClaudeCodeProtocol("PreToolUse")):
+        with patch("cline_hooks.core.hook.response.get_protocol", return_value=ClaudeCodeProtocol("PreToolUse")):
             result = _capture_emit(outcome)
         assert result == {"hookSpecificOutput": {"hookEventName": "PreToolUse", "updatedInput": {"prompt": "new"}}}
 
     def test_pi_sends_the_updated_input_and_context_as_json(self) -> None:
         outcome = Outcome.allow("ctx", label="REMINDER", updated_input={"task": "new"}, fallback_note="try this")
-        with patch("cline_hooks.core.response.get_protocol", return_value=PiProtocol()):
+        with patch("cline_hooks.core.hook.response.get_protocol", return_value=PiProtocol()):
             result = _capture_emit(outcome)
         assert result == {"updated_input": {"task": "new"}, "message": "REMINDER: ctx"}
 
@@ -283,7 +283,7 @@ class TestEmitSkills:
         outcome = Outcome.allow("ctx", SKILL_NOTE, label="REMINDER", skills={"a": SKILL_NOTE})
         with (
             patch("sys.stdout", StringIO()) as buf,
-            patch("cline_hooks.core.response.get_protocol", return_value=OpencodeProtocol()),
+            patch("cline_hooks.core.hook.response.get_protocol", return_value=OpencodeProtocol()),
             pytest.raises(SystemExit),
         ):
             emit(outcome)
@@ -293,7 +293,7 @@ class TestEmitSkills:
         outcome = Outcome.allow(SKILL_NOTE, updated_input={"command": "ls"}, skills={"a": SKILL_NOTE})
         with (
             patch("sys.stdout", StringIO()) as buf,
-            patch("cline_hooks.core.response.get_protocol", return_value=OpencodeProtocol()),
+            patch("cline_hooks.core.hook.response.get_protocol", return_value=OpencodeProtocol()),
             pytest.raises(SystemExit),
         ):
             emit(outcome)

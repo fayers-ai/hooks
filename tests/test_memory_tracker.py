@@ -4,8 +4,8 @@ import threading
 
 import pytest
 
-import cline_hooks.state.memory as memory_tracker_module
-from cline_hooks.state.memory import (
+import cline_hooks.state.track.memory as memory_tracker_module
+from cline_hooks.state.track.memory import (
     has_memory_writes,
     is_memory_write,
     memory_available,

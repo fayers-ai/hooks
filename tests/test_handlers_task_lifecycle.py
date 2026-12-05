@@ -8,7 +8,7 @@ from unittest.mock import patch
 import git
 import pytest
 
-from cline_hooks.core.models import (
+from cline_hooks.core.hook.models import (
     HookInputSubagentStart,
     HookInputTaskCancel,
     HookInputTaskComplete,
@@ -20,8 +20,8 @@ from cline_hooks.core.plugin import HookResult, HooksPlugin, UserFacingNote
 from cline_hooks.core.protocol import set_protocol
 from cline_hooks.frontends.claude_code import ClaudeCodeProtocol
 from cline_hooks.frontends.kiro import KiroProtocol
-from cline_hooks.handlers.git_context import get_dirty_count
-from cline_hooks.handlers.task_lifecycle import (
+from cline_hooks.handlers.context.git_context import get_dirty_count
+from cline_hooks.handlers.hooks.task_lifecycle import (
     _format_block_history,
     handle_subagent_start,
     handle_task_cancel,
@@ -33,12 +33,12 @@ from cline_hooks.plugins.context_usage import should_nudge_context
 from cline_hooks.plugins.ecosystem import EcosystemPlugin
 from cline_hooks.plugins.nudges import increment
 from cline_hooks.plugins.plan_handoff import consume_plan_nudge, record_plan_exit
-from cline_hooks.state.agents import agent_use_count, has_agent_use, record_agent_use
-from cline_hooks.state.finished import finished_keys, live_keys, mark_finished
-from cline_hooks.state.memory import has_memory_writes, record_memory_write
-from cline_hooks.state.skills import is_skill_called, record_skill
 from cline_hooks.state.store import TaskBlockEvent, TaskStateStore
-from cline_hooks.state.workspace import record_workspace, should_note_workspace_change
+from cline_hooks.state.track.agents import agent_use_count, has_agent_use, record_agent_use
+from cline_hooks.state.track.finished import finished_keys, live_keys, mark_finished
+from cline_hooks.state.track.memory import has_memory_writes, record_memory_write
+from cline_hooks.state.track.skills import is_skill_called, record_skill
+from cline_hooks.state.track.workspace import record_workspace, should_note_workspace_change
 from tests.conftest import CanonicalProtocol
 
 if TYPE_CHECKING:
@@ -281,7 +281,7 @@ class TestHandleTaskStart:
         with (
             patch("cline_hooks.plugins.session_context.get_git_context", return_value=None),
             patch(
-                "cline_hooks.handlers.task_lifecycle.load_plugins",
+                "cline_hooks.handlers.hooks.task_lifecycle.load_plugins",
                 return_value=[_CapturingPlugin()],
             ),
         ):
@@ -299,7 +299,7 @@ class TestHandleTaskStart:
         with (
             patch("cline_hooks.plugins.session_context.get_git_context", return_value=None),
             patch(
-                "cline_hooks.handlers.task_lifecycle.load_plugins",
+                "cline_hooks.handlers.hooks.task_lifecycle.load_plugins",
                 return_value=[_CapturingPlugin()],
             ),
         ):
@@ -319,7 +319,7 @@ class TestHandleTaskStart:
         with (
             patch("cline_hooks.plugins.session_context.get_git_context", return_value=None),
             patch(
-                "cline_hooks.handlers.task_lifecycle.load_plugins",
+                "cline_hooks.handlers.hooks.task_lifecycle.load_plugins",
                 return_value=[_CapturingPlugin()],
             ),
         ):
@@ -345,7 +345,7 @@ class TestHandleTaskStart:
                     return_value=None,
                 ),
                 patch(
-                    "cline_hooks.handlers.task_lifecycle.load_plugins",
+                    "cline_hooks.handlers.hooks.task_lifecycle.load_plugins",
                     return_value=[_UserNotePlugin()],
                 ),
             ):
@@ -364,7 +364,7 @@ class TestHandleTaskStart:
                     return_value=None,
                 ),
                 patch(
-                    "cline_hooks.handlers.task_lifecycle.load_plugins",
+                    "cline_hooks.handlers.hooks.task_lifecycle.load_plugins",
                     return_value=[_UserNotePlugin()],
                 ),
             ):
@@ -383,7 +383,7 @@ class TestHandleTaskStart:
                     return_value=None,
                 ),
                 patch(
-                    "cline_hooks.handlers.task_lifecycle.get_plugin_problems",
+                    "cline_hooks.handlers.hooks.task_lifecycle.get_plugin_problems",
                     return_value=["FakePlugin failed to load and is ignored"],
                 ),
             ):
@@ -448,7 +448,7 @@ class TestHandleTaskResume:
         with (
             patch("builtins.print", side_effect=lambda s, **kw: output.append(s)),
             patch(
-                "cline_hooks.handlers.task_lifecycle._store",
+                "cline_hooks.handlers.hooks.task_lifecycle._store",
                 store or TaskStateStore(Path("/nonexistent")),
             ),
             pytest.raises(SystemExit),
@@ -548,7 +548,7 @@ class TestHandleTaskCancel:
         with (
             patch("builtins.print", side_effect=lambda s, **kw: output.append(s)),
             patch(
-                "cline_hooks.handlers.task_lifecycle._store",
+                "cline_hooks.handlers.hooks.task_lifecycle._store",
                 store or TaskStateStore(Path("/nonexistent")),
             ),
             pytest.raises(SystemExit),
@@ -567,7 +567,7 @@ class TestHandleTaskComplete:
         with (
             patch("builtins.print", side_effect=lambda s, **kw: output.append(s)),
             patch(
-                "cline_hooks.handlers.task_lifecycle._store",
+                "cline_hooks.handlers.hooks.task_lifecycle._store",
                 store or TaskStateStore(Path("/nonexistent")),
             ),
             pytest.raises(SystemExit),

@@ -6,9 +6,9 @@ import sys
 import threading
 from typing import cast
 
-from cline_hooks.state.jsonfile import read_json
-import cline_hooks.state.retrospective as module
-from cline_hooks.state.retrospective import get_count, record_session, reset
+from cline_hooks.state.files.jsonfile import read_json
+import cline_hooks.state.track.retrospective as module
+from cline_hooks.state.track.retrospective import get_count, record_session, reset
 
 
 class TestRecordAndCount:
@@ -98,7 +98,7 @@ class TestConcurrency:
                 [
                     sys.executable,
                     "-c",
-                    "import sys\nimport cline_hooks.state.retrospective as m\nm.record_session(sys.argv[1])\n",
+                    "import sys\nimport cline_hooks.state.track.retrospective as m\nm.record_session(sys.argv[1])\n",
                     f"session-{i}",
                 ],
                 env={"PYTHONPATH": src_dir, "CLINE_HOOKS_DATA_DIR": str(tmp_path)},

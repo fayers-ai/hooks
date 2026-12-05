@@ -20,7 +20,7 @@ from pydantic import (
     model_validator,
 )
 
-from cline_hooks.core.models import (
+from cline_hooks.core.hook.models import (
     HOOK_INPUTS,
     HookFields,
     HookInput,

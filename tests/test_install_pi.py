@@ -25,7 +25,7 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     """
     monkeypatch.delenv("PI_CODING_AGENT_DIR", raising=False)
     with (
-        patch("cline_hooks.core.install.resolve_user_binary", return_value=Path(_EXPECTED_BINARY)),
+        patch("cline_hooks.core.host.install.resolve_user_binary", return_value=Path(_EXPECTED_BINARY)),
         patch.object(Path, "home", return_value=tmp_path),
     ):
         yield tmp_path
@@ -74,7 +74,7 @@ class TestPiInstaller:
     def test_writes_the_server_client_with_the_install_key_of_the_binary(self, home: Path) -> None:
         binary = home / "cline-hook"
         binary.write_text(f"#!{sys.executable}\n", encoding="utf-8")
-        with patch("cline_hooks.core.install.resolve_user_binary", return_value=binary):
+        with patch("cline_hooks.core.host.install.resolve_user_binary", return_value=binary):
             _install()
         client = home / ".pi" / "agent" / "extensions" / "cline-hooks" / "server.ts"
         assert f'INSTALL_KEY: string = "{install_key()}";' in client.read_text(encoding="utf-8")

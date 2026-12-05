@@ -12,7 +12,7 @@ import git
 import pytest
 
 from cline_hooks._main import _run_hook, main
-from cline_hooks.core.install import binary_names
+from cline_hooks.core.host.install import binary_names
 from cline_hooks.core.plugin import HookResult, plugins_override
 from cline_hooks.core.vocabulary import CanonicalTool
 from cline_hooks.plugins.checkout_lock import LOCK_TTL_SECONDS, CheckoutLockPlugin, _git_dir_of

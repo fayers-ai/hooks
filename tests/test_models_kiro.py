@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from cline_hooks.core.models import (
+from cline_hooks.core.hook.models import (
     HookInput,
     HookInputPostToolUse,
     HookInputPreToolUse,

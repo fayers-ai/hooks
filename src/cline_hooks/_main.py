@@ -13,26 +13,26 @@ from typing import TYPE_CHECKING, NoReturn
 
 from cline_hooks.config import get_max_memory_mb
 from cline_hooks.core.frontend import select_protocol
-from cline_hooks.core.install import binary_names
+from cline_hooks.core.hook.registry import HOOK_HANDLERS
+from cline_hooks.core.hook.response import allow, emit
+from cline_hooks.core.host.install import binary_names
 from cline_hooks.core.protocol import Protocol, RawPayload, set_protocol
-from cline_hooks.core.registry import HOOK_HANDLERS
-from cline_hooks.core.response import allow, emit
 from cline_hooks.core.state import set_hook_context
-import cline_hooks.handlers.post_tool_use  # ruff: ignore[unused-import]
-import cline_hooks.handlers.pre_compact  # ruff: ignore[unused-import]
-import cline_hooks.handlers.pre_tool_use  # ruff: ignore[unused-import]
-import cline_hooks.handlers.stop  # ruff: ignore[unused-import]
-import cline_hooks.handlers.task_lifecycle  # ruff: ignore[unused-import]
-import cline_hooks.handlers.user_prompt  # ruff: ignore[unused-import]
-from cline_hooks.state.finished import touch_live
+import cline_hooks.handlers.hooks.post_tool_use  # ruff: ignore[unused-import]
+import cline_hooks.handlers.hooks.pre_compact  # ruff: ignore[unused-import]
+import cline_hooks.handlers.hooks.pre_tool_use  # ruff: ignore[unused-import]
+import cline_hooks.handlers.hooks.stop  # ruff: ignore[unused-import]
+import cline_hooks.handlers.hooks.task_lifecycle  # ruff: ignore[unused-import]
+import cline_hooks.handlers.hooks.user_prompt  # ruff: ignore[unused-import]
 from cline_hooks.state.paths import get_data_dir
 from cline_hooks.state.store import flush_counts
+from cline_hooks.state.track.finished import touch_live
 from cline_hooks.uninstall import uninstall
 
 if TYPE_CHECKING:
     from types import FrameType
 
-    from cline_hooks.core.models import HookInput
+    from cline_hooks.core.hook.models import HookInput
 
 
 class _InvocationContextFilter(logging.Filter):
@@ -168,7 +168,7 @@ def _build_parser() -> argparse.ArgumentParser:
     Returns:
         The configured argument parser.
     """
-    from cline_hooks.core.frontends import FRONTENDS  # ruff: ignore[import-outside-top-level]
+    from cline_hooks.core.host.frontends import FRONTENDS  # ruff: ignore[import-outside-top-level]
 
     parser = argparse.ArgumentParser(prog=binary_names()[0], description="AI coding assistant lifecycle hooks")
     parser.add_argument("--version", action="version", version=f"%(prog)s {version('cline-hooks')}")
@@ -293,7 +293,7 @@ def _plugins_command(parser: argparse.ArgumentParser, args: argparse.Namespace) 
         The exit code: 1 when listing finds a plugin that failed to load, else 0.
     """
     from cline_hooks.core.plugin import load_plugins  # ruff: ignore[import-outside-top-level]
-    from cline_hooks.state import disabled_plugins  # ruff: ignore[import-outside-top-level]
+    from cline_hooks.state.files import disabled_plugins  # ruff: ignore[import-outside-top-level]
 
     requested = args.disable or args.enable
     if requested is None:
@@ -326,7 +326,7 @@ def _list_plugins() -> int:
         list_extension_points,
         load_plugins,
     )
-    from cline_hooks.state.disabled_plugins import disabled_plugins  # ruff: ignore[import-outside-top-level]
+    from cline_hooks.state.files.disabled_plugins import disabled_plugins  # ruff: ignore[import-outside-top-level]
 
     plugins = load_plugins()
     load_failures = get_plugin_load_failures()
@@ -397,7 +397,7 @@ def main() -> NoReturn:  # ruff: ignore[complex-structure]
     args = _parse_args(parser)
 
     if args.command == "install":
-        from cline_hooks.core.frontends import FRONTENDS_BY_NAME  # ruff: ignore[import-outside-top-level]
+        from cline_hooks.core.host.frontends import FRONTENDS_BY_NAME  # ruff: ignore[import-outside-top-level]
 
         frontend = FRONTENDS_BY_NAME.get(args.install_mode or "")
         if frontend is None or frontend.installer is None:
@@ -416,7 +416,7 @@ def main() -> NoReturn:  # ruff: ignore[complex-structure]
         sys.exit(_plugins_command(parser, args))
 
     if args.command == "retro-count":
-        from cline_hooks.state import retrospective  # ruff: ignore[import-outside-top-level]
+        from cline_hooks.state.track import retrospective  # ruff: ignore[import-outside-top-level]
 
         if args.reset:
             retrospective.reset()

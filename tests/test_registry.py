@@ -5,8 +5,8 @@ from typing import cast
 import pytest
 
 import cline_hooks._main  # ruff: ignore[unused-import]
-from cline_hooks.core.outcome import Outcome
-from cline_hooks.core.registry import (
+from cline_hooks.core.hook.outcome import Outcome
+from cline_hooks.core.hook.registry import (
     HOOK_HANDLERS,
     TOOL_HANDLERS,
     hook_handler,

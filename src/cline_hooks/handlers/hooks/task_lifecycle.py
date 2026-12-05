@@ -3,26 +3,26 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
+from cline_hooks.core.hook.registry import hook_handler
+from cline_hooks.core.hook.response import allow
 from cline_hooks.core.plugin import UserFacingNote, collect_hook_results, get_plugin_problems, load_plugins
 from cline_hooks.core.protocol import get_protocol
-from cline_hooks.core.registry import hook_handler
-from cline_hooks.core.response import allow
 from cline_hooks.core.vocabulary import NO_RESET_TASK_START_SOURCES, CanonicalHook
-from cline_hooks.state.agents import (
+from cline_hooks.state.store import TaskStateStore
+from cline_hooks.state.track.agents import (
     record_agent_start,
     reset as _reset_agents,
 )
-from cline_hooks.state.finished import (
+from cline_hooks.state.track.finished import (
     mark_started,
     reset as _reset_finished,
 )
-from cline_hooks.state.memory import reset as _reset_memory
-from cline_hooks.state.skills import reset as _reset_skills
-from cline_hooks.state.store import TaskStateStore
-from cline_hooks.state.workspace import reset as reset_workspace
+from cline_hooks.state.track.memory import reset as _reset_memory
+from cline_hooks.state.track.skills import reset as _reset_skills
+from cline_hooks.state.track.workspace import reset as reset_workspace
 
 if TYPE_CHECKING:
-    from cline_hooks.core.models import (
+    from cline_hooks.core.hook.models import (
         HookInput,
         HookInputSubagentStart,
         HookInputTaskCancel,

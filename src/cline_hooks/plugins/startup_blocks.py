@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, cast
 from cline_hooks.core.plugin import HookResult, HooksPlugin, collect_contributions, hookspec, is_subagent
 from cline_hooks.core.protocol import get_protocol
 from cline_hooks.core.vocabulary import NO_RESET_TASK_START_SOURCES, CanonicalHook
-from cline_hooks.state.skills import record_skill
+from cline_hooks.state.track.skills import record_skill
 
 if TYPE_CHECKING:
     from collections.abc import Callable

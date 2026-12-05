@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from cline_hooks.core.hook_kwargs import (
+from cline_hooks.core.hook.hook_kwargs import (
     PreShellKwargs,
     PreToolUseKwargs,
     ToolFailedKwargs,

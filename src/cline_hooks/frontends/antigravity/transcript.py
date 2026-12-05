@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from cline_hooks.core.transcript import TranscriptReader, read_entries
+from cline_hooks.core.host.transcript import TranscriptReader, read_entries
 
 _USER_SOURCE = "USER_EXPLICIT"
 _MODEL_SOURCE = "MODEL"

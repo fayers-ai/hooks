@@ -9,7 +9,7 @@ from cline_hooks.core.plugin import collect_hook_results, load_plugins
 from cline_hooks.core.protocol import set_protocol
 from cline_hooks.frontends.claude_code.protocol import ClaudeCodeProtocol
 from cline_hooks.frontends.pi.protocol import PiProtocol
-from cline_hooks.handlers.other_agents import MAX_OTHER_AGENTS
+from cline_hooks.handlers.guards.other_agents import MAX_OTHER_AGENTS
 from cline_hooks.plugins.session_context import SessionContextPlugin
 
 if TYPE_CHECKING:

@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from cline_hooks.core.install import binary_names
+from cline_hooks.core.host.install import binary_names
 
 if TYPE_CHECKING:
     import argparse
@@ -37,7 +37,7 @@ def uninstall(args: argparse.Namespace) -> None:
     elif args.uninstall_mode == "copilot":
         uninstall_copilot()
     else:
-        from cline_hooks.core.frontends import FRONTENDS_BY_NAME  # ruff: ignore[import-outside-top-level]
+        from cline_hooks.core.host.frontends import FRONTENDS_BY_NAME  # ruff: ignore[import-outside-top-level]
 
         frontend = FRONTENDS_BY_NAME[args.uninstall_mode]
         argument = frontend.installer.argument if frontend.installer is not None else None

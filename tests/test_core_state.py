@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from cline_hooks.core.state import ANCHOR_TTL_SECONDS, STATE_TTL_SECONDS, PluginStateStore, counter, set_hook_context
-from cline_hooks.state import agents, memory, skills, workspace
-from cline_hooks.state.finished import mark_finished
+from cline_hooks.state.track import agents, memory, skills, workspace
+from cline_hooks.state.track.finished import mark_finished
 
 if TYPE_CHECKING:
     from collections.abc import Callable

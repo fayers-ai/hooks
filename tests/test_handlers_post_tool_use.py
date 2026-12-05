@@ -6,16 +6,16 @@ from unittest.mock import patch
 
 import pytest
 
-from cline_hooks.core.hook_kwargs import ToolFailedKwargs, TrackToolUseKwargs
-from cline_hooks.core.models import HookInput, HookInputPostToolUse
+from cline_hooks.core.hook.hook_kwargs import ToolFailedKwargs, TrackToolUseKwargs
+from cline_hooks.core.hook.models import HookInput, HookInputPostToolUse
+from cline_hooks.core.hook.response import emit
 from cline_hooks.core.plugin import HookResult, HooksPlugin, hookimpl
 from cline_hooks.core.protocol import RawPayload, set_protocol
-from cline_hooks.core.response import emit
 from cline_hooks.core.vocabulary import CanonicalHook, PluginScope
 from cline_hooks.frontends.claude_code import ClaudeCodeProtocol
 from cline_hooks.frontends.kiro.protocol import KiroProtocol
 from cline_hooks.frontends.pi import PiProtocol
-from cline_hooks.handlers.post_tool_use import handle_post_tool_use
+from cline_hooks.handlers.hooks.post_tool_use import handle_post_tool_use
 from cline_hooks.plugins.build_tools import BuildToolsPlugin
 from cline_hooks.plugins.context_usage import context_note
 from cline_hooks.plugins.nudges import _RETRO_THRESHOLD, NudgesPlugin, mark_edited
@@ -23,14 +23,14 @@ from cline_hooks.plugins.persistence import PersistencePlugin
 from cline_hooks.plugins.plan_handoff import consume_plan_nudge, record_plan_exit
 from cline_hooks.plugins.research import ResearchPlugin, get_research
 from cline_hooks.plugins.tracking import TrackingPlugin
-from cline_hooks.state.agents import agent_use_count, record_agent_start, record_agent_use
-from cline_hooks.state.memory import (
+from cline_hooks.state.store import flush_counts, session_counts
+from cline_hooks.state.track.agents import agent_use_count, record_agent_start, record_agent_use
+from cline_hooks.state.track.memory import (
     record_mcp_call,
     record_memory_write,
     reset as reset_memory,
 )
-from cline_hooks.state.retrospective import get_count, record_session
-from cline_hooks.state.store import flush_counts, session_counts
+from cline_hooks.state.track.retrospective import get_count, record_session
 from tests.conftest import CanonicalProtocol
 
 if TYPE_CHECKING:
@@ -270,7 +270,7 @@ class TestForwardsAgentType:
         hook.agentType = "Explore"
         with (
             patch(
-                "cline_hooks.handlers.post_tool_use.collect_hook_results",
+                "cline_hooks.handlers.hooks.post_tool_use.collect_hook_results",
                 side_effect=_fake_collect,
             ),
             patch("builtins.print"),
@@ -292,7 +292,7 @@ class TestForwardsAgentType:
         hook.agentId = "agent-7"
         with (
             patch(
-                "cline_hooks.handlers.post_tool_use.collect_hook_results",
+                "cline_hooks.handlers.hooks.post_tool_use.collect_hook_results",
                 side_effect=_fake_collect,
             ),
             patch("builtins.print"),
@@ -850,7 +850,7 @@ class TestSubagentExemptions:
     def test_commit_reminder_fires_for_main_session(self) -> None:
         hook = _make_hook("replace_in_file", parameters={"path": "/x.py"})
         with (
-            patch("cline_hooks.handlers.post_tool_use.load_plugins", return_value=[NudgesPlugin()]),
+            patch("cline_hooks.handlers.hooks.post_tool_use.load_plugins", return_value=[NudgesPlugin()]),
             patch("cline_hooks.plugins.nudges._get_diff_line_count", return_value=500),
         ):
             result = _run(hook)
@@ -861,7 +861,7 @@ class TestSubagentExemptions:
         hook = _make_hook("replace_in_file", parameters={"path": "/x.py"})
         hook.agentId = "sub-1"
         with (
-            patch("cline_hooks.handlers.post_tool_use.load_plugins", return_value=[NudgesPlugin()]),
+            patch("cline_hooks.handlers.hooks.post_tool_use.load_plugins", return_value=[NudgesPlugin()]),
             patch("cline_hooks.plugins.nudges._get_diff_line_count", return_value=500),
         ):
             result = _run(hook)
@@ -887,7 +887,7 @@ class TestPluginNoteDoesNotTruncateLaterChecks:
     def test_plugin_note_does_not_suppress_build_failed_alert(self) -> None:
         hook = _make_hook("execute_command", result="BUILD FAILED: boom", parameters={"command": "just"})
         with patch(
-            "cline_hooks.handlers.post_tool_use.load_plugins",
+            "cline_hooks.handlers.hooks.post_tool_use.load_plugins",
             return_value=[_NotingPlugin(), BuildToolsPlugin()],
         ):
             result = _run(hook)
@@ -900,7 +900,7 @@ class TestPluginNoteDoesNotTruncateLaterChecks:
         hook = _make_hook("replace_in_file", parameters={"path": "/x.py"})
         with (
             patch(
-                "cline_hooks.handlers.post_tool_use.load_plugins",
+                "cline_hooks.handlers.hooks.post_tool_use.load_plugins",
                 return_value=[_NotingPlugin(), NudgesPlugin()],
             ),
             patch(
@@ -918,7 +918,7 @@ class TestPluginNoteDoesNotTruncateLaterChecks:
         mark_edited("task-1")
         hook = _make_hook("use_skill", parameters={"skill": "session-end"})
         with patch(
-            "cline_hooks.handlers.post_tool_use.load_plugins",
+            "cline_hooks.handlers.hooks.post_tool_use.load_plugins",
             return_value=[_NotingPlugin(), PersistencePlugin()],
         ):
             result = _run(hook)
@@ -960,7 +960,7 @@ class TestTrackToolUsePluginScope:
         captured: list[dict[str, object]] = []
         hook = _make_hook("execute_command", success=False)
         with patch(
-            "cline_hooks.handlers.post_tool_use.load_plugins",
+            "cline_hooks.handlers.hooks.post_tool_use.load_plugins",
             return_value=[_CapturingPlugin("TrackToolUse", captured)],
         ):
             _run(hook)
@@ -972,7 +972,7 @@ class TestToolFailedPluginScope:
         captured: list[dict[str, object]] = []
         hook = _make_hook("execute_command", success=False, parameters={"command": "boom"})
         with patch(
-            "cline_hooks.handlers.post_tool_use.load_plugins",
+            "cline_hooks.handlers.hooks.post_tool_use.load_plugins",
             return_value=[_CapturingPlugin("ToolFailed", captured)],
         ):
             _run(hook)
@@ -993,7 +993,7 @@ class TestToolFailedPluginScope:
 
         hook = _make_hook("execute_command", success=False)
         with patch(
-            "cline_hooks.handlers.post_tool_use.load_plugins",
+            "cline_hooks.handlers.hooks.post_tool_use.load_plugins",
             return_value=[_FailureNotingPlugin(), PersistencePlugin()],
         ):
             result = _run(hook)
@@ -1243,7 +1243,7 @@ def test_post_tool_use_plugins_get_the_raw_tool_name() -> None:
     set_protocol(PiProtocol())
     hook = cast("HookInputPostToolUse", PiProtocol().parse(RawPayload.from_stdin(json.dumps(payload))))
     with (
-        patch("cline_hooks.handlers.post_tool_use.collect_hook_results", return_value=HookResult()) as collect,
+        patch("cline_hooks.handlers.hooks.post_tool_use.collect_hook_results", return_value=HookResult()) as collect,
         patch("builtins.print"),
     ):
         handle_post_tool_use(hook)

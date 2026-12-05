@@ -17,7 +17,7 @@ import pluggy
 from cline_hooks.core.payload import rewritten_parameters
 from cline_hooks.core.vocabulary import NO_RESET_TASK_START_SOURCES, CanonicalHook
 import cline_hooks.plugins as _plugins_pkg
-from cline_hooks.state.disabled_plugins import disabled_plugins
+from cline_hooks.state.files.disabled_plugins import disabled_plugins
 from cline_hooks.state.store import count
 
 if TYPE_CHECKING:

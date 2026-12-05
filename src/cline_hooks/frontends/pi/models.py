@@ -8,7 +8,7 @@ from typing import Any, Self
 
 from pydantic import Field, field_validator, model_validator
 
-from cline_hooks.core.models import (
+from cline_hooks.core.hook.models import (
     PostToolUseFields,
     PreCompactFields,
     PreToolUseFields,
