@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import subprocess
+import sys
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -9,6 +11,7 @@ import pytest
 
 from cline_hooks._main import main
 from cline_hooks.uninstall import CLINE_HOOK_NAMES, uninstall_cline, uninstall_copilot
+from tests.test_server import Server, wait_for
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -94,3 +97,21 @@ class TestUninstallFrontend:
 
         assert excinfo.value.code == 0
         assert json.loads(settings.read_text(encoding="utf-8")) == {}
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="the hook server runs on Linux only")
+def test_uninstall_stops_the_running_hook_server(tmp_path: Path) -> None:
+    server = Server(tmp_path)
+    server.start()
+    try:
+        wait_for((server.socket_path.parent / "hook.lock").read_text)
+
+        uninstall = subprocess.run(
+            [sys.executable, "-m", "cline_hooks", "uninstall", "copilot"], env=server.env, timeout=30, check=False
+        )
+
+        assert uninstall.returncode == 0
+        assert server.process is not None
+        assert server.process.wait(timeout=30) == 0
+    finally:
+        server.stop()

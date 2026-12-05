@@ -27,7 +27,7 @@ import cline_hooks.handlers.user_prompt  # ruff: ignore[unused-import]
 from cline_hooks.state.finished import touch_live
 from cline_hooks.state.paths import get_data_dir
 from cline_hooks.state.store import flush_counts
-from cline_hooks.uninstall import uninstall_cline, uninstall_copilot
+from cline_hooks.uninstall import uninstall
 
 if TYPE_CHECKING:
     from types import FrameType
@@ -386,7 +386,7 @@ def _parse_args(parser: argparse.ArgumentParser) -> argparse.Namespace:
     return args
 
 
-def main() -> NoReturn:  # ruff: ignore[too-many-branches, complex-structure]
+def main() -> NoReturn:  # ruff: ignore[complex-structure]
     """Entrypoint - dispatches to install subcommands or hook processing."""
     _configure_logging()
     if len(sys.argv) == 1:
@@ -409,16 +409,7 @@ def main() -> NoReturn:  # ruff: ignore[too-many-branches, complex-structure]
         sys.exit(0)
 
     if args.command == "uninstall":
-        if args.uninstall_mode == "cline":
-            uninstall_cline(args.target_dir)
-        elif args.uninstall_mode == "copilot":
-            uninstall_copilot()
-        else:
-            from cline_hooks.core.frontends import FRONTENDS_BY_NAME  # ruff: ignore[import-outside-top-level]
-
-            frontend = FRONTENDS_BY_NAME[args.uninstall_mode]
-            argument = frontend.installer.argument if frontend.installer is not None else None
-            frontend.uninstall(getattr(args, argument.name) if argument is not None else None)
+        uninstall(args)
         sys.exit(0)
 
     if args.command == "plugins":
