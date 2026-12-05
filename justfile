@@ -6,7 +6,7 @@ low := `command -v nice > /dev/null && echo "nice -n 10"`
 ci: lint-check _checks
 
 [parallel]
-_checks: type-check dead-code duplicate-code ts-lint ts-type-check test-cov
+_checks: type-check dead-code duplicate-code ascii-code file-length ts-lint ts-type-check test-cov
 
 @_uv:
     uv -V 2> /dev/null || { echo 'Please install uv: https://docs.astral.sh/uv/getting-started/installation/'; exit 1;}
@@ -27,6 +27,46 @@ dead-code: _uv
 
 duplicate-code: _uv
     {{low}} uv run pylint --disable=all --enable=duplicate-code --score=n src/
+
+# Fail on any non-ascii character in code. Write one as an escape such as \u00b7.
+ascii-code:
+    git grep -nP '[^\x00-\x7f]' -- '*.py' '*.ts' '*.js' '*.mjs'; test $? -eq 1
+
+max_file_lines := "400"
+
+# Fail on a code file changed since the merge-base with origin/main that is over max_file_lines and new or longer than before.
+file-length:
+    #!/bin/sh
+    warn() { echo "file-length: $*" >&2; }
+    if ! git fetch -q origin main 2> /dev/null; then
+        git rev-parse -q --verify origin/main > /dev/null || { warn "cannot fetch origin/main, skipping."; exit 0; }
+        warn "cannot fetch origin/main, using the local copy."
+    fi
+    base="$(git merge-base origin/main HEAD 2> /dev/null)"
+    if [ -z "$base" ] && [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+        git fetch -q --unshallow origin 2> /dev/null
+        base="$(git merge-base origin/main HEAD 2> /dev/null)"
+    fi
+    if [ -z "$base" ] && git rev-parse -q --verify HEAD^2 > /dev/null; then
+        base="$(git rev-parse HEAD^1)"
+    fi
+    [ -n "$base" ] || { warn "cannot find the merge base, skipping."; exit 0; }
+    changes="$(git diff -M --name-status --diff-filter=d "$base")" || exit 1
+    tab="$(printf '\t')"
+    { printf '%s\n' "$changes"; git ls-files --others --exclude-standard | sed "s/^/A$tab/"; } | {
+        status=0
+        while IFS="$tab" read -r kind old new; do
+            file="${new:-$old}"
+            case "$file" in *.py|*.ts|*.js|*.mjs) ;; *) continue ;; esac
+            lines="$(wc -l < "$file")"
+            before="$(git show "$base:$old" 2> /dev/null | wc -l)"
+            if [ "$lines" -gt {{max_file_lines}} ] && [ "$lines" -gt "$before" ]; then
+                echo "$file has $lines lines, over the limit of {{max_file_lines}} (was $before)." >&2
+                status=1
+            fi
+        done
+        exit $status
+    }
 
 @_pnpm:
     pnpm install --frozen-lockfile --silent

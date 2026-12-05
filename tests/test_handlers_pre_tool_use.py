@@ -115,10 +115,10 @@ class TestStartsWithEmoji:
     @pytest.mark.parametrize(
         "text",
         [
-            "👋 hello",
-            "🎯 plan",
-            "  🔧 with leading space",
-            "\t🐍 tab prefix",
+            "\U0001f44b hello",
+            "\U0001f3af plan",
+            "  \U0001f527 with leading space",
+            "\t\U0001f40d tab prefix",
         ],
     )
     def test_returns_true_for_emoji_start(self, text: str) -> None:
@@ -281,10 +281,10 @@ class TestPlanModeRespondEmojiCheck:
         assert _run("plan_mode_respond", {"plan": "No emoji"}) is not None
 
     def test_allows_a_plan_with_emoji(self) -> None:
-        assert _run("plan_mode_respond", {"plan": "👋 Plan"}) is None
+        assert _run("plan_mode_respond", {"plan": "\U0001f44b Plan"}) is None
 
     def test_emoji_start_is_allowed(self) -> None:
-        result = _run("plan_mode_respond", {"response": "👋 Hey there!"})
+        result = _run("plan_mode_respond", {"response": "\U0001f44b Hey there!"})
         assert result is None
 
     def test_ascii_start_is_blocked(self) -> None:
@@ -301,7 +301,7 @@ class TestPlanModeRespondEmojiCheck:
         assert result is not None
 
     def test_whitespace_then_emoji_is_allowed(self) -> None:
-        result = _run("plan_mode_respond", {"response": "  🎯 with indent"})
+        result = _run("plan_mode_respond", {"response": "  \U0001f3af with indent"})
         assert result is None
 
     def test_new_task_mentioned_in_block_message(self) -> None:
