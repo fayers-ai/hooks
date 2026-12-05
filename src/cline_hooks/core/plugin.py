@@ -165,16 +165,24 @@ def collect_hook_results(plugins: list[HooksPlugin], hook_name: str, **kwargs: o
     Returns:
         A merged HookResult with all notes, the final input and the first block reason found.
         Each plugin sees the `parameters` (and `command`) as the earlier plugins rewrote them.
-        Disabled plugins are skipped.
+        Disabled plugins are skipped. A plugin that raises is logged, noted and skipped.
+
+    Raises:
+        MemoryError: A plugin ran out of memory, which the caller handles for the whole hook.
     """
     kwargs.setdefault("agent", _agent_info(kwargs))
     task_id = str(kwargs.get("task_id") or "")
     merged = HookResult()
     disabled = disabled_plugins()
-    enabled = [plugin for plugin in plugins if type(plugin).__name__ not in disabled]
-    for plugin in sorted(enabled, key=lambda plugin: plugin.runs_last):
+    for plugin in sorted((p for p in plugins if type(p).__name__ not in disabled), key=lambda p: p.runs_last):
         plugin_logger = plugin.logger.getChild(hook_name)
-        result = plugin.on_hook(hook_name, logger=plugin_logger, **kwargs)
+        try:
+            result = plugin.on_hook(hook_name, logger=plugin_logger, **kwargs)
+        except MemoryError:
+            raise
+        except Exception:
+            plugin_logger.exception("Hook raised")
+            result = HookResult(notes=[f"{type(plugin).__name__} failed on {hook_name}, so it was skipped."])
         if result is None:
             continue
         count(task_id, "plugins", f"{type(plugin).__name__}:{hook_name}")
@@ -590,18 +598,9 @@ def list_extension_points(plugins: Sequence[HooksPlugin]) -> list[ExtensionPoint
             if not inspect.isfunction(member) or not hasattr(member, "cline_hooks_spec"):
                 continue
             sig = inspect.signature(member)
-            doc = inspect.getdoc(member) or ""
-            infos.append(
-                ExtensionPointInfo(
-                    name=name,
-                    owner=type(plugin).__name__,
-                    params=", ".join(
-                        _format_param(param) for param_name, param in sig.parameters.items() if param_name != "self"
-                    ),
-                    purpose=doc.splitlines()[0] if doc else "",
-                    return_type=str(sig.return_annotation),
-                )
-            )
+            params = ", ".join(_format_param(param) for key, param in sig.parameters.items() if key != "self")
+            purpose = (inspect.getdoc(member) or "").partition("\n")[0]
+            infos.append(ExtensionPointInfo(name, type(plugin).__name__, params, purpose, str(sig.return_annotation)))
     return infos
 
 

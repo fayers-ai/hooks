@@ -136,6 +136,22 @@ class TestCollectHookResults:
         result = collect_hook_results([PluginA(), PluginB()], "TestHook", parameters={"command": "ls"})
         assert result.updated_input == {"command": "ls -a", "timeout": 900}
 
+    def test_a_plugin_that_raises_is_noted_and_the_rest_still_run(self, caplog: pytest.LogCaptureFixture) -> None:
+        class PluginA(HooksPlugin):
+            def on_hook(self, hook_name: str, **kwargs: object) -> HookResult | None:
+                raise AttributeError("boom")
+
+        class PluginB(HooksPlugin):
+            def on_hook(self, hook_name: str, **kwargs: object) -> HookResult | None:
+                return HookResult(block="block-b")
+
+        with caplog.at_level(logging.ERROR, logger="hooks"):
+            result = collect_hook_results([PluginA(), PluginB()], "TestHook")
+
+        assert result.notes == ["PluginA failed on TestHook, so it was skipped."]
+        assert result.block == "block-b"
+        assert [r.name for r in caplog.records] == ["hooks.PluginA.TestHook"]
+
     def test_none_results_skipped(self) -> None:
         class PluginA(HooksPlugin):
             def on_hook(self, hook_name: str, **kwargs: object) -> HookResult | None:

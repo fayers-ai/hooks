@@ -49,6 +49,18 @@ function recoveryHint(): string {
     : "Reinstall cline-hooks or its plugins, then rerun `cline-hook install pi`, to repair it.";
 }
 
+/** True for a lone command that repairs the hook: a recover script, `cline-hook install`, or `uv tool install` of a dist. */
+const HOOKS_GIT_URL = "git+https://github.com/fayers-ai/hooks.git";
+
+function isRepairCommand(input: unknown): boolean {
+  const command = String((input as { command?: unknown }).command ?? "").trim();
+  const [first, second, third, ...rest] = command.replace(/["']/g, "").split(/\s+/);
+  const dists = [HOOKS_GIT_URL, ...RECOVER_SCRIPTS.map((name) => name.replace(/-recover$/, ""))];
+  const installsDist = `${first} ${second} ${third}` === "uv tool install" && rest.some((word) => dists.includes(word));
+  const repairs = RECOVER_SCRIPTS.includes(first) || `${first} ${second}` === "cline-hook install" || installsDist;
+  return repairs && !/[;|\n]|&&/.test(command);
+}
+
 let anchorsLeafId: string | null | undefined;
 
 function contextAnchors(ctx: ExtensionContext): string[] | undefined {
@@ -89,10 +101,7 @@ function runHook(ctx: ExtensionContext, payload: Record<string, unknown>): Promi
     ...payload,
   });
   return new Promise((resolve) => {
-    const child = spawn(BINARY, [], {
-      env: { ...process.env, CLINE_HOOKS_FRONTEND: "pi" },
-      detached: true,
-    });
+    const child = spawn(BINARY, [], { env: { ...process.env, CLINE_HOOKS_FRONTEND: "pi" }, detached: true });
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
@@ -110,8 +119,7 @@ function runHook(ctx: ExtensionContext, payload: Record<string, unknown>): Promi
     child.on("exit", (_code, signal) => {
       clearTimeout(timer);
       if (!signal) return;
-      child.stdout.destroy();
-      child.stderr.destroy();
+      for (const stream of [child.stdout, child.stderr]) stream.destroy();
       const failure = timedOut ? `timed out after ${HOOK_TIMEOUT_MS / 1000}s` : `killed by ${signal}`;
       resolve({ blocked: false, message: "", failure });
     });
@@ -223,26 +231,15 @@ interface SessionNote {
   system_message: string;
 }
 
-function parseSessionNote(output: string): SessionNote | undefined {
+/** Parses the hook output as a JSON object whose `field` is a non-null value of `type`, else returns undefined. */
+function parseHookJson<T>(output: string, field: keyof T & string, type: "object" | "string"): T | undefined {
   if (!output.startsWith("{")) return undefined;
   try {
     const parsed = JSON.parse(output);
-    if (parsed && typeof parsed.system_message === "string") return parsed;
+    return parsed && typeof parsed[field] === type && parsed[field] !== null ? parsed : undefined;
   } catch {
     return undefined;
   }
-  return undefined;
-}
-
-function parseInputUpdate(output: string): InputUpdate | undefined {
-  if (!output.startsWith("{")) return undefined;
-  try {
-    const parsed = JSON.parse(output);
-    if (parsed && typeof parsed.updated_input === "object" && parsed.updated_input !== null) return parsed;
-  } catch {
-    return undefined;
-  }
-  return undefined;
 }
 
 interface Delivery {
@@ -366,7 +363,7 @@ type Changes = ReturnType<typeof changeTracker>;
 
 /** Replaces the call's input in place with the hook's updated input, and returns the note to deliver. */
 function applyHookOutput(event: ToolCallEvent, output: string) {
-  const update = parseInputUpdate(output);
+  const update = parseHookJson<InputUpdate>(output, "updated_input", "object");
   if (!update) return output;
   const input: Record<string, unknown> = event.input;
   for (const key of Object.keys(input)) delete input[key];
@@ -387,9 +384,12 @@ async function onToolCall(notes: Notes, changes: Changes, event: ToolCallEvent, 
     }),
     before,
   ]);
-  if (outcome.blocked) {
+  const unchecked = outcome.failure && !isRepairCommand(event.input);
+  const problem = `cline-hook failed before this ${event.toolName} call (${outcome.failure}), so its guards did not check it.`;
+  if (unchecked && !SHELL_TOOLS.has(event.toolName)) notes.addNote(delivery, `${problem} ${recoveryHint()}`);
+  else if (outcome.blocked || unchecked) {
     changes.drop(event.toolCallId);
-    return { block: true, reason: outcome.message };
+    return { block: true, reason: outcome.blocked ? outcome.message : `${problem} It did not run. ${recoveryHint()}` };
   }
   const message = applyHookOutput(event, outcome.message);
   if (message) notes.addNote(delivery, message);
@@ -439,7 +439,7 @@ function registerSessionHooks(pi: ExtensionAPI, notes: Notes, reset: () => void)
       ctx.ui.notify(problem);
       notes.queueNote(problem);
     }
-    const note = parseSessionNote(output);
+    const note = parseHookJson<SessionNote>(output, "system_message", "string");
     if (note) ctx.ui.notify(note.system_message);
     const message = note ? note.message : output;
     if (message) notes.queueNote(message);
