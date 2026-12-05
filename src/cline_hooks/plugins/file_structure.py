@@ -27,31 +27,31 @@ def _file_count(folder: Path) -> int:
 
 
 def _reaches_limit_with(path: Path) -> bool:
-    """Check whether creating a path would bring its folder, other than a repo root, exactly to the file limit.
+    """Check whether creating a path would take its folder, other than a repo root, to the file limit or past it.
 
     Args:
         path: The file about to be created.
 
     Returns:
-        True for a new file in an existing non-root folder that would then hold exactly the limit of files.
+        True for a new file in an existing non-root folder that would then hold at least the limit of files.
     """
     return (
         not path.exists()
         and path.parent.is_dir()
         and not (path.parent / ".git").exists()
-        and _file_count(path.parent) + 1 == MAX_FILES_PER_FOLDER
+        and _file_count(path.parent) + 1 >= MAX_FILES_PER_FOLDER
     )
 
 
 def _crowding_result(logger: logging.Logger, kwargs: PreToolUseKwargs) -> HookResult | None:
-    """Note a new file that brings its folder to the file limit.
+    """Note a new file that takes its folder to the file limit or past it.
 
     Args:
         logger: This plugin's hook-scoped child logger.
         kwargs: The PreToolUse call's typed kwargs.
 
     Returns:
-        A note-carrying HookResult for the file that reaches the limit, else None.
+        A note-carrying HookResult for a file at or past the limit, else None.
     """
     raw: object = FileEditParameters.build(kwargs.parameters or {}).path
     if not isinstance(raw, str) or not raw:
@@ -69,11 +69,11 @@ def _crowding_result(logger: logging.Logger, kwargs: PreToolUseKwargs) -> HookRe
         return None
     if not reaches_limit:
         return None
-    logger.debug("Noted new file: folder would hold %d files", MAX_FILES_PER_FOLDER)
+    logger.debug("Noted new file: folder would hold %d or more files", MAX_FILES_PER_FOLDER)
     return HookResult(
         notes=[
             (
-                f"This new file brings its folder to {MAX_FILES_PER_FOLDER} files. "
+                f"This new file takes its folder to {MAX_FILES_PER_FOLDER} files or more. "
                 "MUST put new related files in a short-named area subfolder. "
                 "MUST NOT move existing files."
             )
@@ -82,7 +82,7 @@ def _crowding_result(logger: logging.Logger, kwargs: PreToolUseKwargs) -> HookRe
 
 
 class FileStructurePlugin(HooksPlugin):
-    """Bundled plugin noting a new file that brings its folder to eight files."""
+    """Bundled plugin noting a new file that takes its folder to eight files or more."""
 
     def on_hook(self, hook_name: str, *, logger: logging.Logger, **kwargs: object) -> HookResult | None:
         """Return the file-structure result for a PreToolUse file creation, else None.

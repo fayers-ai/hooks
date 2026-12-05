@@ -39,8 +39,9 @@ def _fill(folder: Path, files: int, subfolders: int = 0) -> Path:
     return folder
 
 
-def test_notes_a_new_file_that_brings_a_folder_to_eight_files(tmp_path: Path) -> None:
-    folder = _fill(tmp_path / "pkg", files=7, subfolders=3)
+@pytest.mark.parametrize("files", [7, 8, 46])
+def test_notes_a_new_file_that_takes_a_folder_to_eight_files_or_more(tmp_path: Path, files: int) -> None:
+    folder = _fill(tmp_path / "pkg", files=files, subfolders=3)
 
     result = _create(folder / "new.txt")
 
@@ -49,8 +50,8 @@ def test_notes_a_new_file_that_brings_a_folder_to_eight_files(tmp_path: Path) ->
     assert "short-named area subfolder" in result.notes[0]
 
 
-@pytest.mark.parametrize(("files", "is_repo_root"), [(6, False), (8, False), (7, True)])
-def test_stays_silent_unless_the_new_file_makes_exactly_eight(tmp_path: Path, files: int, is_repo_root: bool) -> None:
+@pytest.mark.parametrize(("files", "is_repo_root"), [(6, False), (7, True), (46, True)])
+def test_stays_silent_below_eight_files_and_at_the_repo_root(tmp_path: Path, files: int, is_repo_root: bool) -> None:
     folder = _fill(tmp_path / "pkg", files=files)
     if is_repo_root:
         (folder / ".git").mkdir()
