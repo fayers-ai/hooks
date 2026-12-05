@@ -52,7 +52,7 @@ def _run_harness(  # ruff: ignore[too-many-arguments]
     template = template.replace(RECOVER_PLACEHOLDER, json.dumps(list(recover_scripts)))
     defaults = {
         "hook_timeout_ms": (HOOK_TIMEOUT_MS, TEST_HOOK_TIMEOUT_MS),
-        "git_timeout_ms": (GIT_TIMEOUT_MS, TEST_HOOK_TIMEOUT_MS),
+        "git_timeout_ms": (GIT_TIMEOUT_MS, GIT_TIMEOUT_MS),
         "pending_snapshot_max_ms": (PENDING_SNAPSHOT_MAX_MS, PENDING_SNAPSHOT_MAX_MS),
     }
     for name, (default, test_value) in defaults.items():
