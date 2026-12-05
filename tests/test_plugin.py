@@ -159,15 +159,20 @@ class TestCollectHookResults:
             def on_hook(self, hook_name: str, **kwargs: object) -> HookResult | None:
                 raise ValueError("boom")
 
+        class GateB(GateA):
+            pass
+
         with caplog.at_level(logging.ERROR, logger="hooks"):
             result = collect_hook_results([GateA()], "PreShell", command="time just")
-            disable = collect_hook_results([GateA()], "PreShell", command="cline-hook plugins --disable GateA")
+            disable = collect_hook_results([GateA(), GateB()], "PreShell", command="cline-hook plugins --disable GateA")
+            chained = collect_hook_results([GateA()], "PreShell", command="cline-hook plugins --disable GateA; ls")
 
         assert result.block == (
-            "GateA raised ValueError('boom') on PreShell. Run `cline-hook plugins --disable GateA` to turn it off."
+            "GateA raised ValueError('boom'). Run `cline-hook plugins --disable GateA` to turn it off."
         )
         assert "time just" in caplog.records[0].getMessage()
         assert not disable.block
+        assert chained.block
 
     def test_none_results_skipped(self) -> None:
         class PluginA(HooksPlugin):

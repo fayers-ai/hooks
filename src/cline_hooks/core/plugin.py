@@ -166,7 +166,7 @@ def collect_hook_results(plugins: list[HooksPlugin], hook_name: str, **kwargs: o
         A merged HookResult with all notes, the final input and the first block reason found.
         Each plugin sees the `parameters` (and `command`) as the earlier plugins rewrote them.
         Disabled plugins are skipped. A raising plugin is noted and skipped, or blocks a tool if `fails_closed`
-        (except the command that disables it).
+        (except a command that disables a plugin).
 
     Raises:
         MemoryError: A plugin ran out of memory, which the caller handles for the whole hook.
@@ -182,10 +182,10 @@ def collect_hook_results(plugins: list[HooksPlugin], hook_name: str, **kwargs: o
         except MemoryError:
             raise
         except Exception as exc:
-            plugin_logger.exception("Hook raised on command: %r", cmd := kwargs.get("command"))
+            plugin_logger.exception("Hook raised on command: %r", cmd := str(kwargs.get("command", "")))
             result = HookResult(notes=[f"{(name := type(plugin).__name__)} failed on {hook_name}, so it was skipped."])
-            if plugin.fails_closed and hook_name in PRE_TOOL_HOOKS and cmd != (off := DISABLE_PLUGIN.format(name)):
-                result = HookResult(block=f"{name} raised {exc!r} on {hook_name}. Run `{off}` to turn it off.")
+            if plugin.fails_closed and hook_name in PRE_TOOL_HOOKS and not re.fullmatch(rf"{DISABLE_PLUGIN} \w+", cmd):
+                result = HookResult(block=f"{name} raised {exc!r}. Run `{DISABLE_PLUGIN} {name}` to turn it off.")
         if result is None:
             continue
         count(task_id, "plugins", f"{type(plugin).__name__}:{hook_name}")
