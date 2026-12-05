@@ -67,12 +67,7 @@ def handle_user_prompt_submit(hook: HookInputUserPromptSubmit) -> None:
         plugins,
         "UserPromptSubmit",
         message=message,
-        task_id=hook.stateKey,
-        workspace_roots=hook.workspaceRoots,
-        agent_type=hook.agentType,
-        transcript_path=hook.transcriptPath,
-        agent_id=hook.agentId,
-        is_teammate=hook.isTeammate,
+        **hook.agent_kwargs(),
         **(hook.userPromptSubmit.frontend_kwargs() if hook.userPromptSubmit else {}),
     )
     notes.extend(result.notes)

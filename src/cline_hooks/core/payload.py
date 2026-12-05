@@ -395,6 +395,12 @@ class StandardPayloadProtocol(Protocol):
     mcp_separators: ClassVar[tuple[str, ...]]
     hook_event_key: ClassVar[str] = "hook_event_name"
 
+    @classmethod
+    def names_native_event(cls, payload: RawPayload) -> bool:
+        """Return True if the payload's `hook_event_key` is one of this frontend's native hook names."""
+        data = payload.data
+        return data is not None and data.get(cls.hook_event_key) in cls.native_hook_names()
+
     def parse(self, payload: RawPayload) -> HookInput:
         """Parse the payload using this frontend's declared models.
 

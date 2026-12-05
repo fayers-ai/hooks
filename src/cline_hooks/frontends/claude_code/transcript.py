@@ -8,7 +8,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from cline_hooks.core.transcript import TranscriptReader, latest_entry_field
+from cline_hooks.core.transcript import TranscriptReader, latest_entry_field, parse_entry, read_entries
 from cline_hooks.frontends.claude_code.install import home_dir
 
 logger = logging.getLogger("hooks")
@@ -112,7 +112,7 @@ class ClaudeCodeTranscriptReader(TranscriptReader):
         try:
             with Path(transcript_path).open(encoding="utf-8") as handle:
                 for line in islice(handle, _TEAMMATE_PROBE_LINES):
-                    entry = _parse_entry(line)
+                    entry = parse_entry(line)
                     if entry is not None and entry.get("type") in {"user", "assistant"}:
                         team_name = entry.get("teamName")
                         named = team_name and entry.get("agentName") and isinstance(team_name, str)
@@ -139,7 +139,7 @@ class ClaudeCodeTranscriptReader(TranscriptReader):
         try:
             with _subagent_path(transcript_path, agent_id).open(encoding="utf-8") as handle:
                 for line in handle:
-                    entry = _parse_entry(line)
+                    entry = parse_entry(line)
                     if entry is not None:
                         reports.update(_report_messages(entry))
         except OSError:
@@ -161,15 +161,7 @@ class ClaudeCodeTranscriptReader(TranscriptReader):
             Newline-joined assistant text since the last user prompt, or "" if
             the file is unreadable, empty, or has no assistant text.
         """
-        entries: list[dict[str, Any]] = []
-        try:
-            with Path(transcript_path).open(encoding="utf-8") as handle:
-                for line in handle:
-                    entry = _parse_entry(line)
-                    if entry is not None:
-                        entries.append(entry)
-        except OSError:
-            return ""
+        entries = read_entries(Path(transcript_path))
 
         last_user_index = -1
         for index, entry in enumerate(entries):
@@ -229,19 +221,6 @@ def _report_messages(entry: dict[str, Any]) -> dict[str, str]:
         and isinstance(block.get("input"), dict)
         and isinstance(block["input"].get("message"), str)
     }
-
-
-def _parse_entry(line: str) -> dict[str, Any] | None:
-    """Parse a single JSONL line, or None if it isn't a JSON object.
-
-    Returns:
-        The parsed entry, or None if the line is not valid JSON or not an object.
-    """
-    try:
-        entry = json.loads(line)
-    except (json.JSONDecodeError, ValueError):
-        return None
-    return entry if isinstance(entry, dict) else None
 
 
 def _sum_context_fields(usage: dict[str, Any]) -> int:

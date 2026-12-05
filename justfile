@@ -6,7 +6,7 @@ low := `command -v nice > /dev/null && echo "nice -n 10"`
 ci: lint-check _checks
 
 [parallel]
-_checks: type-check ts-lint ts-type-check test-cov
+_checks: type-check dead-code duplicate-code ts-lint ts-type-check test-cov
 
 @_uv:
     uv -V 2> /dev/null || { echo 'Please install uv: https://docs.astral.sh/uv/getting-started/installation/'; exit 1;}
@@ -22,11 +22,17 @@ lint-check: _uv
 type-check: _uv
     {{low}} uv run mypy src/ tests/
 
+dead-code: _uv
+    {{low}} uv run vulture
+
+duplicate-code: _uv
+    {{low}} uv run pylint --disable=all --enable=duplicate-code --score=n src/
+
 @_pnpm:
     pnpm install --frozen-lockfile --silent
 
 ts-lint: _pnpm
-    {{low}} pnpm exec biome check
+    {{low}} pnpm exec biome check --error-on-warnings
 
 ts-type-check: _pnpm
     {{low}} pnpm exec tsc -p tsconfig.json

@@ -200,7 +200,7 @@ def _tool_family(name: str) -> str:
     return "fd" if name in _FD_TOOLS else name
 
 
-def _parse_arguments(cmd: ParsedCommand) -> _Arguments:
+def _parse_arguments(cmd: ParsedCommand) -> _Arguments:  # ruff: ignore[complex-structure]
     """Split the words of a grep, rg, fd, ag or ack command into positionals, flags and flag values.
 
     Returns:

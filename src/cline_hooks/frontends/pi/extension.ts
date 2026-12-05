@@ -3,7 +3,7 @@ import { execFile, spawn } from "node:child_process";
 import { accessSync, constants as fsConstants } from "node:fs";
 import { lstat } from "node:fs/promises";
 import { dirname, join, resolve as resolvePath } from "node:path";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext, ToolCallEvent, ToolResultEvent } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 
 const BINARY: string = "__CLINE_HOOK_BINARY__";
@@ -66,6 +66,13 @@ function contextAnchors(ctx: ExtensionContext): string[] | undefined {
   });
 }
 
+/** Says how the hook failed: its exit code and the last line of its stderr, cut to MAX_FAILURE_CHARS. */
+function exitFailure(code: number | null, stderr: string): string {
+  let lastLine = stderr.trim().split("\n").pop();
+  if (lastLine && lastLine.length > MAX_FAILURE_CHARS) lastLine = `${lastLine.slice(0, MAX_FAILURE_CHARS)}...`;
+  return lastLine ? `exit ${code}: ${lastLine}` : `exit ${code}`;
+}
+
 function runHook(ctx: ExtensionContext, payload: Record<string, unknown>): Promise<HookOutcome> {
   const usage = ctx.getContextUsage();
   const input = JSON.stringify({
@@ -111,11 +118,7 @@ function runHook(ctx: ExtensionContext, payload: Record<string, unknown>): Promi
     child.on("close", (code) => {
       if (code === BLOCK_EXIT_CODE) resolve({ blocked: true, message: stderr.trim() });
       else if (code === 0) resolve({ blocked: false, message: stdout.trim() });
-      else {
-        let lastLine = stderr.trim().split("\n").pop();
-        if (lastLine && lastLine.length > MAX_FAILURE_CHARS) lastLine = `${lastLine.slice(0, MAX_FAILURE_CHARS)}...`;
-        resolve({ blocked: false, message: "", failure: lastLine ? `exit ${code}: ${lastLine}` : `exit ${code}` });
-      }
+      else resolve({ blocked: false, message: "", failure: exitFailure(code, stderr) });
     });
     child.stdin.end(input);
   });
@@ -187,6 +190,11 @@ interface Snapshot {
   failed: Map<string, string>;
 }
 
+function addChangedEntries(paths: Set<string>, before: Map<string, string>, after: Map<string, string>) {
+  for (const path of new Set([...before.keys(), ...after.keys()]))
+    if (before.get(path) !== after.get(path)) paths.add(path);
+}
+
 /** Returns the paths whose status differs, plus the paths between the commits where HEAD moved. */
 async function changedPaths(before: Snapshot, after: Snapshot): Promise<string[]> {
   const paths = new Set<string>();
@@ -194,10 +202,7 @@ async function changedPaths(before: Snapshot, after: Snapshot): Promise<string[]
     [...after.statuses].map(async ([root, { head, entries }]) => {
       if (before.failed.has(root)) return;
       const previous = before.statuses.get(root);
-      const previousEntries = previous?.entries ?? new Map<string, string>();
-      for (const path of new Set([...previousEntries.keys(), ...entries.keys()])) {
-        if (previousEntries.get(path) !== entries.get(path)) paths.add(path);
-      }
+      addChangedEntries(paths, previous?.entries ?? new Map<string, string>(), entries);
       if (!previous || previous.head === head || [previous.head, head].includes(UNBORN_HEAD)) return;
       const output = await git(root, ["--no-optional-locks", "diff", "--name-only", "-z", previous.head, head]);
       for (const path of output.split("\0")) if (path) paths.add(resolvePath(root, path));
@@ -247,55 +252,10 @@ interface Delivery {
   notes: Set<string>;
 }
 
-export default function (pi: ExtensionAPI) {
+/** Tracks the hook notes of each top-level tool call, queuing a note that arrives after its call closed for the next turn. */
+function noteDeliveries(pi: ExtensionAPI) {
   const deliveries = new Map<string, Delivery>();
   let epoch = 0;
-  let stopHookActive = false;
-  const gitRoots = new Map<string, Promise<string | undefined>>();
-  const snapshots = new Map<string, { startedAt: number; before: Promise<Snapshot | string> }>();
-
-  /** Caches only a found root, so a repo made later is still found. */
-  const gitRoot = (cwd: string) => {
-    let root = gitRoots.get(cwd);
-    if (!root) {
-      root = git(cwd, ["rev-parse", "--show-toplevel"], true).then((out) => out.trim() || undefined);
-      gitRoots.set(cwd, root);
-      root.then(
-        (found) => found || gitRoots.delete(cwd),
-        () => gitRoots.delete(cwd),
-      );
-    }
-    return root;
-  };
-
-  /** Snapshots every git root the call can touch. */
-  const snapshot = async (ctx: ExtensionContext): Promise<Snapshot> => {
-    const cwds = [ctx.cwd, process.env.PI_CONTEXT_WORKTREE].filter((cwd): cwd is string => !!cwd);
-    const roots = [...new Set((await Promise.all(cwds.map(gitRoot))).filter((root): root is string => !!root))];
-    const results = await Promise.allSettled(roots.map(rootStatus));
-    const snapshot: Snapshot = { statuses: new Map(), failed: new Map() };
-    results.forEach((result, index) => {
-      if (result.status === "fulfilled") snapshot.statuses.set(roots[index], result.value);
-      else snapshot.failed.set(roots[index], errorMessage(result.reason));
-    });
-    if (snapshot.failed.size && !snapshot.statuses.size) throw new Error([...snapshot.failed.values()].join("; "));
-    return snapshot;
-  };
-
-  /** Returns the tool_result fields for what changed since `before`, or why that was skipped. */
-  const changeReport = async (ctx: ExtensionContext, before: Snapshot | string) => {
-    if (typeof before === "string") return { changed_paths_skipped: before };
-    try {
-      const after = await snapshot(ctx);
-      const skipped = new Set([...before.failed, ...after.failed].map(([root, reason]) => `${root}: ${reason}`));
-      return {
-        changed_paths: await changedPaths(before, after),
-        ...(skipped.size && { changed_paths_skipped: [...skipped].join("; ") }),
-      };
-    } catch (error) {
-      return { changed_paths_skipped: errorMessage(error) };
-    }
-  };
 
   const queueNote = (content: string) =>
     pi.sendMessage({ customType: CUSTOM_TYPE, content, display: false }, { deliverAs: "nextTurn" });
@@ -315,15 +275,161 @@ export default function (pi: ExtensionAPI) {
     if (!delivery.open) queueNote(message);
   };
 
-  const resetDeliveries = () => {
+  const end = (id: string) => {
+    const delivery = deliveries.get(id);
+    if (delivery?.rootId === id) delivery.open = false;
+    deliveries.delete(id);
+  };
+
+  const reset = () => {
     deliveries.clear();
-    gitRoots.clear();
-    snapshots.clear();
     epoch += 1;
   };
 
+  return { queueNote, deliveryFor, addNote, end, reset };
+}
+
+type Notes = ReturnType<typeof noteDeliveries>;
+
+/** Snapshots every git root the call can touch. */
+async function snapshotRoots(ctx: ExtensionContext, gitRoot: (cwd: string) => Promise<string | undefined>) {
+  const cwds = [ctx.cwd, process.env.PI_CONTEXT_WORKTREE].filter((cwd): cwd is string => !!cwd);
+  const roots = [...new Set((await Promise.all(cwds.map(gitRoot))).filter((root): root is string => !!root))];
+  const results = await Promise.allSettled(roots.map(rootStatus));
+  const snapshot: Snapshot = { statuses: new Map(), failed: new Map() };
+  results.forEach((result, index) => {
+    if (result.status === "fulfilled") snapshot.statuses.set(roots[index], result.value);
+    else snapshot.failed.set(roots[index], errorMessage(result.reason));
+  });
+  if (snapshot.failed.size && !snapshot.statuses.size) throw new Error([...snapshot.failed.values()].join("; "));
+  return snapshot;
+}
+
+/** Returns the tool_result fields for what changed since `before`, or why that was skipped. */
+async function changeReport(before: Snapshot | string, now: () => Promise<Snapshot>) {
+  if (typeof before === "string") return { changed_paths_skipped: before };
+  try {
+    const after = await now();
+    const skipped = new Set([...before.failed, ...after.failed].map(([root, reason]) => `${root}: ${reason}`));
+    return {
+      changed_paths: await changedPaths(before, after),
+      ...(skipped.size && { changed_paths_skipped: [...skipped].join("; ") }),
+    };
+  } catch (error) {
+    return { changed_paths_skipped: errorMessage(error) };
+  }
+}
+
+/** Snapshots the git roots before each shell call, to report the paths it changed. */
+function changeTracker() {
+  const gitRoots = new Map<string, Promise<string | undefined>>();
+  const snapshots = new Map<string, { startedAt: number; before: Promise<Snapshot | string> }>();
+
+  /** Caches only a found root, so a repo made later is still found. */
+  const gitRoot = (cwd: string) => {
+    let root = gitRoots.get(cwd);
+    if (!root) {
+      root = git(cwd, ["rev-parse", "--show-toplevel"], true).then((out) => out.trim() || undefined);
+      gitRoots.set(cwd, root);
+      root.then(
+        (found) => found || gitRoots.delete(cwd),
+        () => gitRoots.delete(cwd),
+      );
+    }
+    return root;
+  };
+
+  const start = (event: ToolCallEvent, ctx: ExtensionContext) => {
+    const startedAt = Date.now();
+    for (const [id, pending] of snapshots)
+      if (startedAt - pending.startedAt > PENDING_SNAPSHOT_MAX_MS) snapshots.delete(id);
+    const before = SHELL_TOOLS.has(event.toolName) ? snapshotRoots(ctx, gitRoot).catch(errorMessage) : undefined;
+    if (before) snapshots.set(event.toolCallId, { startedAt, before });
+    return before;
+  };
+
+  const report = async (id: string, ctx: ExtensionContext) => {
+    const before = await snapshots.get(id)?.before;
+    snapshots.delete(id);
+    return before === undefined ? undefined : changeReport(before, () => snapshotRoots(ctx, gitRoot));
+  };
+
+  const reset = () => {
+    gitRoots.clear();
+    snapshots.clear();
+  };
+
+  return { start, drop: (id: string) => snapshots.delete(id), report, reset };
+}
+
+type Changes = ReturnType<typeof changeTracker>;
+
+/** Replaces the call's input in place with the hook's updated input, and returns the note to deliver. */
+function applyHookOutput(event: ToolCallEvent, output: string) {
+  const update = parseInputUpdate(output);
+  if (!update) return output;
+  const input: Record<string, unknown> = event.input;
+  for (const key of Object.keys(input)) delete input[key];
+  Object.assign(input, update.updated_input);
+  return update.message;
+}
+
+async function onToolCall(notes: Notes, changes: Changes, event: ToolCallEvent, ctx: ExtensionContext) {
+  const delivery = notes.deliveryFor(event.toolCallId, event.parentToolCallId);
+  const before = changes.start(event, ctx);
+  const [outcome] = await Promise.all([
+    runHook(ctx, {
+      hook_event_name: "tool_call",
+      anchor_id: event.toolCallId.split("/")[0],
+      tool_name: event.toolName,
+      tool_input: event.input,
+      parent_tool_call_id: event.parentToolCallId,
+    }),
+    before,
+  ]);
+  if (outcome.blocked) {
+    changes.drop(event.toolCallId);
+    return { block: true, reason: outcome.message };
+  }
+  const message = applyHookOutput(event, outcome.message);
+  if (message) notes.addNote(delivery, message);
+}
+
+async function onToolResult(notes: Notes, changes: Changes, event: ToolResultEvent, ctx: ExtensionContext) {
+  const delivery = notes.deliveryFor(event.toolCallId, event.parentToolCallId);
+  const result = event.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n");
+  const report = await changes.report(event.toolCallId, ctx);
+  const { message } = await runHook(ctx, {
+    hook_event_name: "tool_result",
+    anchor_id: event.toolCallId.split("/")[0],
+    tool_name: event.toolName,
+    tool_input: event.input,
+    parent_tool_call_id: event.parentToolCallId,
+    tool_response: { success: !event.isError, result },
+    ...report,
+  });
+  if (message) notes.addNote(delivery, message);
+  if (delivery.rootId !== event.toolCallId) return;
+  delivery.open = false;
+  if (!delivery.notes.size) return;
+  return {
+    content: [...event.content, { type: "text" as const, text: [...delivery.notes].join("\n\n") }],
+    ...(event.structuredContent !== undefined && { structuredContent: event.structuredContent }),
+  };
+}
+
+function registerToolHooks(pi: ExtensionAPI, notes: Notes, changes: Changes) {
+  pi.on("tool_execution_start", async (event) => {
+    notes.deliveryFor(event.toolCallId, event.parentToolCallId);
+  });
+  pi.on("tool_call", (event, ctx) => onToolCall(notes, changes, event, ctx));
+  pi.on("tool_result", (event, ctx) => onToolResult(notes, changes, event, ctx));
+  pi.on("tool_execution_end", async (event) => notes.end(event.toolCallId));
+}
+
+function registerSessionHooks(pi: ExtensionAPI, notes: Notes, reset: () => void) {
   pi.on("session_start", async (event, ctx) => {
-    resetDeliveries();
+    reset();
     const { message: output, failure } = await runHook(ctx, {
       hook_event_name: "session_start",
       source: event.reason,
@@ -331,18 +437,40 @@ export default function (pi: ExtensionAPI) {
     if (failure) {
       const problem = `cline-hook failed at session start (${failure}). ${recoveryHint()}`;
       ctx.ui.notify(problem);
-      queueNote(problem);
+      notes.queueNote(problem);
     }
     const note = parseSessionNote(output);
     if (note) ctx.ui.notify(note.system_message);
     const message = note ? note.message : output;
-    if (message) queueNote(message);
+    if (message) notes.queueNote(message);
   });
 
   pi.on("session_compact", async (_event, ctx) => {
     const { message } = await runHook(ctx, { hook_event_name: "session_start", source: "compact" });
-    if (message) queueNote(message);
+    if (message) notes.queueNote(message);
   });
+
+  pi.on("session_before_compact", async (event, ctx) => {
+    const { message } = await runHook(ctx, {
+      hook_event_name: "session_before_compact",
+      estimated_tokens: event.preparation.tokensBefore,
+    });
+    if (message) notes.queueNote(message);
+  });
+
+  pi.on("session_shutdown", async (event, ctx) => {
+    reset();
+    if (event.reason === "reload") return;
+    await runHook(ctx, { hook_event_name: "session_shutdown", reason: event.reason });
+  });
+
+  pi.on("agent_settled", async (_event, ctx) => {
+    await runHook(ctx, { hook_event_name: "agent_settled" });
+  });
+}
+
+function registerTurnHooks(pi: ExtensionAPI) {
+  let stopHookActive = false;
 
   pi.on("input", async (event) => {
     if (event.source !== "extension") stopHookActive = false;
@@ -354,106 +482,6 @@ export default function (pi: ExtensionAPI) {
       prompt: event.messageType === "user" ? event.prompt : undefined,
     });
     if (message) return { message: { customType: CUSTOM_TYPE, content: message, display: false } };
-  });
-
-  pi.on("tool_execution_start", async (event) => {
-    deliveryFor(event.toolCallId, event.parentToolCallId);
-  });
-
-  pi.on("tool_call", async (event, ctx) => {
-    const delivery = deliveryFor(event.toolCallId, event.parentToolCallId);
-    const startedAt = Date.now();
-    for (const [id, pending] of snapshots)
-      if (startedAt - pending.startedAt > PENDING_SNAPSHOT_MAX_MS) snapshots.delete(id);
-    const before = SHELL_TOOLS.has(event.toolName) ? snapshot(ctx).catch(errorMessage) : undefined;
-    if (before) snapshots.set(event.toolCallId, { startedAt, before });
-    const [outcome] = await Promise.all([
-      runHook(ctx, {
-        hook_event_name: "tool_call",
-        anchor_id: event.toolCallId.split("/")[0],
-        tool_name: event.toolName,
-        tool_input: event.input,
-        parent_tool_call_id: event.parentToolCallId,
-      }),
-      before,
-    ]);
-    if (outcome.blocked) {
-      snapshots.delete(event.toolCallId);
-      return { block: true, reason: outcome.message };
-    }
-    const update = parseInputUpdate(outcome.message);
-    if (update) {
-      const input: Record<string, unknown> = event.input;
-      for (const key of Object.keys(input)) delete input[key];
-      Object.assign(input, update.updated_input);
-    }
-    const message = update ? update.message : outcome.message;
-    if (message) addNote(delivery, message);
-  });
-
-  pi.on("tool_result", async (event, ctx) => {
-    const delivery = deliveryFor(event.toolCallId, event.parentToolCallId);
-    const result = event.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n");
-    const before = await snapshots.get(event.toolCallId)?.before;
-    snapshots.delete(event.toolCallId);
-    const report = before === undefined ? undefined : await changeReport(ctx, before);
-    const { message } = await runHook(ctx, {
-      hook_event_name: "tool_result",
-      anchor_id: event.toolCallId.split("/")[0],
-      tool_name: event.toolName,
-      tool_input: event.input,
-      parent_tool_call_id: event.parentToolCallId,
-      tool_response: { success: !event.isError, result },
-      ...report,
-    });
-    if (message) addNote(delivery, message);
-    if (delivery.rootId !== event.toolCallId) return;
-    delivery.open = false;
-    if (delivery.notes.size) {
-      return {
-        content: [...event.content, { type: "text" as const, text: [...delivery.notes].join("\n\n") }],
-        ...(event.structuredContent !== undefined && { structuredContent: event.structuredContent }),
-      };
-    }
-  });
-
-  pi.on("tool_execution_end", async (event) => {
-    const delivery = deliveries.get(event.toolCallId);
-    if (delivery?.rootId === event.toolCallId) delivery.open = false;
-    deliveries.delete(event.toolCallId);
-  });
-
-  pi.on("session_before_compact", async (event, ctx) => {
-    const { message } = await runHook(ctx, {
-      hook_event_name: "session_before_compact",
-      estimated_tokens: event.preparation.tokensBefore,
-    });
-    if (message) queueNote(message);
-  });
-
-  pi.on("session_shutdown", async (event, ctx) => {
-    resetDeliveries();
-    if (event.reason === "reload") return;
-    await runHook(ctx, { hook_event_name: "session_shutdown", reason: event.reason });
-  });
-
-  pi.on("agent_settled", async (_event, ctx) => {
-    await runHook(ctx, { hook_event_name: "agent_settled" });
-  });
-
-  pi.registerMessageRenderer(CUSTOM_TYPE, (message, { expanded, outputPad, keyHint }, theme) => {
-    if (expanded) return undefined;
-    const firstLine = String(message.content).split("\n", 1)[0];
-    const hint = theme.fg("muted", " · ") + keyHint("app.tools.expand", "to expand");
-    const label = `hook · ${firstLine}`;
-    return {
-      render: (width) => {
-        const room = width - outputPad - visibleWidth(hint);
-        const line = room > 0 ? theme.fg("muted", truncateToWidth(label, room)) + hint : theme.fg("muted", label);
-        return [truncateToWidth(" ".repeat(outputPad) + line, width)];
-      },
-      invalidate: () => {},
-    };
   });
 
   pi.on("agent_end", async (event, ctx) => {
@@ -473,4 +501,34 @@ export default function (pi: ExtensionAPI) {
       { deliverAs: "followUp", triggerTurn: true },
     );
   });
+}
+
+function registerNoteRenderer(pi: ExtensionAPI) {
+  pi.registerMessageRenderer(CUSTOM_TYPE, (message, { expanded, outputPad, keyHint }, theme) => {
+    if (expanded) return undefined;
+    const firstLine = String(message.content).split("\n", 1)[0];
+    const hint = theme.fg("muted", " · ") + keyHint("app.tools.expand", "to expand");
+    const label = `hook · ${firstLine}`;
+    return {
+      render: (width) => {
+        const room = width - outputPad - visibleWidth(hint);
+        const line = room > 0 ? theme.fg("muted", truncateToWidth(label, room)) + hint : theme.fg("muted", label);
+        return [truncateToWidth(" ".repeat(outputPad) + line, width)];
+      },
+      invalidate: () => {},
+    };
+  });
+}
+
+export default function (pi: ExtensionAPI) {
+  const notes = noteDeliveries(pi);
+  const changes = changeTracker();
+  const reset = () => {
+    notes.reset();
+    changes.reset();
+  };
+  registerSessionHooks(pi, notes, reset);
+  registerTurnHooks(pi);
+  registerToolHooks(pi, notes, changes);
+  registerNoteRenderer(pi);
 }

@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
-from cline_hooks.core.transcript import TranscriptReader
+from cline_hooks.core.transcript import TranscriptReader, read_entries
 
 _USER_SOURCE = "USER_EXPLICIT"
 _MODEL_SOURCE = "MODEL"
@@ -22,29 +21,7 @@ def _read_entries(transcript_path: str) -> list[dict[str, Any]]:
     Returns:
         The parsed entries, or [] if the file cannot be read.
     """
-    entries: list[dict[str, Any]] = []
-    try:
-        with Path(transcript_path).expanduser().open(encoding="utf-8") as handle:
-            for line in handle:
-                entry = _parse_entry(line)
-                if entry is not None:
-                    entries.append(entry)
-    except OSError:
-        return []
-    return entries
-
-
-def _parse_entry(line: str) -> dict[str, Any] | None:
-    """Parse a single JSONL line, or None if it isn't a JSON object.
-
-    Returns:
-        The parsed entry, or None if the line is not valid JSON or not an object.
-    """
-    try:
-        entry = json.loads(line)
-    except (json.JSONDecodeError, ValueError):
-        return None
-    return entry if isinstance(entry, dict) else None
+    return read_entries(Path(transcript_path).expanduser())
 
 
 class AntigravityTranscriptReader(TranscriptReader):

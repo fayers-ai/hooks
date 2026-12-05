@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 import pluggy
 
 from cline_hooks.core.payload import rewritten_parameters
+from cline_hooks.core.vocabulary import NO_RESET_TASK_START_SOURCES, CanonicalHook
 import cline_hooks.plugins as _plugins_pkg
 from cline_hooks.state.disabled_plugins import disabled_plugins
 from cline_hooks.state.store import count
@@ -95,6 +96,42 @@ def is_subagent(kwargs: Mapping[str, object]) -> bool:
     """
     agent_id = kwargs.get("agent_id")
     return (isinstance(agent_id, str) and bool(agent_id)) or kwargs.get("is_teammate") is True
+
+
+LIFECYCLE_RESET_HOOKS = frozenset({CanonicalHook.TASK_START, CanonicalHook.TASK_COMPLETE, CanonicalHook.SUBAGENT_STOP})
+
+
+def reset_on_lifecycle(
+    hook_name: str,
+    kwargs: Mapping[str, object],
+    reset: Callable[[str], None],
+    hooks: frozenset[CanonicalHook] = LIFECYCLE_RESET_HOOKS,
+) -> bool:
+    """Reset a task's plugin state on the lifecycle hooks in ``hooks``.
+
+    TASK_START resets unless the task resumed or compacted, TASK_COMPLETE always
+    resets, and SUBAGENT_STOP resets only inside a subagent.
+
+    Args:
+        hook_name: The hook or plugin-scope name.
+        kwargs: The raw keyword arguments passed to on_hook.
+        reset: Clears the plugin's state for a task ID.
+        hooks: The lifecycle hooks the plugin resets on.
+
+    Returns:
+        True when hook_name is one of ``hooks``, so the plugin has nothing else to do.
+    """
+    if hook_name not in hooks:
+        return False
+    task_id = kwargs.get("task_id")
+    resets = {
+        CanonicalHook.TASK_START: kwargs.get("source") not in NO_RESET_TASK_START_SOURCES,
+        CanonicalHook.TASK_COMPLETE: True,
+        CanonicalHook.SUBAGENT_STOP: is_subagent(kwargs),
+    }[CanonicalHook(hook_name)]
+    if isinstance(task_id, str) and resets:
+        reset(task_id)
+    return True
 
 
 def _agent_info(kwargs: Mapping[str, object]) -> AgentInfo | None:

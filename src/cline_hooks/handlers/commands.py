@@ -46,7 +46,7 @@ def parse_command(command: str) -> list[bashlex.ast.node]:
     return _fallback_nodes(command)
 
 
-def _fallback_nodes(command: str) -> list[bashlex.ast.node]:  # ruff: ignore[too-many-branches, too-many-statements, too-many-locals]
+def _fallback_nodes(command: str) -> list[bashlex.ast.node]:  # ruff: ignore[too-many-branches, too-many-statements, too-many-locals, complex-structure]
     """Split a shell line into command nodes at each operator, newline, `(`, `{` and `}`.
 
     Scans each `$(...)` and backtick substitution as its own commands and keeps it whole in the word around it.

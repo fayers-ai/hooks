@@ -8,13 +8,12 @@ from typing import TYPE_CHECKING
 
 from cline_hooks.core.git import is_repo_root, run_git
 from cline_hooks.core.parameters import ShellParameters
-from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent
+from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent, reset_on_lifecycle
 from cline_hooks.core.protocol import get_protocol
 from cline_hooks.core.state import PluginStateStore, counter
 from cline_hooks.core.timing import local_now
 from cline_hooks.core.vocabulary import (
     FILE_EDIT_TOOLS,
-    NO_RESET_TASK_START_SOURCES,
     SHELL_TOOLS,
     CanonicalHook,
     CanonicalTool,
@@ -397,21 +396,7 @@ class NudgesPlugin(HooksPlugin):
             return self._stop(logger, kwargs)
         if hook_name == CanonicalHook.USER_PROMPT_SUBMIT:
             return self._user_prompt_submit(logger, kwargs)
-        if hook_name == CanonicalHook.TASK_START:
-            task_id = kwargs.get("task_id")
-            source = kwargs.get("source")
-            if isinstance(task_id, str) and source not in NO_RESET_TASK_START_SOURCES:
-                reset(task_id)
-            return None
-        if hook_name == CanonicalHook.TASK_COMPLETE:
-            task_id = kwargs.get("task_id")
-            if isinstance(task_id, str):
-                reset(task_id)
-            return None
-        if hook_name == CanonicalHook.SUBAGENT_STOP:
-            task_id = kwargs.get("task_id")
-            if is_subagent(kwargs) and isinstance(task_id, str):
-                reset(task_id)
+        if reset_on_lifecycle(hook_name, kwargs, reset):
             return None
         return None
 

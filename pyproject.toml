@@ -50,6 +50,7 @@ show_missing = true
 extend = ".venv/.fayers-configs/ruff/pyproject.toml"
 
 [tool.ruff.lint]
+extend-select = ["complex-structure"] # the shared base ignores it
 extend-ignore = [
     "unused-method-argument",       # unused arg - required to conform to a Protocol/ABC method signature
     "unused-class-method-argument", # same, for classmethods
@@ -74,6 +75,12 @@ extend-ignore = [
     "pytest-fixture-autouse", # autouse fixtures are the standard way to isolate test state here
     "hardcoded-temp-file",    # /tmp paths in tests are fixture data, never actually written to
 ]
+
+[tool.vulture]
+paths = ["src"]
+min_confidence = 80
+# DataclassInstance is used in a string annotation. The *_settings names are pydantic's settings_customise_sources signature.
+ignore_names = ["DataclassInstance", "init_settings", "env_settings", "dotenv_settings", "file_secret_settings"]
 
 [tool.mypy]
 strict = true
@@ -106,6 +113,8 @@ test = [
 lint = [
     "ruff>=0.11.0",
     "fayers-configs",
+    "pylint>=4.1.5",
+    "vulture>=2.16",
 ]
 typecheck = [
     "mypy>=1.15",
