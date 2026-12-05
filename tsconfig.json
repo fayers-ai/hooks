@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
@@ -10,5 +11,9 @@
     "types": ["node"],
     "skipLibCheck": true
   },
-  "include": ["src/cline_hooks/frontends/pi/extension.ts", "src/cline_hooks/frontends/opencode/plugin.ts"]
+  "include": [
+    "src/cline_hooks/frontends/pi/extension.ts",
+    "src/cline_hooks/frontends/pi/cline-hooks/server.ts",
+    "src/cline_hooks/frontends/opencode/plugin.ts"
+  ]
 }

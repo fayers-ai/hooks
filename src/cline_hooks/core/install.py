@@ -98,7 +98,7 @@ _BINARY_PLACEHOLDER = '"__CLINE_HOOK_BINARY__"'
 _RECOVER_PLACEHOLDER = '["__CLINE_HOOK_RECOVER_SCRIPTS__"]'
 
 
-def write_bridge(package: str, template: str, dest: Path) -> None:
+def write_bridge(package: str, template: str, dest: Path, placeholders: dict[str, str] | None = None) -> None:
     """Write a bridge script from a template in `package`, pointed at the resolved binary.
 
     Frontends without command hooks run a script of their own that relays each
@@ -109,11 +109,14 @@ def write_bridge(package: str, template: str, dest: Path) -> None:
         package: The frontend package holding the template.
         template: The template's file name.
         dest: Where the bridge is written.
+        placeholders: Each other quoted placeholder in the template, mapped to the string written as a JSON string.
     """
     source = files(package).joinpath(template).read_text(encoding="utf-8")
     content = source.replace(_BINARY_PLACEHOLDER, json.dumps(str(resolve_binary()))).replace(
         _RECOVER_PLACEHOLDER, json.dumps(recover_scripts())
     )
+    for placeholder, value in (placeholders or {}).items():
+        content = content.replace(json.dumps(placeholder), json.dumps(value))
     if dest.exists() and dest.read_text(encoding="utf-8") == content:
         print(f"{dest} is already up to date.")
         return

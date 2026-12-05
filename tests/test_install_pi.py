@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 from pathlib import Path
+import sys
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import pytest
 
 from cline_hooks.frontends.pi import PiInstaller, PiProtocol
+from cline_hooks.server import install_key
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -68,3 +70,13 @@ class TestPiInstaller:
     def test_relays_the_parent_tool_call_id_of_tool_events(self, home: Path) -> None:
         content = _install()
         assert content.count("parent_tool_call_id: event.parentToolCallId") == 2
+
+    def test_writes_the_server_client_with_the_install_key_of_the_binary(self, home: Path) -> None:
+        binary = home / "cline-hook"
+        binary.write_text(f"#!{sys.executable}\n", encoding="utf-8")
+        with patch("cline_hooks.core.install.resolve_user_binary", return_value=binary):
+            _install()
+        client = home / ".pi" / "agent" / "extensions" / "cline-hooks" / "server.ts"
+        assert f'INSTALL_KEY: string = "{install_key()}";' in client.read_text(encoding="utf-8")
+        PiInstaller().uninstall(PiProtocol, None)
+        assert not client.parent.exists()

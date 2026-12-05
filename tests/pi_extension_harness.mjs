@@ -2,14 +2,20 @@
 // Usage: node pi_extension_harness.mjs <extension.ts> <tool-input.json> [steps.json]
 // Runs one tool_call then its tool_result; then a session_start and a session_compact; prints { queued, notified, input, blocked, content, structuredContent } as JSON.
 import { execSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 // With steps.json (a list of { event, payload }), it instead fires those events in order and prints { queued, results } with each handler's return value.
 // A step may set `defer` (do not wait for the handler until a later { join: true } step), `writeFile` (create that file, releasing a hook that waits for it)
 // `render` ({ content, expanded, width, outputPad }: renders that custom message and records its lines, or null for pi's default), `session` ({ leafId, entries }: the session leaf and projected entries later events see) or `shell` (a command run in the cwd).
-// HARNESS_CWD sets the cwd the handlers see.
+// HARNESS_CWD sets the cwd the handlers see. The extension's cline-hooks/server.ts is the template, unless the test wrote one.
 const [script, inputFile, stepsFile] = process.argv.slice(2)
+const client = join(dirname(script), 'cline-hooks', 'server.ts')
+if (!existsSync(client)) {
+  mkdirSync(dirname(client), { recursive: true })
+  copyFileSync(new URL('../src/cline_hooks/frontends/pi/cline-hooks/server.ts', import.meta.url), client)
+}
 const handlers = {}
 const queued = []
 const notified = []
