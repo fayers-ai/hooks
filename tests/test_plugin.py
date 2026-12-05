@@ -152,6 +152,23 @@ class TestCollectHookResults:
         assert result.block == "block-b"
         assert [r.name for r in caplog.records] == ["hooks.PluginA.TestHook"]
 
+    def test_a_gate_plugin_that_raises_blocks_and_logs_the_command(self, caplog: pytest.LogCaptureFixture) -> None:
+        class GateA(HooksPlugin):
+            fails_closed = True
+
+            def on_hook(self, hook_name: str, **kwargs: object) -> HookResult | None:
+                raise ValueError("boom")
+
+        with caplog.at_level(logging.ERROR, logger="hooks"):
+            result = collect_hook_results([GateA()], "PreShell", command="time just")
+            disable = collect_hook_results([GateA()], "PreShell", command="cline-hook plugins --disable GateA")
+
+        assert result.block == (
+            "GateA raised ValueError('boom') on PreShell. Run `cline-hook plugins --disable GateA` to turn it off."
+        )
+        assert "time just" in caplog.records[0].getMessage()
+        assert not disable.block
+
     def test_none_results_skipped(self) -> None:
         class PluginA(HooksPlugin):
             def on_hook(self, hook_name: str, **kwargs: object) -> HookResult | None:
