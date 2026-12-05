@@ -63,7 +63,7 @@ class MyPlugin(HooksPlugin):
 
    Implement only the methods you need. A method may take a subset of the extension point's parameters. `@hookimpl(tryfirst=True)` runs first. `@hookimpl(optionalhook=True)` is ignored when the owner is not installed.
 
-   An `on_hook` that raises is logged with the command, and the hook notes that the plugin was skipped. A gate plugin sets `fails_closed = True` on its class, so an exception on a pre-tool hook blocks the tool call with the error instead. The block names the `cline-hook plugins --disable <Name>` command, which it lets through.
+   An `on_hook` that raises is logged with the command, and the hook notes that the plugin was skipped. A gate plugin sets `fails_closed = True` on its class, so an exception on a pre-tool hook blocks the tool call with the error instead. The block names the `cline-hook plugins --disable <Name>` command. No fail-closed block stops that command for any plugin name, run on its own.
 
 2. Register an entry point in your `pyproject.toml`. It may name a class, a module or a package. For a module or package, every `HooksPlugin` subclass in it is used. A package loads one submodule at a time in alphabetical order, so a submodule that fails to import is skipped:
 

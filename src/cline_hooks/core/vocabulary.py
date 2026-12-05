@@ -76,4 +76,4 @@ KNOWN_TOOLS = frozenset(CanonicalTool) - BOOKKEEPING_TOOLS
 
 NO_RESET_TASK_START_SOURCES = frozenset({TaskSource.RESUME, TaskSource.COMPACT})
 PRE_TOOL_HOOKS = frozenset({CanonicalHook.PRE_TOOL_USE, PluginScope.PRE_SHELL, PluginScope.PRE_MCP_TOOL_USE})
-DISABLE_PLUGIN = "cline-hook plugins --disable {}"
+DISABLE_PLUGIN = "cline-hook plugins --disable"
