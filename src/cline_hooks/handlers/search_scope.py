@@ -200,6 +200,7 @@ def _tool_family(name: str) -> str:
     return "fd" if name in _FD_TOOLS else name
 
 
+# complex-structure: one pass over the words, since a value flag takes the next word from the shared iterator.
 def _parse_arguments(cmd: ParsedCommand) -> _Arguments:  # ruff: ignore[complex-structure]
     """Split the words of a grep, rg, fd, ag or ack command into positionals, flags and flag values.
 

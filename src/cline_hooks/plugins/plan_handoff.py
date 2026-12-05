@@ -147,6 +147,5 @@ class PlanHandoffPlugin(HooksPlugin):
                     logger.debug("Fired plan-handoff nudge")
                 return result
             return None
-        if reset_on_lifecycle(hook_name, kwargs, reset):
-            return None
+        reset_on_lifecycle(hook_name, kwargs, reset)
         return None

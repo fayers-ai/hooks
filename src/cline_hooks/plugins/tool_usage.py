@@ -10,10 +10,10 @@ from typing import TYPE_CHECKING
 from cline_hooks.core.hook_kwargs import TrackToolUseKwargs
 from cline_hooks.core.parameters import McpToolUse
 from cline_hooks.core.payload import StandardPayloadProtocol
-from cline_hooks.core.plugin import HookResult, HooksPlugin, hookimpl
+from cline_hooks.core.plugin import HookResult, HooksPlugin, hookimpl, reset_on_lifecycle
 from cline_hooks.core.protocol import get_protocol
 from cline_hooks.core.state import PluginStateStore
-from cline_hooks.core.vocabulary import NO_RESET_TASK_START_SOURCES, CanonicalHook, PluginScope
+from cline_hooks.core.vocabulary import CanonicalHook, PluginScope
 from cline_hooks.plugins.startup_blocks import StartupBlock
 from cline_hooks.state.tool_usage import record_tool_use, top_tools
 
@@ -111,10 +111,7 @@ class ToolUsagePlugin(HooksPlugin):
         Returns:
             None.
         """
-        if hook_name == CanonicalHook.TASK_START:
-            task_id = kwargs.get("task_id")
-            if isinstance(task_id, str) and kwargs.get("source") not in NO_RESET_TASK_START_SOURCES:
-                _seen.reset(task_id)
+        if reset_on_lifecycle(hook_name, kwargs, _seen.reset, frozenset({CanonicalHook.TASK_START})):
             return None
         live = _live_hint()
         if hook_name != PluginScope.TRACK_TOOL_USE or live is None:

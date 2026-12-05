@@ -299,11 +299,8 @@ def _usage_from_line(line: str, *, main_thread_only: bool) -> dict[str, Any] | N
     Returns:
         The usage dict, or None if the line is not a qualifying assistant message.
     """
-    try:
-        entry = json.loads(line)
-    except (json.JSONDecodeError, ValueError):
-        return None
-    if not isinstance(entry, dict) or entry.get("type") != "assistant":
+    entry = parse_entry(line)
+    if entry is None or entry.get("type") != "assistant":
         return None
     if main_thread_only and entry.get("isSidechain"):
         return None
