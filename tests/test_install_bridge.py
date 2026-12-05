@@ -48,7 +48,7 @@ def bridge(request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.M
     for name in ("PI_CODING_AGENT_DIR", "OPENCODE_CONFIG_DIR", "XDG_CONFIG_HOME"):
         monkeypatch.delenv(name, raising=False)
     with (
-        patch("cline_hooks.core.install.resolve_user_binary", return_value=Path(_EXPECTED_BINARY)),
+        patch("cline_hooks.core.host.install.resolve_user_binary", return_value=Path(_EXPECTED_BINARY)),
         patch.object(Path, "home", return_value=tmp_path),
     ):
         if request.param == "pi":
@@ -87,7 +87,7 @@ class TestBridgeInstaller:
 
     def test_writes_nothing_where_there_is_no_user_wide_install(self, bridge: Bridge) -> None:
         with (
-            patch("cline_hooks.core.install.resolve_user_binary", return_value=None),
+            patch("cline_hooks.core.host.install.resolve_user_binary", return_value=None),
             pytest.raises(SystemExit),
         ):
             bridge.install()

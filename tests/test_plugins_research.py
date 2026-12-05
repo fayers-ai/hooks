@@ -3,10 +3,10 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
-from cline_hooks.core.models import HookInput, HookInputPostToolUse
+from cline_hooks.core.hook.models import HookInput, HookInputPostToolUse
 from cline_hooks.core.plugin import HooksPlugin, hookimpl
 from cline_hooks.core.protocol import RawPayload
-from cline_hooks.handlers.post_tool_use import handle_post_tool_use
+from cline_hooks.handlers.hooks.post_tool_use import handle_post_tool_use
 from cline_hooks.plugins.research import ResearchPlugin, get_research
 from tests.conftest import CanonicalProtocol
 

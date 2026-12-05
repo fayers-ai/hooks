@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import threading
 
-from cline_hooks.state import workspace
+from cline_hooks.state.track import workspace
 
 
 class TestShouldNoteWorkspaceChange:

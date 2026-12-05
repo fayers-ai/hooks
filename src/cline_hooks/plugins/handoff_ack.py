@@ -5,14 +5,14 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from cline_hooks.core.hook_kwargs import PreShellKwargs, PreToolUseKwargs, TrackToolUseKwargs
-from cline_hooks.core.install import binary_names
+from cline_hooks.core.hook.hook_kwargs import PreShellKwargs, PreToolUseKwargs, TrackToolUseKwargs
+from cline_hooks.core.host.install import binary_names
 from cline_hooks.core.parameters import SendMessageParameters, ShellParameters, SpawnAgentParameters
 from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent
 from cline_hooks.core.state import PluginStateStore
 from cline_hooks.core.vocabulary import AGENT_SPAWN_TOOLS, MESSAGE_TOOLS, SHELL_TOOLS, CanonicalHook, PluginScope
 from cline_hooks.handlers.commands import ParsedCommand, extract_commands, parse_command
-from cline_hooks.handlers.herdr_guard import (
+from cline_hooks.handlers.guards.herdr_guard import (
     ack_marker,
     ack_marker_ids,
     agent_prompts,

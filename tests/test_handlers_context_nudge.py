@@ -16,7 +16,7 @@ from cline_hooks.plugins.context_usage import (
     should_nudge_context,
 )
 from cline_hooks.plugins.plan_handoff import PlanHandoffPlugin, record_plan_exit
-from cline_hooks.state.agents import record_agent_use
+from cline_hooks.state.track.agents import record_agent_use
 
 _BELOW_REDUCED = CONTEXT_REDUCED_THRESHOLD // 2
 _JUST_ABOVE_REDUCED = CONTEXT_REDUCED_THRESHOLD + _BAND_SIZE

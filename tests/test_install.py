@@ -9,8 +9,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from cline_hooks.core.frontend import FrontendSpec
-from cline_hooks.core.frontends import FRONTENDS, FRONTENDS_BY_NAME
-from cline_hooks.core.install import JsonHookInstaller, resolve_binary
+from cline_hooks.core.host.frontends import FRONTENDS, FRONTENDS_BY_NAME
+from cline_hooks.core.host.install import JsonHookInstaller, resolve_binary
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterator
@@ -36,7 +36,7 @@ def _patch_script_name(name: str) -> Generator[None, None, None]:
     Yields:
         Nothing; the patch holds for the duration of the context.
     """
-    with patch("cline_hooks.core.install.distribution", return_value=_distribution_with_script(name)):
+    with patch("cline_hooks.core.host.install.distribution", return_value=_distribution_with_script(name)):
         yield
 
 
@@ -77,7 +77,7 @@ def home(tmp_path: Path) -> Iterator[Path]:
         The fake home directory.
     """
     with (
-        patch("cline_hooks.core.install.resolve_user_binary", return_value=Path(_EXPECTED_BINARY)),
+        patch("cline_hooks.core.host.install.resolve_user_binary", return_value=Path(_EXPECTED_BINARY)),
         patch.object(Path, "home", return_value=tmp_path),
     ):
         yield tmp_path
@@ -205,7 +205,7 @@ class TestJsonHookInstallers:
     def test_writes_nothing_where_there_is_no_user_wide_install(self, spec: FrontendSpec, home: Path) -> None:
         config_path = _seed(spec, home, {"other": "value"})
         with (
-            patch("cline_hooks.core.install.resolve_user_binary", return_value=None),
+            patch("cline_hooks.core.host.install.resolve_user_binary", return_value=None),
             pytest.raises(SystemExit),
         ):
             spec.install(_target_for(spec, home))
@@ -366,7 +366,7 @@ class TestAntigravityInstaller:
 
 class TestResolveBinary:
     def test_returns_the_user_wide_binary(self) -> None:
-        with patch("cline_hooks.core.install.resolve_user_binary", return_value=Path(_EXPECTED_BINARY)) as resolve:
+        with patch("cline_hooks.core.host.install.resolve_user_binary", return_value=Path(_EXPECTED_BINARY)) as resolve:
             assert resolve_binary() == Path(_EXPECTED_BINARY)
         resolve.assert_called_once_with("cline-hook")
 
@@ -374,7 +374,7 @@ class TestResolveBinary:
         renamed = Path("/fake/bin/renamed-hook")
         with (
             _patch_script_name("renamed-hook"),
-            patch("cline_hooks.core.install.resolve_user_binary", return_value=renamed) as resolve,
+            patch("cline_hooks.core.host.install.resolve_user_binary", return_value=renamed) as resolve,
         ):
             resolve_binary()
         resolve.assert_called_once_with("renamed-hook")

@@ -2,20 +2,20 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from cline_hooks.core.hook.registry import hook_handler
+from cline_hooks.core.hook.response import allow, feedback
 from cline_hooks.core.plugin import collect_hook_results, load_plugins
 from cline_hooks.core.protocol import get_protocol
-from cline_hooks.core.registry import hook_handler
-from cline_hooks.core.response import allow, feedback
 from cline_hooks.core.vocabulary import CanonicalHook
-from cline_hooks.state.agents import reset as _reset_agents
-from cline_hooks.state.finished import mark_finished
-from cline_hooks.state.memory import reset as _reset_memory
-from cline_hooks.state.skills import reset as _reset_skills
 from cline_hooks.state.store import TaskStateStore
-from cline_hooks.state.workspace import reset as reset_workspace
+from cline_hooks.state.track.agents import reset as _reset_agents
+from cline_hooks.state.track.finished import mark_finished
+from cline_hooks.state.track.memory import reset as _reset_memory
+from cline_hooks.state.track.skills import reset as _reset_skills
+from cline_hooks.state.track.workspace import reset as reset_workspace
 
 if TYPE_CHECKING:
-    from cline_hooks.core.models import HookInput, HookInputStop, HookInputSubagentStop, StopFields
+    from cline_hooks.core.hook.models import HookInput, HookInputStop, HookInputSubagentStop, StopFields
 
 
 def _discard_agent_state(state_key: str) -> None:

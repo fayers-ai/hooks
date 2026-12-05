@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING
 from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent
 from cline_hooks.core.vocabulary import CanonicalHook, PluginScope
 from cline_hooks.plugins.nudges import has_edited
-from cline_hooks.state.memory import has_memory_writes, memory_available
-from cline_hooks.state.skills import is_session_end_skill
+from cline_hooks.state.track.memory import has_memory_writes, memory_available
+from cline_hooks.state.track.skills import is_session_end_skill
 
 if TYPE_CHECKING:
     import logging

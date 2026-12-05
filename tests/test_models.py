@@ -4,7 +4,7 @@ import json
 from typing import get_args
 from unittest.mock import patch
 
-from cline_hooks.core.models import (
+from cline_hooks.core.hook.models import (
     HOOK_INPUTS,
     HookFields,
     HookInput,
@@ -170,12 +170,12 @@ class TestStateKey:
 class TestIsTeammate:
     def test_false_without_consulting_the_reader_when_agent_id_is_set(self) -> None:
         result = parse_data(_make_json(hookName="TaskStart", agentId="agent-7", transcriptPath="/some/t.jsonl"))
-        with patch("cline_hooks.core.models.get_protocol") as get_protocol:
+        with patch("cline_hooks.core.hook.models.get_protocol") as get_protocol:
             assert result.isTeammate is False
         get_protocol.return_value.transcript.is_teammate.assert_not_called()
 
     def test_true_when_reader_reports_a_teammate(self) -> None:
         result = parse_data(_make_json(hookName="TaskStart", transcriptPath="/some/t.jsonl"))
-        with patch("cline_hooks.core.models.get_protocol") as get_protocol:
+        with patch("cline_hooks.core.hook.models.get_protocol") as get_protocol:
             get_protocol.return_value.transcript.is_teammate.return_value = True
             assert result.isTeammate is True

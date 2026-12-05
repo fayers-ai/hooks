@@ -10,7 +10,7 @@ from cline_hooks.core.protocol import get_protocol, set_protocol
 from cline_hooks.frontends.pi.protocol import PiProtocol
 from cline_hooks.plugins.startup_blocks import StartupBlocksPlugin, block_header
 from cline_hooks.plugins.tool_usage import _TOOL_HINTS, TOP_TOOLS, ToolUsagePlugin
-from cline_hooks.state.tool_usage import top_tools
+from cline_hooks.state.files.tool_usage import top_tools
 
 if TYPE_CHECKING:
     from collections.abc import Callable

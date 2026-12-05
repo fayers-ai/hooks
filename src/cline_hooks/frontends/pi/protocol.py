@@ -28,9 +28,9 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
-    from cline_hooks.core.models import HookFields
+    from cline_hooks.core.hook.models import HookFields
+    from cline_hooks.core.host.transcript import TranscriptReader
     from cline_hooks.core.protocol import RawPayload
-    from cline_hooks.core.transcript import TranscriptReader
 
 
 def _skills_dir() -> Path:

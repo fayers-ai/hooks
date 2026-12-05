@@ -8,8 +8,8 @@ from typing import TYPE_CHECKING
 from cline_hooks.core.plugin import HooksPlugin, hookimpl, hookspec
 from cline_hooks.core.protocol import get_protocol
 from cline_hooks.core.vocabulary import CanonicalTool
-from cline_hooks.handlers.ai_tells import find_ai_tells
 from cline_hooks.handlers.commands import CommandRule, _split_git_words
+from cline_hooks.handlers.guards.ai_tells import find_ai_tells
 from cline_hooks.plugins.build_tools import is_build_invocation
 
 if TYPE_CHECKING:

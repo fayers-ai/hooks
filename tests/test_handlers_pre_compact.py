@@ -3,9 +3,9 @@ from __future__ import annotations
 import contextlib
 from unittest.mock import patch
 
-from cline_hooks.core.models import HookInputPreCompact, PreCompactFields
+from cline_hooks.core.hook.models import HookInputPreCompact, PreCompactFields
 from cline_hooks.core.plugin import HookResult
-from cline_hooks.handlers.pre_compact import handle_pre_compact
+from cline_hooks.handlers.hooks.pre_compact import handle_pre_compact
 
 
 def _pre_compact() -> HookInputPreCompact:
@@ -28,7 +28,7 @@ class TestForwardsStateKey:
         hook = _pre_compact()
         hook.agentId = "agent-7"
         with (
-            patch("cline_hooks.handlers.pre_compact.collect_hook_results", side_effect=_fake_collect),
+            patch("cline_hooks.handlers.hooks.pre_compact.collect_hook_results", side_effect=_fake_collect),
             patch("builtins.print"),
             contextlib.suppress(SystemExit),
         ):

@@ -5,7 +5,7 @@ import logging
 import pytest
 
 from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool
-from cline_hooks.handlers.ai_tells import find_ai_tells
+from cline_hooks.handlers.guards.ai_tells import find_ai_tells
 from cline_hooks.plugins.nudges import NudgesPlugin
 from cline_hooks.plugins.tool_guards import ToolGuardsPlugin
 

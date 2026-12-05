@@ -4,17 +4,17 @@ import logging
 import os
 from typing import TYPE_CHECKING, Any
 
-from cline_hooks.core.outcome import Outcome
+from cline_hooks.core.hook.outcome import Outcome
+from cline_hooks.core.hook.registry import TOOL_HANDLERS, hook_handler
 from cline_hooks.core.parameters import McpToolUse
 from cline_hooks.core.plugin import collect_hook_results, load_plugins
-from cline_hooks.core.registry import TOOL_HANDLERS, hook_handler
 from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool, PluginScope
-from cline_hooks.handlers.changed_paths import changed_paths
-from cline_hooks.handlers.pre_tool_use import notify_tool_allowed
+from cline_hooks.handlers.context.changed_paths import changed_paths
+from cline_hooks.handlers.hooks.pre_tool_use import notify_tool_allowed
 from cline_hooks.plugins.research import record_research_use
 
 if TYPE_CHECKING:
-    from cline_hooks.core.models import HookInputPostToolUse
+    from cline_hooks.core.hook.models import HookInputPostToolUse
 
 logger = logging.getLogger("hooks.post_tool_use")
 

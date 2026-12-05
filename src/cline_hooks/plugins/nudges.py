@@ -6,12 +6,12 @@ import random
 import re
 from typing import TYPE_CHECKING
 
-from cline_hooks.core.git import is_repo_root, run_git
+from cline_hooks.core.host.git import is_repo_root, run_git
+from cline_hooks.core.host.timing import local_now
 from cline_hooks.core.parameters import ShellParameters
 from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent, reset_on_lifecycle
 from cline_hooks.core.protocol import get_protocol
 from cline_hooks.core.state import PluginStateStore, counter
-from cline_hooks.core.timing import local_now
 from cline_hooks.core.vocabulary import (
     FILE_EDIT_TOOLS,
     SHELL_TOOLS,
@@ -19,13 +19,13 @@ from cline_hooks.core.vocabulary import (
     CanonicalTool,
     PluginScope,
 )
-from cline_hooks.handlers.ai_tells import ai_tell_message, find_ai_tells
+from cline_hooks.handlers.guards.ai_tells import ai_tell_message, find_ai_tells
 from cline_hooks.plugins.delegation import is_read_only_command
-from cline_hooks.state.agents import agent_use_count
-from cline_hooks.state.finished import live_keys
-from cline_hooks.state.memory import memory_available, memory_clause
-from cline_hooks.state.retrospective import record_session
-from cline_hooks.state.skills import is_wrap_up_skill
+from cline_hooks.state.track.agents import agent_use_count
+from cline_hooks.state.track.finished import live_keys
+from cline_hooks.state.track.memory import memory_available, memory_clause
+from cline_hooks.state.track.retrospective import record_session
+from cline_hooks.state.track.skills import is_wrap_up_skill
 
 if TYPE_CHECKING:
     import logging

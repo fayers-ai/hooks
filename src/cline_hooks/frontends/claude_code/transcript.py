@@ -8,7 +8,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from cline_hooks.core.transcript import TranscriptReader, latest_entry_field, parse_entry, read_entries
+from cline_hooks.core.host.transcript import TranscriptReader, latest_entry_field, parse_entry, read_entries
 from cline_hooks.frontends.claude_code.install import home_dir
 
 logger = logging.getLogger("hooks")

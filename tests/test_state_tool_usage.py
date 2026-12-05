@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import json
 
-import cline_hooks.state.tool_usage as tool_usage_module
-from cline_hooks.state.tool_usage import HALF_LIFE_SECONDS, record_tool_use, top_tools
+import cline_hooks.state.files.tool_usage as tool_usage_module
+from cline_hooks.state.files.tool_usage import HALF_LIFE_SECONDS, record_tool_use, top_tools
 
 START = 1_000_000.0
 FAR_FUTURE = START + 100 * HALF_LIFE_SECONDS

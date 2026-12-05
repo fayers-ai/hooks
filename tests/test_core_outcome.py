@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from cline_hooks.core.outcome import Disposition, Outcome
+from cline_hooks.core.hook.outcome import Disposition, Outcome
 
 
 class TestMessage:

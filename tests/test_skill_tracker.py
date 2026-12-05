@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import threading
 
-import cline_hooks.state.skills as module
-from cline_hooks.state.skills import (
+import cline_hooks.state.track.skills as module
+from cline_hooks.state.track.skills import (
     is_session_end_skill,
     is_skill_called,
     is_wrap_up_skill,

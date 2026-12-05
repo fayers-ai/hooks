@@ -132,8 +132,8 @@ def _herdr_list(*linked_paths: str) -> str:
 
 @pytest.fixture
 def herdr_output(mocker: MockerFixture) -> MagicMock:
-    mocker.patch("cline_hooks.handlers.herdr_guard.shutil.which", return_value="/usr/bin/herdr")
-    run = mocker.patch("cline_hooks.handlers.herdr_guard.subprocess.run")
+    mocker.patch("cline_hooks.handlers.guards.herdr_guard.shutil.which", return_value="/usr/bin/herdr")
+    run = mocker.patch("cline_hooks.handlers.guards.herdr_guard.subprocess.run")
     run.return_value.returncode = 0
     run.return_value.stdout = _herdr_list("/wt/linked")
     return run
@@ -168,7 +168,7 @@ class TestHerdrWorktreeGuard:
         assert _pre_shell("git worktree remove /wt/linked", ["/repo"]) is None
 
     def test_allows_removal_when_herdr_is_not_installed(self, herdr_output: MagicMock, mocker: MockerFixture) -> None:
-        mocker.patch("cline_hooks.handlers.herdr_guard.shutil.which", return_value=None)
+        mocker.patch("cline_hooks.handlers.guards.herdr_guard.shutil.which", return_value=None)
         assert _pre_shell("git worktree remove /wt/linked", ["/repo"]) is None
         herdr_output.assert_not_called()
 

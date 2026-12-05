@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from cline_hooks.core.models import (
+from cline_hooks.core.hook.models import (
     HookInput,
     HookInputPostToolUse,
     HookInputPreToolUse,

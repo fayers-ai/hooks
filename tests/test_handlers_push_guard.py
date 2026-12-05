@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 import git
 
-from cline_hooks.handlers.push_guard import marker_above_repo
+from cline_hooks.handlers.guards.push_guard import marker_above_repo
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -14,20 +14,20 @@ if TYPE_CHECKING:
 
 class TestMarkerAboveRepo:
     def test_returns_none_when_no_markers_configured(self, tmp_path: Path, mocker: MockerFixture) -> None:
-        mocker.patch("cline_hooks.handlers.push_guard.get_push_block_markers", return_value=())
+        mocker.patch("cline_hooks.handlers.guards.push_guard.get_push_block_markers", return_value=())
         git.Repo.init(tmp_path)
         assert marker_above_repo([str(tmp_path)]) is None
 
     def test_returns_none_when_no_repo_found(self, tmp_path: Path, mocker: MockerFixture) -> None:
         mocker.patch(
-            "cline_hooks.handlers.push_guard.get_push_block_markers",
+            "cline_hooks.handlers.guards.push_guard.get_push_block_markers",
             return_value=("some-marker",),
         )
         assert marker_above_repo([str(tmp_path)]) is None
 
     def test_finds_marker_at_repo_root(self, tmp_path: Path, mocker: MockerFixture) -> None:
         mocker.patch(
-            "cline_hooks.handlers.push_guard.get_push_block_markers",
+            "cline_hooks.handlers.guards.push_guard.get_push_block_markers",
             return_value=("some-marker",),
         )
         git.Repo.init(tmp_path)
@@ -36,7 +36,7 @@ class TestMarkerAboveRepo:
 
     def test_finds_marker_above_repo_root(self, tmp_path: Path, mocker: MockerFixture) -> None:
         mocker.patch(
-            "cline_hooks.handlers.push_guard.get_push_block_markers",
+            "cline_hooks.handlers.guards.push_guard.get_push_block_markers",
             return_value=("some-marker",),
         )
         (tmp_path / "some-marker").mkdir()
@@ -47,7 +47,7 @@ class TestMarkerAboveRepo:
 
     def test_returns_none_when_marker_not_found(self, tmp_path: Path, mocker: MockerFixture) -> None:
         mocker.patch(
-            "cline_hooks.handlers.push_guard.get_push_block_markers",
+            "cline_hooks.handlers.guards.push_guard.get_push_block_markers",
             return_value=("some-marker",),
         )
         git.Repo.init(tmp_path)

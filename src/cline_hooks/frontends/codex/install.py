@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import ClassVar
 
-from cline_hooks.core.install import JsonHookInstaller
+from cline_hooks.core.host.install import JsonHookInstaller
 
 
 def home_dir() -> Path:

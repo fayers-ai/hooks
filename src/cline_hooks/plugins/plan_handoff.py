@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from cline_hooks.core.hook_kwargs import TrackToolUseKwargs
+from cline_hooks.core.hook.hook_kwargs import TrackToolUseKwargs
 from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent, reset_on_lifecycle
 from cline_hooks.core.state import PluginStateStore
 from cline_hooks.core.vocabulary import (
@@ -11,8 +11,8 @@ from cline_hooks.core.vocabulary import (
     CanonicalHook,
     PluginScope,
 )
-from cline_hooks.handlers.context_nudge import is_pi, with_team_clause
-from cline_hooks.state.memory import memory_clause
+from cline_hooks.handlers.context.context_nudge import is_pi, with_team_clause
+from cline_hooks.state.track.memory import memory_clause
 
 if TYPE_CHECKING:
     import logging

@@ -4,8 +4,8 @@ from typing import TYPE_CHECKING, cast
 
 from cline_hooks.core.plugin import HookResult, HooksPlugin
 from cline_hooks.core.vocabulary import CanonicalHook
-from cline_hooks.handlers.git_context import get_git_context
-from cline_hooks.handlers.other_agents import get_other_agents
+from cline_hooks.handlers.context.git_context import get_git_context
+from cline_hooks.handlers.guards.other_agents import get_other_agents
 
 if TYPE_CHECKING:
     import logging

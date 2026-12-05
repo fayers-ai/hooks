@@ -18,7 +18,7 @@ import git
 import pytest
 
 from cline_hooks.server import install_key
-from cline_hooks.state.config_file import config_file
+from cline_hooks.state.files.config_file import config_file
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator

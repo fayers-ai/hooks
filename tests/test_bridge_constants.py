@@ -10,7 +10,7 @@ from cline_hooks.core.protocol import BLOCK_EXIT_CODE
 from cline_hooks.core.vocabulary import CanonicalTool
 from cline_hooks.frontends.opencode import OpencodeProtocol
 from cline_hooks.frontends.pi import PiProtocol
-from cline_hooks.state.config_file import TRUE_VALUES
+from cline_hooks.state.files.config_file import TRUE_VALUES
 
 FRONTENDS = Path(__file__).parents[1] / "src" / "cline_hooks" / "frontends"
 PI_BRIDGE = (FRONTENDS / "pi" / "extension.ts").read_text(encoding="utf-8")

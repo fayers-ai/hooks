@@ -3,7 +3,8 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from cline_hooks.core.outcome import Disposition, Outcome
+from cline_hooks.core.hook.outcome import Disposition, Outcome
+from cline_hooks.core.hook.registry import TOOL_HANDLERS, hook_handler, tool_handler
 from cline_hooks.core.parameters import (
     AttemptCompletionParameters,
     McpToolUse,
@@ -12,7 +13,6 @@ from cline_hooks.core.parameters import (
 from cline_hooks.core.payload import rewritten_parameters
 from cline_hooks.core.plugin import collect_contributions, collect_hook_results, load_plugins
 from cline_hooks.core.protocol import get_protocol
-from cline_hooks.core.registry import TOOL_HANDLERS, hook_handler, tool_handler
 from cline_hooks.core.vocabulary import (
     KNOWN_TOOLS,
     SHELL_TOOLS,
@@ -25,7 +25,12 @@ from cline_hooks.plugins.command_rules import CommandRulesSpec
 from cline_hooks.state.store import TaskStateStore
 
 if TYPE_CHECKING:
-    from cline_hooks.core.models import HookInputPostToolUse, HookInputPreToolUse, PostToolUseFields, PreToolUseFields
+    from cline_hooks.core.hook.models import (
+        HookInputPostToolUse,
+        HookInputPreToolUse,
+        PostToolUseFields,
+        PreToolUseFields,
+    )
     from cline_hooks.core.plugin import HooksPlugin
 
 logger = logging.getLogger("hooks.pre_tool_use")

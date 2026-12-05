@@ -6,7 +6,7 @@ import json
 from typing import TYPE_CHECKING, Any, ClassVar, NoReturn
 
 from cline_hooks.core.frontend import EXACT_MATCH, frontend
-from cline_hooks.core.models import PreCompactFields, TaskStartFields
+from cline_hooks.core.hook.models import PreCompactFields, TaskStartFields
 from cline_hooks.core.payload import PayloadEnvelope, StandardPayloadProtocol, ToolParams
 from cline_hooks.core.protocol import HookRegistration, exit_allow, exit_block
 from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
-    from cline_hooks.core.models import HookFields
+    from cline_hooks.core.hook.models import HookFields
     from cline_hooks.core.protocol import RawPayload
 
 

@@ -3,16 +3,16 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
+from cline_hooks.core.hook.registry import hook_handler
+from cline_hooks.core.hook.response import allow
+from cline_hooks.core.host.timing import TIME_FORMAT, local_now
 from cline_hooks.core.plugin import collect_hook_results, load_plugins
-from cline_hooks.core.registry import hook_handler
-from cline_hooks.core.response import allow
-from cline_hooks.core.timing import TIME_FORMAT, local_now
 from cline_hooks.core.vocabulary import CanonicalHook
-from cline_hooks.state.finished import mark_started
-from cline_hooks.state.skills import record_command
+from cline_hooks.state.track.finished import mark_started
+from cline_hooks.state.track.skills import record_command
 
 if TYPE_CHECKING:
-    from cline_hooks.core.models import HookInputUserPromptSubmit
+    from cline_hooks.core.hook.models import HookInputUserPromptSubmit
 
 _AGENT_MESSAGE_PATTERN = re.compile(
     r"<(agent-message|teammate-message|task-notification|cross-session-message).+?</\1>", re.DOTALL

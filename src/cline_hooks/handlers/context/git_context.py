@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from cline_hooks.core.git import is_repo_root, run_git
+from cline_hooks.core.host.git import is_repo_root, run_git
 
 logger = logging.getLogger("hooks.git_context")
 

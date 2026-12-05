@@ -13,9 +13,9 @@ from cline_hooks.core.frontend import (
     FrontendSpec,
     frontend,
 )
-from cline_hooks.core.frontends import FRONTENDS, FRONTENDS_BY_NAME
+from cline_hooks.core.host.frontends import FRONTENDS, FRONTENDS_BY_NAME
+from cline_hooks.core.host.transcript import NULL_TRANSCRIPT, NullTranscriptReader
 from cline_hooks.core.protocol import Protocol, RawPayload
-from cline_hooks.core.transcript import NULL_TRANSCRIPT, NullTranscriptReader
 from cline_hooks.core.vocabulary import CanonicalTool
 
 if TYPE_CHECKING:

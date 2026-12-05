@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 import re
 
-from cline_hooks.core.frontends import FRONTENDS
+from cline_hooks.core.host.frontends import FRONTENDS
 from cline_hooks.core.plugin import _package_plugins, list_extension_points
 from cline_hooks.core.vocabulary import CanonicalHook
 import cline_hooks.plugins

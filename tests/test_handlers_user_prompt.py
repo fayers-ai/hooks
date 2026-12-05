@@ -11,8 +11,8 @@ import pytest
 from cline_hooks.core.plugin import HooksPlugin, load_plugins
 from cline_hooks.core.protocol import RawPayload, get_protocol
 from cline_hooks.frontends.pi import PiProtocol
-from cline_hooks.handlers.post_tool_use import handle_post_tool_use
-from cline_hooks.handlers.user_prompt import (
+from cline_hooks.handlers.hooks.post_tool_use import handle_post_tool_use
+from cline_hooks.handlers.hooks.user_prompt import (
     _is_agent_message,
     handle_user_prompt_submit,
 )
@@ -29,12 +29,12 @@ from cline_hooks.plugins.nudges import (
     mark_edited,
 )
 from cline_hooks.plugins.plan_handoff import record_plan_exit
-from cline_hooks.state.agents import record_agent_use
-from cline_hooks.state.memory import record_mcp_call
+from cline_hooks.state.track.agents import record_agent_use
+from cline_hooks.state.track.memory import record_mcp_call
 from tests.conftest import CanonicalProtocol, StubTranscript
 
 if TYPE_CHECKING:
-    from cline_hooks.core.models import HookInput, HookInputPostToolUse, HookInputUserPromptSubmit
+    from cline_hooks.core.hook.models import HookInput, HookInputPostToolUse, HookInputUserPromptSubmit
 
 
 def parse_data(raw: str) -> HookInput:
@@ -714,7 +714,7 @@ class TestPeerMessageHandling:
             def on_hook(self, hook_name: str, **kwargs: object) -> None:
                 seen.append("other")
 
-        with patch("cline_hooks.handlers.user_prompt.load_plugins", return_value=[_OtherPlugin(), _PeerPlugin()]):
+        with patch("cline_hooks.handlers.hooks.user_prompt.load_plugins", return_value=[_OtherPlugin(), _PeerPlugin()]):
             _run(_PEER_MESSAGE)
         assert seen == ["peer"]
 
@@ -727,7 +727,7 @@ class TestPeerMessageHandling:
             def on_hook(self, hook_name: str, **kwargs: object) -> None:
                 captured.update(kwargs)
 
-        with patch("cline_hooks.handlers.user_prompt.load_plugins", return_value=[_PeerPlugin()]):
+        with patch("cline_hooks.handlers.hooks.user_prompt.load_plugins", return_value=[_PeerPlugin()]):
             _run(_PEER_MESSAGE)
         assert captured.get("message") == _PEER_MESSAGE
 
@@ -741,7 +741,7 @@ class TestPeerMessageHandling:
                 nonlocal called
                 called = True
 
-        with patch("cline_hooks.handlers.user_prompt.load_plugins", return_value=[_PeerPlugin()]):
+        with patch("cline_hooks.handlers.hooks.user_prompt.load_plugins", return_value=[_PeerPlugin()]):
             _run('<agent-message from="worker-1">Done.</agent-message>')
         assert called is False
 
@@ -762,7 +762,7 @@ class TestPluginMessageForwarding:
         message = '<agent-message from="worker-1">You should always run lint first</agent-message>'
         with (
             patch(
-                "cline_hooks.handlers.user_prompt.load_plugins",
+                "cline_hooks.handlers.hooks.user_prompt.load_plugins",
                 return_value=[_CapturingPlugin()],
             ),
             patch("cline_hooks.plugins.nudges.random.random", return_value=1.0),
@@ -781,7 +781,7 @@ class TestPluginMessageForwarding:
         message = "Can you implement this feature?"
         with (
             patch(
-                "cline_hooks.handlers.user_prompt.load_plugins",
+                "cline_hooks.handlers.hooks.user_prompt.load_plugins",
                 return_value=[_CapturingPlugin()],
             ),
             patch("cline_hooks.plugins.nudges.random.random", return_value=1.0),
@@ -801,7 +801,7 @@ class TestPluginMessageForwarding:
         hook.agentId = "agent-7"
         with (
             patch(
-                "cline_hooks.handlers.user_prompt.load_plugins",
+                "cline_hooks.handlers.hooks.user_prompt.load_plugins",
                 return_value=[_CapturingPlugin()],
             ),
             patch("cline_hooks.plugins.nudges.random.random", return_value=1.0),

@@ -8,8 +8,8 @@ from typing import TYPE_CHECKING, cast
 from cline_hooks.core.plugin import HookResult, HooksPlugin
 from cline_hooks.core.vocabulary import PluginScope
 from cline_hooks.handlers.commands import extract_commands, gh_post_body_sources, is_git_push, parse_command
-from cline_hooks.handlers.herdr_guard import removed_worktree_paths, workspace_linking
-from cline_hooks.handlers.push_guard import marker_above_repo
+from cline_hooks.handlers.guards.herdr_guard import removed_worktree_paths, workspace_linking
+from cline_hooks.handlers.guards.push_guard import marker_above_repo
 from cline_hooks.handlers.search_scope import (
     MAX_SCAN_ENTRIES,
     MAX_SCAN_SECONDS,

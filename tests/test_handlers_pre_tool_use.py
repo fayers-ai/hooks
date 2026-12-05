@@ -8,24 +8,24 @@ from unittest.mock import patch
 import git
 import pytest
 
-from cline_hooks.core.outcome import Disposition, Outcome
+from cline_hooks.core.hook.outcome import Disposition, Outcome
+from cline_hooks.core.hook.response import emit
 from cline_hooks.core.plugin import HookResult, HooksPlugin, hookimpl
 from cline_hooks.core.protocol import RawPayload, set_protocol
-from cline_hooks.core.response import emit
 from cline_hooks.core.vocabulary import CanonicalHook, PluginScope
 from cline_hooks.frontends.claude_code.protocol import ClaudeCodeProtocol
 from cline_hooks.frontends.opencode import OpencodeProtocol
 from cline_hooks.frontends.pi import PiProtocol
 from cline_hooks.handlers.commands import CommandRule
-from cline_hooks.handlers.post_tool_use import handle_post_tool_use
-from cline_hooks.handlers.pre_tool_use import handle_pre_tool_use
+from cline_hooks.handlers.hooks.post_tool_use import handle_post_tool_use
+from cline_hooks.handlers.hooks.pre_tool_use import handle_pre_tool_use
 from cline_hooks.plugins.build_redirect import BuildRedirectPlugin
 from cline_hooks.plugins.build_tools import BuildToolsSpec
 from cline_hooks.plugins.command_rules import CommandRulesPlugin
 from cline_hooks.plugins.managed_files import _is_managed_path
 from cline_hooks.plugins.tool_guards import ToolGuardsPlugin, _starts_with_emoji
-from cline_hooks.state.skills import record_skill
 from cline_hooks.state.store import TaskStateStore
+from cline_hooks.state.track.skills import record_skill
 from tests.conftest import UNSUPPORTED_SYNTAX, CanonicalProtocol
 
 if TYPE_CHECKING:
@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 
     from pytest_mock import MockerFixture
 
-    from cline_hooks.core.models import HookInput, HookInputPostToolUse, HookInputPreToolUse
+    from cline_hooks.core.hook.models import HookInput, HookInputPostToolUse, HookInputPreToolUse
 
 
 def parse_data(raw: str) -> HookInput:
@@ -360,7 +360,7 @@ class TestClearBlocksOnPass:
         )
         with (
             patch(
-                "cline_hooks.handlers.pre_tool_use.collect_hook_results",
+                "cline_hooks.handlers.hooks.pre_tool_use.collect_hook_results",
                 return_value=HookResult(block="blocked"),
             ),
             patch("builtins.print"),
@@ -418,7 +418,7 @@ class TestForwardsAgentType:
         )
         with (
             patch(
-                "cline_hooks.handlers.pre_tool_use.collect_hook_results",
+                "cline_hooks.handlers.hooks.pre_tool_use.collect_hook_results",
                 side_effect=_fake_collect,
             ),
             patch("builtins.print"),
@@ -441,7 +441,7 @@ class TestForwardsAgentType:
 class TestInputUpdate:
     def test_a_plugins_input_update_reaches_the_outcome(self) -> None:
         result = HookResult(updated_input={"task": "new"}, fallback_notes=["hint"])
-        with patch("cline_hooks.handlers.pre_tool_use.collect_hook_results", return_value=result):
+        with patch("cline_hooks.handlers.hooks.pre_tool_use.collect_hook_results", return_value=result):
             outcome = handle_pre_tool_use(_make_hook("read_file", {"path": "/x.py"}))
         assert outcome.updated_input == {"task": "new"}
         assert outcome.fallback_notes == ("hint",)
@@ -465,7 +465,7 @@ class TestGitPushMarkerBlock:
         repo_dir.mkdir()
         git.Repo.init(repo_dir)
         mocker.patch(
-            "cline_hooks.handlers.push_guard.get_push_block_markers",
+            "cline_hooks.handlers.guards.push_guard.get_push_block_markers",
             return_value=("some-marker",),
         )
         result = _run("execute_command", {"command": "git push"}, workspace_roots=[str(repo_dir)])
@@ -582,7 +582,7 @@ class _NotePlugin(HooksPlugin):
 class TestPluginNoteDoesNotSuppressToolCheck:
     def test_plan_mode_respond_check_still_fires(self, mocker: MockerFixture) -> None:
         mocker.patch(
-            "cline_hooks.handlers.pre_tool_use.load_plugins",
+            "cline_hooks.handlers.hooks.pre_tool_use.load_plugins",
             return_value=[_NotePlugin(), ToolGuardsPlugin()],
         )
         result = _run("plan_mode_respond", {"response": "No emoji"})
@@ -593,7 +593,7 @@ class TestPluginNoteDoesNotSuppressToolCheck:
         from cline_hooks.core.plugin import HookResult
 
         mocker.patch(
-            "cline_hooks.handlers.pre_tool_use.collect_hook_results",
+            "cline_hooks.handlers.hooks.pre_tool_use.collect_hook_results",
             return_value=HookResult(notes=["plugin note"]),
         )
         result = _run("execute_command", {"command": "rm -f x"})
@@ -604,7 +604,7 @@ class TestPluginNoteDoesNotSuppressToolCheck:
         from cline_hooks.core.plugin import HookResult
 
         mocker.patch(
-            "cline_hooks.handlers.pre_tool_use.collect_hook_results",
+            "cline_hooks.handlers.hooks.pre_tool_use.collect_hook_results",
             return_value=HookResult(notes=["plugin note"]),
         )
         result = _run("execute_command", {"command": "ls -la"})
@@ -613,7 +613,7 @@ class TestPluginNoteDoesNotSuppressToolCheck:
 
     def test_plugin_note_accumulates_with_tool_note(self, mocker: MockerFixture) -> None:
         mocker.patch(
-            "cline_hooks.handlers.pre_tool_use.load_plugins",
+            "cline_hooks.handlers.hooks.pre_tool_use.load_plugins",
             return_value=[_NotePlugin(), ToolGuardsPlugin()],
         )
         result = _run(
@@ -799,7 +799,7 @@ class TestAttemptCompletionDirtyTreeGuard:
     ],
 )
 def test_pi_tool_calls_reach_plugins_with_a_parent_id(tool_name: str, scopes: set[str], mocker: MockerFixture) -> None:
-    collect = mocker.patch("cline_hooks.handlers.pre_tool_use.collect_hook_results", return_value=HookResult())
+    collect = mocker.patch("cline_hooks.handlers.hooks.pre_tool_use.collect_hook_results", return_value=HookResult())
     payload = {"hook_event_name": "tool_call", "session_id": "t", "tool_name": tool_name, "parent_tool_call_id": "c1"}
     set_protocol(PiProtocol())
     handle_pre_tool_use(cast("HookInputPreToolUse", PiProtocol().parse(RawPayload.from_stdin(json.dumps(payload)))))
@@ -821,7 +821,7 @@ class TestPreShellPluginScope:
                 return None
 
         mocker.patch(
-            "cline_hooks.handlers.pre_tool_use.load_plugins",
+            "cline_hooks.handlers.hooks.pre_tool_use.load_plugins",
             return_value=[_CapturingPlugin()],
         )
         _run("execute_command", {"command": "ls -la"}, workspace_roots=["/repo"])
@@ -842,7 +842,7 @@ class TestPreShellPluginScope:
                 return None
 
         mocker.patch(
-            "cline_hooks.handlers.pre_tool_use.load_plugins",
+            "cline_hooks.handlers.hooks.pre_tool_use.load_plugins",
             return_value=[_BlockingPlugin()],
         )
         result = _run("execute_command", {"command": "ls -la"})
@@ -866,7 +866,7 @@ class TestRewritesFromDifferentScopes:
                 return None
 
         mocker.patch(
-            "cline_hooks.handlers.pre_tool_use.load_plugins", return_value=[_TimeoutPlugin(), _CommandPlugin()]
+            "cline_hooks.handlers.hooks.pre_tool_use.load_plugins", return_value=[_TimeoutPlugin(), _CommandPlugin()]
         )
         outcome = handle_pre_tool_use(_make_hook("execute_command", {"command": "ls"}))
         assert outcome.updated_input == {"command": "ls -a", "timeout": 900}
@@ -1008,7 +1008,7 @@ class TestOpencodeBufferedNotes:
 
 
 def test_pre_tool_use_plugins_get_the_raw_tool_name(mocker: MockerFixture) -> None:
-    collect = mocker.patch("cline_hooks.handlers.pre_tool_use.collect_hook_results", return_value=HookResult())
+    collect = mocker.patch("cline_hooks.handlers.hooks.pre_tool_use.collect_hook_results", return_value=HookResult())
     payload = {"hook_event_name": "tool_call", "session_id": "t", "tool_name": "fork_resume", "tool_input": {}}
     set_protocol(PiProtocol())
     handle_pre_tool_use(cast("HookInputPreToolUse", PiProtocol().parse(RawPayload.from_stdin(json.dumps(payload)))))

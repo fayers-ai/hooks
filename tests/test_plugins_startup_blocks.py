@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from cline_hooks.core.frontends import FRONTENDS_BY_NAME
+from cline_hooks.core.host.frontends import FRONTENDS_BY_NAME
 from cline_hooks.core.plugin import HooksPlugin, collect_hook_results, hookimpl, load_plugins
 from cline_hooks.core.protocol import get_protocol
 from cline_hooks.plugins.startup_blocks import (
@@ -20,7 +20,7 @@ from cline_hooks.plugins.startup_blocks import (
     fallback_note,
     split_skill,
 )
-from cline_hooks.state.skills import is_skill_called
+from cline_hooks.state.track.skills import is_skill_called
 
 if TYPE_CHECKING:
     from collections.abc import Callable

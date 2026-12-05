@@ -8,7 +8,7 @@ from unittest.mock import patch
 import pytest
 
 from cline_hooks._main import _run_hook
-from cline_hooks.core.models import (
+from cline_hooks.core.hook.models import (
     HookInputStop,
     HookInputSubagentStop,
     StopFields,
@@ -17,7 +17,7 @@ from cline_hooks.core.plugin import HookResult, HooksPlugin
 from cline_hooks.core.protocol import set_protocol
 from cline_hooks.frontends.claude_code import ClaudeCodeProtocol
 from cline_hooks.frontends.kiro import KiroProtocol
-from cline_hooks.handlers.stop import handle_stop, handle_subagent_stop
+from cline_hooks.handlers.hooks.stop import handle_stop, handle_subagent_stop
 from cline_hooks.plugins.nudges import _contains_dismissal_signal
 from cline_hooks.plugins.research import (
     RESEARCH_TRACE_CAP,
@@ -26,12 +26,12 @@ from cline_hooks.plugins.research import (
     record_research,
     research_trace_header,
 )
-from cline_hooks.state.agents import has_agent_use, record_agent_use
-from cline_hooks.state.finished import finished_keys, live_keys, mark_started
-from cline_hooks.state.memory import has_memory_writes, record_mcp_call, record_memory_write
-from cline_hooks.state.skills import is_skill_called, record_skill
 from cline_hooks.state.store import TaskStateStore
-from cline_hooks.state.workspace import record_workspace, should_note_workspace_change
+from cline_hooks.state.track.agents import has_agent_use, record_agent_use
+from cline_hooks.state.track.finished import finished_keys, live_keys, mark_started
+from cline_hooks.state.track.memory import has_memory_writes, record_mcp_call, record_memory_write
+from cline_hooks.state.track.skills import is_skill_called, record_skill
+from cline_hooks.state.track.workspace import record_workspace, should_note_workspace_change
 from tests.conftest import CanonicalProtocol
 
 if TYPE_CHECKING:
@@ -407,7 +407,7 @@ class TestHandleSubagentStop:
             return HookResult()
 
         with (
-            patch("cline_hooks.handlers.stop.collect_hook_results", side_effect=_fake_collect),
+            patch("cline_hooks.handlers.hooks.stop.collect_hook_results", side_effect=_fake_collect),
             patch("builtins.print"),
             pytest.raises(SystemExit),
         ):
@@ -418,7 +418,7 @@ class TestHandleSubagentStop:
 
     def test_stop_hook_active_allows_without_dispatch(self) -> None:
         with (
-            patch("cline_hooks.handlers.stop.collect_hook_results") as mock_collect,
+            patch("cline_hooks.handlers.hooks.stop.collect_hook_results") as mock_collect,
             patch("builtins.print"),
             pytest.raises(SystemExit) as exc,
         ):
@@ -463,7 +463,7 @@ class TestHandleSubagentStop:
 
         for key in ("task-1", "task-1:agent-7"):
             _seed_state(key)
-        with patch("cline_hooks.handlers.stop.load_plugins", return_value=[_NotingPlugin()]):
+        with patch("cline_hooks.handlers.hooks.stop.load_plugins", return_value=[_NotingPlugin()]):
             result = _run_subagent(_subagent_stop())
         assert "PLUGIN NOTE" in cast("str", result["errorMessage"])
         assert _has_state("task-1")
@@ -509,7 +509,7 @@ class TestHandleStopPluginDispatch:
                 return HookResult(notes=["PLUGIN NOTE"])
 
         with patch(
-            "cline_hooks.handlers.stop.load_plugins",
+            "cline_hooks.handlers.hooks.stop.load_plugins",
             return_value=[_NotingPlugin()],
         ):
             result = _run(_stop())
@@ -522,7 +522,7 @@ class TestHandleStopPluginDispatch:
                 return HookResult(block="plugin block text")
 
         with patch(
-            "cline_hooks.handlers.stop.load_plugins",
+            "cline_hooks.handlers.hooks.stop.load_plugins",
             return_value=[_BlockingPlugin()],
         ):
             result = _run(_stop())
@@ -537,7 +537,7 @@ class TestHandleStopPluginDispatch:
         baseline = _run_raw(_stop())
 
         with patch(
-            "cline_hooks.handlers.stop.load_plugins",
+            "cline_hooks.handlers.hooks.stop.load_plugins",
             return_value=[_QuietPlugin()],
         ):
             with_plugin = _run_raw(_stop())
@@ -553,7 +553,7 @@ class TestHandleStopPluginDispatch:
         hook = _stop()
         hook.agentId = "agent-7"
         with (
-            patch("cline_hooks.handlers.stop.collect_hook_results", side_effect=_fake_collect),
+            patch("cline_hooks.handlers.hooks.stop.collect_hook_results", side_effect=_fake_collect),
             patch("builtins.print"),
             pytest.raises(SystemExit),
         ):

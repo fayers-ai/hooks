@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, cast
 
 from cline_hooks.core.plugin import HookResult, HooksPlugin, collect_contributions, hookspec
 from cline_hooks.core.vocabulary import CanonicalHook
-from cline_hooks.state.workspace import record_workspace, should_note_workspace_change
+from cline_hooks.state.track.workspace import record_workspace, should_note_workspace_change
 
 if TYPE_CHECKING:
     import logging

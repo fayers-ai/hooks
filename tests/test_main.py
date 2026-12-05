@@ -26,14 +26,14 @@ from cline_hooks._main import (
     _run_hook,
     main,
 )
-from cline_hooks.core.frontends import FRONTENDS, FRONTENDS_BY_NAME
-from cline_hooks.core.install import binary_names
+from cline_hooks.core.host.frontends import FRONTENDS, FRONTENDS_BY_NAME
+from cline_hooks.core.host.install import binary_names
 from cline_hooks.core.plugin import HookResult, HooksPlugin, collect_contributions, collect_hook_results, hookimpl
 import cline_hooks.core.state as core_state_module
 from cline_hooks.core.vocabulary import CanonicalHook
 from cline_hooks.plugins.tracking import TrackingPlugin
 from cline_hooks.settings import _DEFAULT_MAX_MEMORY_MB
-import cline_hooks.state.disabled_plugins as disabled_plugins_module
+import cline_hooks.state.files.disabled_plugins as disabled_plugins_module
 from cline_hooks.state.store import session_counts
 from tests.conftest import CanonicalProtocol, GreeterOwner, GreeterSpec
 

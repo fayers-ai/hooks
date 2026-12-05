@@ -8,7 +8,7 @@ import sys
 from typing import TYPE_CHECKING, Any, ClassVar, NoReturn, Self
 
 from cline_hooks.core.frontend import SHAPE_SNIFF, frontend
-from cline_hooks.core.models import SubagentStartFields
+from cline_hooks.core.hook.models import SubagentStartFields
 from cline_hooks.core.payload import (
     PayloadEnvelope,
     StandardPayloadProtocol,
@@ -31,9 +31,9 @@ from cline_hooks.frontends.claude_code.transcript import ClaudeCodeTranscriptRea
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from cline_hooks.core.models import HookFields
+    from cline_hooks.core.hook.models import HookFields
+    from cline_hooks.core.host.transcript import TranscriptReader
     from cline_hooks.core.protocol import RawPayload
-    from cline_hooks.core.transcript import TranscriptReader
 
 
 class ClaudeCodeHookSpec(StandardPayloadProtocol):

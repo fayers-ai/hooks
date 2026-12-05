@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from cline_hooks.core.install import InstallArgument, JsonHookInstaller
+from cline_hooks.core.host.install import InstallArgument, JsonHookInstaller
 
 if TYPE_CHECKING:
     from cline_hooks.core.protocol import HookRegistration

@@ -7,8 +7,8 @@ from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent
 from cline_hooks.core.protocol import get_protocol
 from cline_hooks.core.state import PluginStateStore
 from cline_hooks.core.vocabulary import CanonicalHook, TaskSource
-from cline_hooks.handlers.context_nudge import is_pi, with_team_clause
-from cline_hooks.state.memory import memory_clause
+from cline_hooks.handlers.context.context_nudge import is_pi, with_team_clause
+from cline_hooks.state.track.memory import memory_clause
 
 if TYPE_CHECKING:
     import logging

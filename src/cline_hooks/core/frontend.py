@@ -1,7 +1,7 @@
 """The frontend spec, and the `@frontend` decorator that declares one.
 
 Imports no frontend, so a frontend module can import this one freely;
-`cline_hooks.core.frontends` orders the registrations into a registry.
+`cline_hooks.core.host.frontends` orders the registrations into a registry.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from cline_hooks.core.install import Installer
+    from cline_hooks.core.host.install import Installer
     from cline_hooks.core.protocol import Protocol, RawPayload
 
 _ProtocolT = TypeVar("_ProtocolT", bound="type[Protocol]")
@@ -153,6 +153,6 @@ def select_protocol(payload: RawPayload) -> type[Protocol]:
         importlib.import_module(f"cline_hooks.frontends.{package}")
         if name in REGISTERED_FRONTENDS:
             return REGISTERED_FRONTENDS[name].protocol
-    from cline_hooks.core.frontends import DEFAULT_PROTOCOL, DETECTION_ORDER  # ruff: ignore[import-outside-top-level]
+    from cline_hooks.core.host.frontends import DEFAULT_PROTOCOL, DETECTION_ORDER  # ruff: ignore[import-outside-top-level]
 
     return next((spec.protocol for spec in DETECTION_ORDER if spec.protocol.detect(payload)), DEFAULT_PROTOCOL)

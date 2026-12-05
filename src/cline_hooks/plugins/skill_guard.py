@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any, cast
 
-from cline_hooks.core.hook_kwargs import PreToolUseKwargs
+from cline_hooks.core.hook.hook_kwargs import PreToolUseKwargs
 from cline_hooks.core.parameters import FileEditParameters, ShellParameters
 from cline_hooks.core.plugin import HookResult, HooksPlugin
 from cline_hooks.core.vocabulary import SHELL_TOOLS, CanonicalHook, CanonicalTool, PluginScope
@@ -16,7 +16,7 @@ from cline_hooks.handlers.commands import (
     is_tidy_rebase,
     parse_command,
 )
-from cline_hooks.state.skills import (
+from cline_hooks.state.track.skills import (
     _SKILL_REQUIREMENTS,
     installed_skill_file,
     is_skill_called,

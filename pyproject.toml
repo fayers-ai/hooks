@@ -68,7 +68,7 @@ extend-ignore = [
 "src/cline_hooks/frontends/*/models.py" = [
     "mixed-case-variable-in-class-scope", # camelCase fields mirror the external JSON payload keys
 ]
-"src/cline_hooks/state/jsonfile.py" = [
+"src/cline_hooks/state/files/jsonfile.py" = [
     "fallible-context-manager", # deliberate: a failed mutation must not persist a partial write
 ]
 "tests/**" = [

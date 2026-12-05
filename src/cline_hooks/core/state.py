@@ -10,7 +10,7 @@ import logging
 import time
 from typing import TYPE_CHECKING, Any, cast
 
-from cline_hooks.state.jsonfile import read_json, updated_json
+from cline_hooks.state.files.jsonfile import read_json, updated_json
 from cline_hooks.state.paths import get_data_dir
 
 if TYPE_CHECKING:
@@ -390,7 +390,7 @@ class PluginStateStore[StateT: "DataclassInstance"]:
         prefix = f"{task_id}:"
         if not any(key == task_id or key.startswith(prefix) for key in self._read_all()):
             return []
-        from cline_hooks.state.finished import finished_keys  # ruff: ignore[import-outside-top-level]
+        from cline_hooks.state.track.finished import finished_keys  # ruff: ignore[import-outside-top-level]
 
         finished = finished_keys(task_id) if finished_only else None
         with self._locked() as data:

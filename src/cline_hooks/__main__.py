@@ -20,7 +20,7 @@ def _server_enabled() -> bool:
     """Return whether events go to the server: the environment, else `server = true` in `config.toml`."""
     if not sys.platform.startswith("linux"):
         return False
-    from cline_hooks.state.config_file import config_file, is_true  # ruff: ignore[import-outside-top-level]
+    from cline_hooks.state.files.config_file import config_file, is_true  # ruff: ignore[import-outside-top-level]
 
     if switch := os.environ.get("CLINE_HOOKS_SERVER"):
         return is_true(switch)

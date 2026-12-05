@@ -7,7 +7,7 @@ from pathlib import Path
 import shlex
 import threading
 
-from cline_hooks.core.git import run_git
+from cline_hooks.core.host.git import run_git
 from cline_hooks.handlers.commands import ParsedCommand, extract_commands, parse_command
 
 MAX_SCAN_ENTRIES = 20_000

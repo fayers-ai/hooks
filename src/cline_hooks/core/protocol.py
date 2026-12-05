@@ -8,13 +8,13 @@ import os
 import sys
 from typing import TYPE_CHECKING, Any, ClassVar, NoReturn, Self
 
-from cline_hooks.core.transcript import NULL_TRANSCRIPT, TranscriptReader
+from cline_hooks.core.host.transcript import NULL_TRANSCRIPT, TranscriptReader
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from cline_hooks.core.frontend import FrontendSpec
-    from cline_hooks.core.models import HookInput
+    from cline_hooks.core.hook.models import HookInput
     from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool
 
 _active_protocol: Protocol | None = None

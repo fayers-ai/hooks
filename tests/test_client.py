@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from cline_hooks.server import install_key
-from cline_hooks.state.config_file import config_file
+from cline_hooks.state.files.config_file import config_file
 from tests.test_server import FIXTURES_DIR, Server, wait_for
 
 if TYPE_CHECKING:
