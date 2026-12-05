@@ -114,8 +114,7 @@ def _fit_git_in_memory_cap(max_memory_mb: int) -> None:
         "core.packedGitLimit": f"{pack_limit_mb}m",
         "core.packedGitWindowSize": f"{min(_GIT_PACK_WINDOW_MB, pack_limit_mb)}m",
     }
-    raw_count = os.environ.get("GIT_CONFIG_COUNT", "")
-    count = int(raw_count) if raw_count.isdigit() else 0
+    count = int(raw_count) if (raw_count := os.environ.get("GIT_CONFIG_COUNT", "")).isdigit() else 0
     for index, (key, value) in enumerate(settings.items(), start=count):
         os.environ[f"GIT_CONFIG_KEY_{index}"] = key
         os.environ[f"GIT_CONFIG_VALUE_{index}"] = value
@@ -123,7 +122,8 @@ def _fit_git_in_memory_cap(max_memory_mb: int) -> None:
 
 
 def _limit_resources() -> None:
-    """Cap this process's data segment and CPU time, raising _CpuTimeExceededError at the CPU cap."""
+    """Cap this process's data, CPU time and core dumps, raising _CpuTimeExceededError at the CPU cap."""
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     signal.signal(signal.SIGXCPU, _raise_cpu_time_exceeded)
     max_memory_mb = get_max_memory_mb()
     _fit_git_in_memory_cap(max_memory_mb)
