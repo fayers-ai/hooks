@@ -87,3 +87,17 @@ def test_the_state_folder_is_created_private(
         socket_dir()
 
     assert get_data_dir().stat().st_mode & 0o777 == 0o700
+
+
+def test_each_install_gets_its_own_socket_folder(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path_factory.mktemp("s")
+    runtime = root / "runtime"
+    runtime.mkdir(mode=0o700)
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(runtime))
+    first = socket_dir()
+    monkeypatch.setattr("sys.prefix", str(root / "other-venv"))
+
+    assert first is not None
+    assert socket_dir() not in {first, None}

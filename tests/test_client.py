@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from cline_hooks.server import install_key
 from cline_hooks.state.config_file import config_file
 from tests.test_server import FIXTURES_DIR, Server, wait_for
 
@@ -40,11 +41,11 @@ class Client(Server):
 
 
 @pytest.fixture
-def client(tmp_path: Path) -> Iterator[Client]:
-    running = Client(tmp_path)
+def client(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Client]:
+    running = Client(tmp_path_factory.mktemp("c"))
     yield running
     running.run("--stop")
-    lock = running.runtime / "cline-hooks" / "hook.lock"
+    lock = running.runtime / "cline-hooks" / install_key() / "hook.lock"
     wait_for(lambda: not lock.exists() or not lock.read_text().strip())
 
 
@@ -84,16 +85,16 @@ def test_a_stdlib_named_file_in_the_cwd_does_not_stop_the_spawned_server(client:
     )
 
     assert client.socket_path.exists()
-    assert not (client.runtime / "cline-hooks" / "server-unavailable").exists()
+    assert not (client.runtime / "cline-hooks" / install_key() / "server-unavailable").exists()
 
 
 def test_a_spawned_server_binds_in_the_state_folder_of_the_client(client: Client, tmp_path: Path) -> None:
-    env = {**client.env, "LLM_PROMPTS_HOME": str(tmp_path / "h")}
+    env = {**client.env, "LLM_PROMPTS_HOME": str(client.root / "h")}
     del env["XDG_RUNTIME_DIR"]
     try:
         client.hook(_stdin("Stop"), tmp_path, XDG_RUNTIME_DIR="", LLM_PROMPTS_HOME=env["LLM_PROMPTS_HOME"])
 
-        assert (tmp_path / "h" / "cline-hooks" / "state" / "run" / "hook.sock").exists()
+        assert (client.root / "h" / "cline-hooks" / "state" / "run" / install_key() / "hook.sock").exists()
     finally:
         subprocess.run([sys.executable, "-m", "cline_hooks", "serve", "--stop"], env=env, check=False)
 
@@ -152,7 +153,8 @@ def test_a_child_that_dies_after_the_ack_allows(client: Client, tmp_path: Path) 
 def test_a_recent_unavailable_mark_runs_in_process_without_a_spawn(client: Client, tmp_path: Path) -> None:
     stdin = _stdin("Stop")
     expected = client.in_process(stdin, tmp_path, CLINE_HOOKS_DATA_DIR=str(tmp_path / "in-process"))
-    directory = client.runtime / "cline-hooks"
+    directory = client.runtime / "cline-hooks" / install_key()
+    directory.parent.mkdir(mode=0o700)
     directory.mkdir(mode=0o700)
     (directory / "server-unavailable").touch()
 
@@ -185,7 +187,7 @@ def test_a_server_that_does_not_ack_runs_the_event_in_process_and_is_marked_unav
     result = client.hook(stdin, tmp_path, CLINE_HOOKS_DATA_DIR=str(tmp_path / "fallback"))
 
     assert _outcome(result) == _outcome(expected)
-    assert (client.runtime / "cline-hooks" / "server-unavailable").exists()
+    assert (client.runtime / "cline-hooks" / install_key() / "server-unavailable").exists()
 
 
 def test_a_server_that_fails_to_start_runs_the_event_in_process_and_is_marked_unavailable(
@@ -193,13 +195,36 @@ def test_a_server_that_fails_to_start_runs_the_event_in_process_and_is_marked_un
 ) -> None:
     stdin = _stdin("Stop")
     expected = client.in_process(stdin, tmp_path, CLINE_HOOKS_DATA_DIR=str(tmp_path / "in-process"))
+    client.socket_path.parent.parent.mkdir(mode=0o700)
     client.socket_path.parent.mkdir(mode=0o700)
     (client.socket_path / "blocker").mkdir(parents=True)
 
     result = client.hook(stdin, tmp_path, CLINE_HOOKS_DATA_DIR=str(tmp_path / "fallback"))
 
     assert _outcome(result) == _outcome(expected)
-    assert (client.runtime / "cline-hooks" / "server-unavailable").exists()
+    assert (client.runtime / "cline-hooks" / install_key() / "server-unavailable").exists()
+
+
+def test_a_server_that_imports_another_install_exits_and_the_event_runs_in_process(client: Client) -> None:
+    other = "0" * 12
+    script = (
+        "import runpy, sys\nimport cline_hooks.server\n"
+        f"cline_hooks.server.install_key = lambda: {other!r}\n"
+        "sys.argv = ['cline-hook']\nrunpy.run_module('cline_hooks', run_name='__main__')\n"
+    )
+
+    subprocess.run(
+        [sys.executable, "-c", script],
+        input=_stdin("Stop"),
+        env={**client.env, "CLINE_HOOKS_SERVER": "1"},
+        capture_output=True,
+        text=True,
+        timeout=_TIMEOUT_SECONDS,
+        check=False,
+    )
+
+    assert (client.runtime / "cline-hooks" / other / "server-unavailable").exists()
+    assert not client.socket_path.exists()
 
 
 def test_a_deleted_working_directory_runs_the_event_in_process(client: Client, tmp_path: Path) -> None:
@@ -227,13 +252,13 @@ def test_a_deleted_working_directory_runs_the_event_in_process(client: Client, t
 
 
 def test_a_spawned_server_binds_in_the_xdg_state_folder_of_the_client(client: Client, tmp_path: Path) -> None:
-    state_home = tmp_path / "state"
+    state_home = client.root / "state"
     env = {key: value for key, value in client.env.items() if key not in {"XDG_RUNTIME_DIR", "LLM_PROMPTS_HOME"}}
     env["XDG_STATE_HOME"] = str(state_home)
     try:
         client.hook(_stdin("Stop"), tmp_path, XDG_RUNTIME_DIR="", LLM_PROMPTS_HOME="", XDG_STATE_HOME=str(state_home))
 
-        assert (state_home / "cline-hooks" / "run" / "hook.sock").exists()
+        assert (state_home / "cline-hooks" / "run" / install_key() / "hook.sock").exists()
     finally:
         subprocess.run([sys.executable, "-m", "cline_hooks", "serve", "--stop"], env=env, check=False)
 
