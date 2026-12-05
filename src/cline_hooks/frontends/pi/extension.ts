@@ -507,8 +507,8 @@ function registerNoteRenderer(pi: ExtensionAPI) {
   pi.registerMessageRenderer(CUSTOM_TYPE, (message, { expanded, outputPad, keyHint }, theme) => {
     if (expanded) return undefined;
     const firstLine = String(message.content).split("\n", 1)[0];
-    const hint = theme.fg("muted", " · ") + keyHint("app.tools.expand", "to expand");
-    const label = `hook · ${firstLine}`;
+    const hint = theme.fg("muted", " \u00b7 ") + keyHint("app.tools.expand", "to expand");
+    const label = `hook \u00b7 ${firstLine}`;
     return {
       render: (width) => {
         const room = width - outputPad - visibleWidth(hint);

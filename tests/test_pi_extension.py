@@ -597,9 +597,9 @@ def test_a_pending_snapshot_past_its_bound_is_evicted(
 @pytest.mark.parametrize(
     ("expanded", "width", "output_pad", "rendered"),
     [
-        (False, 80, 0, ["<muted>hook · Stop: tests failing</muted><muted> · </muted>[ctrl+o to expand]"]),
-        (False, 40, 2, ["  <muted>hook · Stop: t...</muted><muted> · </muted>[ctrl+o to expand]"]),
-        (False, 10, 0, ["<muted>hook · </muted>..."]),
+        (False, 80, 0, ["<muted>hook \u00b7 Stop: tests failing</muted><muted> \u00b7 </muted>[ctrl+o to expand]"]),
+        (False, 40, 2, ["  <muted>hook \u00b7 Stop: t...</muted><muted> \u00b7 </muted>[ctrl+o to expand]"]),
+        (False, 10, 0, ["<muted>hook \u00b7 </muted>..."]),
         (True, 80, 0, None),
     ],
 )
