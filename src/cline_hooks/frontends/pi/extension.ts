@@ -5,14 +5,13 @@ import { lstat } from "node:fs/promises";
 import { dirname, join, resolve as resolvePath } from "node:path";
 import type { ExtensionAPI, ExtensionContext, ToolCallEvent, ToolResultEvent } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
+import { type HookOutcome, hookOutcome, serveHook } from "./cline-hooks/server.ts";
 
 const BINARY: string = "__CLINE_HOOK_BINARY__";
 /** The `<dist>-recover` scripts cline-hooks and its plugin distributions may install next to the hook. */
 const RECOVER_SCRIPTS: string[] = ["__CLINE_HOOK_RECOVER_SCRIPTS__"];
 const SCRIPT_SUFFIXES = ["", ".exe", ".cmd"];
-const MAX_FAILURE_CHARS = 200;
 const CUSTOM_TYPE = "cline-hooks";
-const BLOCK_EXIT_CODE = 2;
 const HOOK_TIMEOUT_MS = 35_000;
 const MESSAGE_ENTRY_TYPES = new Set(["message", "custom_message"]);
 const SHELL_TOOLS = new Set(["bash", "process", "background_command"]);
@@ -23,13 +22,6 @@ const PENDING_SNAPSHOT_MAX_MS = 3_600_000;
 const STATUS_PATH_FIELDS: Record<string, number> = { "1": 8, "2": 9, u: 10, "?": 1 };
 const HEAD_HEADER = "# branch.oid ";
 const UNBORN_HEAD = "(initial)";
-
-interface HookOutcome {
-  blocked: boolean;
-  message: string;
-  /** Why the hook could not run or failed, set only when it did not exit 0 or block. */
-  failure?: string;
-}
 
 /** Says how to repair the hook: each known executable recover script next to it, else a reinstall. */
 function recoveryHint(): string {
@@ -78,14 +70,7 @@ function contextAnchors(ctx: ExtensionContext): string[] | undefined {
   });
 }
 
-/** Says how the hook failed: its exit code and the last line of its stderr, cut to MAX_FAILURE_CHARS. */
-function exitFailure(code: number | null, stderr: string): string {
-  let lastLine = stderr.trim().split("\n").pop();
-  if (lastLine && lastLine.length > MAX_FAILURE_CHARS) lastLine = `${lastLine.slice(0, MAX_FAILURE_CHARS)}...`;
-  return lastLine ? `exit ${code}: ${lastLine}` : `exit ${code}`;
-}
-
-function runHook(ctx: ExtensionContext, payload: Record<string, unknown>): Promise<HookOutcome> {
+async function runHook(ctx: ExtensionContext, payload: Record<string, unknown>): Promise<HookOutcome> {
   const usage = ctx.getContextUsage();
   const input = JSON.stringify({
     session_id: ctx.sessionManager.getSessionId(),
@@ -100,8 +85,13 @@ function runHook(ctx: ExtensionContext, payload: Record<string, unknown>): Promi
     context_anchors: contextAnchors(ctx),
     ...payload,
   });
+  const env = { ...process.env, CLINE_HOOKS_FRONTEND: "pi" };
+  return (await serveHook(input, env, HOOK_TIMEOUT_MS)) ?? spawnHook(input, env);
+}
+
+function spawnHook(input: string, env: NodeJS.ProcessEnv): Promise<HookOutcome> {
   return new Promise((resolve) => {
-    const child = spawn(BINARY, [], { env: { ...process.env, CLINE_HOOKS_FRONTEND: "pi" }, detached: true });
+    const child = spawn(BINARY, [], { env, detached: true });
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
@@ -123,11 +113,7 @@ function runHook(ctx: ExtensionContext, payload: Record<string, unknown>): Promi
       const failure = timedOut ? `timed out after ${HOOK_TIMEOUT_MS / 1000}s` : `killed by ${signal}`;
       resolve({ blocked: false, message: "", failure });
     });
-    child.on("close", (code) => {
-      if (code === BLOCK_EXIT_CODE) resolve({ blocked: true, message: stderr.trim() });
-      else if (code === 0) resolve({ blocked: false, message: stdout.trim() });
-      else resolve({ blocked: false, message: "", failure: exitFailure(code, stderr) });
-    });
+    child.on("close", (code) => resolve(hookOutcome(code, stdout, stderr)));
     child.stdin.end(input);
   });
 }
