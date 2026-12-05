@@ -80,6 +80,8 @@ def _pre_shell_guard(logger: logging.Logger, **kwargs: object) -> HookResult | N
 class FixupGuardPlugin(HooksPlugin):
     """Bundled plugin blocking new commits that overlap unpushed ones."""
 
+    fails_closed = True
+
     def on_hook(self, hook_name: str, *, logger: logging.Logger, **kwargs: object) -> HookResult | None:
         """Return the fixup guard's block for a PreShell event, else None."""
         if hook_name == PluginScope.PRE_SHELL:

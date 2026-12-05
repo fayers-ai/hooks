@@ -98,6 +98,8 @@ def _pre_tool_use_guard(**kwargs: object) -> HookResult | None:
 class ManagedFilesPlugin(HooksPlugin):
     """Bundled plugin blocking edits to llm-prompts-managed files."""
 
+    fails_closed = True
+
     def on_hook(self, hook_name: str, *, logger: logging.Logger, **kwargs: object) -> HookResult | None:
         """Dispatch PreToolUse events to the managed-file guard.
 

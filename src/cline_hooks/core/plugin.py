@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 import pluggy
 
 from cline_hooks.core.payload import rewritten_parameters
-from cline_hooks.core.vocabulary import NO_RESET_TASK_START_SOURCES, CanonicalHook
+from cline_hooks.core.vocabulary import DISABLE_PLUGIN, NO_RESET_TASK_START_SOURCES, PRE_TOOL_HOOKS, CanonicalHook
 import cline_hooks.plugins as _plugins_pkg
 from cline_hooks.state.files.disabled_plugins import disabled_plugins
 from cline_hooks.state.store import count
@@ -165,7 +165,8 @@ def collect_hook_results(plugins: list[HooksPlugin], hook_name: str, **kwargs: o
     Returns:
         A merged HookResult with all notes, the final input and the first block reason found.
         Each plugin sees the `parameters` (and `command`) as the earlier plugins rewrote them.
-        Disabled plugins are skipped. A plugin that raises is logged, noted and skipped.
+        Disabled plugins are skipped. A raising plugin is noted and skipped, or blocks a tool if `fails_closed`
+        (except the command that disables it).
 
     Raises:
         MemoryError: A plugin ran out of memory, which the caller handles for the whole hook.
@@ -180,9 +181,11 @@ def collect_hook_results(plugins: list[HooksPlugin], hook_name: str, **kwargs: o
             result = plugin.on_hook(hook_name, logger=plugin_logger, **kwargs)
         except MemoryError:
             raise
-        except Exception:
-            plugin_logger.exception("Hook raised")
-            result = HookResult(notes=[f"{type(plugin).__name__} failed on {hook_name}, so it was skipped."])
+        except Exception as exc:
+            plugin_logger.exception("Hook raised on command: %r", cmd := kwargs.get("command"))
+            result = HookResult(notes=[f"{(name := type(plugin).__name__)} failed on {hook_name}, so it was skipped."])
+            if plugin.fails_closed and hook_name in PRE_TOOL_HOOKS and cmd != (off := DISABLE_PLUGIN.format(name)):
+                result = HookResult(block=f"{name} raised {exc!r} on {hook_name}. Run `{off}` to turn it off.")
         if result is None:
             continue
         count(task_id, "plugins", f"{type(plugin).__name__}:{hook_name}")
@@ -216,11 +219,13 @@ class HooksPlugin:
             events for cross-session peer messages, which all other plugins skip.
         runs_last: Whether this plugin runs after every plugin that does not set it,
             so it sees the result of their checks and rewrites.
+        fails_closed: Whether an exception in this plugin on a pre-tool hook blocks the call instead of skipping it.
     """
 
     hookspecs: ClassVar[type | None] = None
     handles_peer_messages: ClassVar[bool] = False
     runs_last: ClassVar[bool] = False
+    fails_closed: ClassVar[bool] = False
 
     @property
     def logger(self) -> logging.Logger:
@@ -250,11 +255,8 @@ def _format_param(param: inspect.Parameter) -> str:
     Returns:
         The parameter name, prefixed with `*`/`**` for variadic parameters.
     """
-    if param.kind is inspect.Parameter.VAR_POSITIONAL:
-        return f"*{param.name}"
-    if param.kind is inspect.Parameter.VAR_KEYWORD:
-        return f"**{param.name}"
-    return param.name
+    prefixes: dict[object, str] = {inspect.Parameter.VAR_POSITIONAL: "*", inspect.Parameter.VAR_KEYWORD: "**"}
+    return prefixes.get(param.kind, "") + param.name
 
 
 class _PluginCache:
@@ -422,7 +424,6 @@ def load_plugins() -> list[HooksPlugin]:
 
     _plugin_cache.set(None)
     loaded_bundled = _package_plugins(_plugins_pkg)
-
     loaded_external: list[HooksPlugin] = []
 
     for ep in sorted(importlib.metadata.entry_points(group=ENTRY_POINT_GROUP), key=lambda ep: (ep.name, ep.value)):
@@ -434,7 +435,6 @@ def load_plugins() -> list[HooksPlugin]:
 
     logger.debug("Bundled plugins: %s", ",".join([plugin.__class__.__name__ for plugin in loaded_bundled]))
     logger.debug("External plugins: %s", ",".join([plugin.__class__.__name__ for plugin in loaded_external]))
-
     loaded = [*loaded_bundled, *loaded_external]
     for plugin in loaded:
         for method in REMOVED_PLUGIN_METHODS:

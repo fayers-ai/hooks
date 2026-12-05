@@ -170,6 +170,8 @@ def _pre_shell(kwargs: PreShellKwargs) -> HookResult | None:
 class CheckoutLockPlugin(HooksPlugin):
     """Bundled plugin giving each file and git working tree a single editing session."""
 
+    fails_closed = True
+
     def on_hook(self, hook_name: str, *, logger: logging.Logger, **kwargs: object) -> HookResult | None:
         """Return a block for an edit or git command on another session's lock, and release locks as sessions end."""
         if hook_name == CanonicalHook.PRE_TOOL_USE:

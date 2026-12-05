@@ -135,6 +135,8 @@ def _pre_shell_guard(logger: logging.Logger, **kwargs: object) -> HookResult | N
 class ShellGuardsPlugin(HooksPlugin):
     """Bundled plugin enforcing shell-command guards."""
 
+    fails_closed = True
+
     def on_hook(self, hook_name: str, *, logger: logging.Logger, **kwargs: object) -> HookResult | None:
         """Dispatch PreShell events to the shell-command guards.
 
