@@ -14,7 +14,6 @@ import json
 import logging
 import os
 from pathlib import Path
-import resource
 import select
 import signal
 import socket
@@ -308,7 +307,6 @@ def _child(conn: socket.socket, inherited: list[int], server: _Server) -> NoRetu
             os.close(fd)
     with contextlib.suppress(OSError):
         os.setpgid(0, 0)
-    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     try:
         status = _answer(conn, server)
     except BaseException:

@@ -239,14 +239,14 @@ class TestResourceLimits:
         )
 
     @pytest.mark.parametrize(("config", "megabytes"), [("", 640), ("max_memory_mb = 512", 512)])
-    def test_caps_the_data_segment_at_the_configured_size(
+    def test_caps_the_data_segment_at_the_configured_size_and_turns_off_core_dumps(
         self, setrlimit: MagicMock, write_config: Callable[[str], None], config: str, megabytes: int
     ) -> None:
         write_config(config)
         _run_main(_TASK_START_PAYLOAD)
         limits = {call.args[0]: call.args[1][0] for call in setrlimit.call_args_list}
         assert limits[resource.RLIMIT_DATA] == megabytes * _MB
-        assert resource.RLIMIT_CPU in limits
+        assert limits[resource.RLIMIT_CORE] == 0
 
     def test_runs_uncapped_where_the_os_rejects_a_memory_cap(self, setrlimit: MagicMock) -> None:
         def reject_memory_cap(limit: int, _values: tuple[int, int]) -> None:
