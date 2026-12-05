@@ -396,8 +396,7 @@ class NudgesPlugin(HooksPlugin):
             return self._stop(logger, kwargs)
         if hook_name == CanonicalHook.USER_PROMPT_SUBMIT:
             return self._user_prompt_submit(logger, kwargs)
-        if reset_on_lifecycle(hook_name, kwargs, reset):
-            return None
+        reset_on_lifecycle(hook_name, kwargs, reset)
         return None
 
     def _post_tool_use(self, logger: logging.Logger, kwargs: dict[str, object]) -> HookResult | None:

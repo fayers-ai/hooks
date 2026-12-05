@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import contextlib
-import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from cline_hooks.core.transcript import TranscriptReader, latest_entry_field
+from cline_hooks.core.transcript import TranscriptReader, latest_entry_field, parse_entry
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -70,7 +69,7 @@ def _branch_from_leaf(transcript_path: str) -> Iterator[dict[str, Any]]:
         leaf_id: str | None = None
         offset = 0
         for line in handle:
-            entry = _parse_entry(line)
+            entry = parse_entry(line)
             if entry is not None and entry.get("type") != "session" and isinstance(entry.get("id"), str):
                 parent_id = entry.get("parentId")
                 offsets[entry["id"]] = (parent_id if isinstance(parent_id, str) else None, offset)
@@ -81,22 +80,9 @@ def _branch_from_leaf(transcript_path: str) -> Iterator[dict[str, Any]]:
             seen.add(leaf_id)
             leaf_id, start = offsets[leaf_id]
             handle.seek(start)
-            entry = _parse_entry(handle.readline())
+            entry = parse_entry(handle.readline())
             if entry is not None:
                 yield entry
-
-
-def _parse_entry(line: bytes) -> dict[str, Any] | None:
-    """Parse one JSONL line.
-
-    Returns:
-        The entry, or None if the line is not a JSON object.
-    """
-    try:
-        entry = json.loads(line)
-    except ValueError:
-        return None
-    return entry if isinstance(entry, dict) else None
 
 
 def _role(entry: dict[str, Any]) -> str | None:

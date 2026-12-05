@@ -8,7 +8,6 @@ the `NULL_TRANSCRIPT` default.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-import contextlib
 import json
 from pathlib import Path
 from typing import Any, ClassVar
@@ -154,14 +153,13 @@ def latest_entry_field(transcript_path: str, entry_type: str, field: str) -> str
         return None
     value = ""
     for line in lines:
-        with contextlib.suppress(ValueError):
-            entry = json.loads(line)
-            if isinstance(entry, dict) and entry.get("type") == entry_type:
-                value = str(entry.get(field) or "")
+        entry = parse_entry(line)
+        if entry is not None and entry.get("type") == entry_type:
+            value = str(entry.get(field) or "")
     return value
 
 
-def parse_entry(line: str) -> dict[str, Any] | None:
+def parse_entry(line: str | bytes) -> dict[str, Any] | None:
     """Parse a single JSONL line, or None if it isn't a JSON object.
 
     Returns:
@@ -169,7 +167,7 @@ def parse_entry(line: str) -> dict[str, Any] | None:
     """
     try:
         entry = json.loads(line)
-    except (json.JSONDecodeError, ValueError):
+    except ValueError:
         return None
     return entry if isinstance(entry, dict) else None
 
