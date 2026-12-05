@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 import git
 import pytest
 
+from cline_hooks.server import install_key
 from cline_hooks.state.config_file import config_file
 
 if TYPE_CHECKING:
@@ -32,6 +33,7 @@ _RETRY = b"R"
 _GO = b"G"
 _RANDOM_PLUGINS_OFF = {"NudgesPlugin": {"reason": "adds reminders at random", "at": "2026-01-01T00:00:00+00:00"}}
 _TIMESTAMP = re.compile(r"^\S+ |\b\d{10}\.\d+\b", re.MULTILINE)
+_NOW = re.compile(r"TIME: \w{3} \d\d \w{3} \d{4} \d\d:\d\d \S+\.")
 _SERVE = "import runpy, sys\nsys.argv = ['cline-hook', 'serve']\nrunpy.run_module('cline_hooks', run_name='__main__')\n"
 
 
@@ -57,7 +59,7 @@ class Server:
 
     @property
     def state_socket_path(self) -> Path:
-        return self.home / "llm-prompts" / "cline-hooks" / "state" / "run" / "hook.sock"
+        return self.home / "llm-prompts" / "cline-hooks" / "state" / "run" / install_key() / "hook.sock"
 
     @property
     def old_socket_path(self) -> Path:
@@ -65,7 +67,7 @@ class Server:
 
     @property
     def socket_path(self) -> Path:
-        return self.runtime / "cline-hooks" / "hook.sock"
+        return self.runtime / "cline-hooks" / install_key() / "hook.sock"
 
     def run(self, *args: str) -> subprocess.CompletedProcess[bytes]:
         return subprocess.run(
@@ -164,7 +166,7 @@ def test_a_served_call_answers_and_writes_state_as_the_in_process_call_does(
         state.mkdir(parents=True)
         (state / "disabled_plugins.json").write_text(json.dumps(_RANDOM_PLUGINS_OFF), encoding="utf-8")
         completed = hook_call(stdin, {**env, "CLINE_HOOKS_SERVER": switch}, tmp_path)
-        stdout = re.sub(r"TIME: \w{3} \d\d \w{3} \d{4} \d\d:\d\d \S+\.", "TIME: <now>.", completed.stdout)
+        stdout = _NOW.sub("TIME: <now>.", completed.stdout)
         results.append((completed.returncode, stdout, completed.stderr, state_files(client_home)))
 
     assert results[1] == results[0]
@@ -204,7 +206,7 @@ def hook_call(stdin: str, env: dict[str, str], cwd: Path) -> subprocess.Complete
 def state_files(root: Path) -> dict[str, str]:
     """Return each file under `root` by relative path, with its text less its timestamps."""
     return {
-        str(path.relative_to(root)): _TIMESTAMP.sub("", path.read_text(encoding="utf-8"))
+        str(path.relative_to(root)): _NOW.sub("TIME: <now>.", _TIMESTAMP.sub("", path.read_text(encoding="utf-8")))
         for path in sorted(root.rglob("*"))
         if path.is_file()
     }
@@ -487,7 +489,8 @@ def test_the_server_binds_before_it_imports_the_hook_code(server: Server, tmp_pa
 def test_stop_spares_a_stale_pid_while_a_new_server_starts(server: Server, tmp_path: Path) -> None:
     marker = tmp_path / "listening"
     bystander = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
-    lock = server.runtime / "cline-hooks" / "hook.lock"
+    lock = server.runtime / "cline-hooks" / install_key() / "hook.lock"
+    lock.parent.parent.mkdir(mode=0o700)
     lock.parent.mkdir(mode=0o700)
     lock.write_text(f"{bystander.pid}\n")
     try:

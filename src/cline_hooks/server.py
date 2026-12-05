@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import fcntl
+import hashlib
 import io
 import json
 import logging
@@ -47,6 +48,8 @@ _ENVELOPE_BYTES = 1024 * 1024
 # Matches Claude Code's 60s default hook timeout.
 _CHILD_DEADLINE_SECONDS = 60
 _IDLE_EXIT_SECONDS = 30 * 60
+_INSTALL_KEY_CHARS = 12
+_INSTALL_KEY_ENV = "CLINE_HOOKS_INSTALL_KEY"
 _STALE_EXIT_CODE = 3
 _BACKLOG = 64
 _ACK_SECONDS = 5
@@ -78,17 +81,32 @@ def agent_pid() -> int:
 def socket_dir() -> Path | None:
     """Return the private folder that holds the socket and lock, creating it, or None where none passes the check.
 
-    The folder is `$XDG_RUNTIME_DIR/cline-hooks`, else `run` in the cline-hooks state folder.
-    It must be a real folder, not a link, owned by this user with mode 0700, and short enough
+    The folder is `<install key>` in `$XDG_RUNTIME_DIR/cline-hooks`, else in `run` in the cline-hooks state folder,
+    so each Python environment and cline-hooks package path gets its own server.
+    It and its parent must be real folders, not links, owned by this user with mode 0700, and short enough
     for the socket path to fit.
 
     Returns:
         The folder, or None.
     """
     runtime = os.environ.get("XDG_RUNTIME_DIR")
-    candidates = [Path(runtime) / "cline-hooks"] if runtime else []
-    candidates.append(tool_dir("cline-hooks", "state") / RUN)
-    return next((path for path in candidates if _is_private_dir(path)), None)
+    bases = [Path(runtime) / "cline-hooks"] if runtime else []
+    bases.append(tool_dir("cline-hooks", "state") / RUN)
+    key = install_key()
+    return next(
+        (base / key for base in bases if _is_private_dir(base) and _is_private_dir(base / key)),
+        None,
+    )
+
+
+def install_key() -> str:
+    """Return a short hash of the Python environment and the cline-hooks package path.
+
+    Returns:
+        The key.
+    """
+    parts = (sys.prefix, sys.implementation.cache_tag or "", str(Path(__file__).parent))
+    return hashlib.sha256(b"\0".join(map(os.fsencode, parts))).hexdigest()[:_INSTALL_KEY_CHARS]
 
 
 def _is_private_dir(path: Path) -> bool:
@@ -497,9 +515,13 @@ def serve() -> int:
     """Run the hook server until it stops: take the lock, listen, import the hook code, then serve.
 
     Returns:
-        The exit status: 0, or 1 off Linux or where no folder passes the check.
+        The exit status: 0, or 1 off Linux, where the spawning client runs another install, or where no folder
+        passes the check.
     """
     if not sys.platform.startswith("linux"):
+        return 1
+    if os.environ.get(_INSTALL_KEY_ENV, install_key()) != install_key():
+        logger.error("The spawning client runs another cline-hooks install")
         return 1
     directory = socket_dir()
     if directory is None:
@@ -551,6 +573,7 @@ def _spawn() -> subprocess.Popen[bytes]:
         The server process.
     """
     env = {key: value for key, value in os.environ.items() if key in _SPAWN_ENV_KEYS or key.startswith("CLINE_HOOKS_")}
+    env[_INSTALL_KEY_ENV] = install_key()
     return subprocess.Popen(
         [sys.executable, "-m", "cline_hooks", "serve"],
         stdin=subprocess.DEVNULL,
