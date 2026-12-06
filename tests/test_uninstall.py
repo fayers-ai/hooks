@@ -83,6 +83,61 @@ class TestUninstallCopilot:
         assert json.loads(copilot_file.read_text(encoding="utf-8")) == {"version": 1, "hooks": {"PreToolUse": [other]}}
 
 
+class TestLegacyCopilotCleanup:
+    @pytest.mark.parametrize("mode", ["install", "uninstall"])
+    def test_runs_with_every_frontend_command(self, copilot_file: Path, mode: str) -> None:
+        _write(copilot_file, {"hooks": {"Stop": [{"type": "command", "command": _BINARY}]}})
+
+        with patch("sys.argv", ["cline-hook", mode, "claude-code"]), pytest.raises(SystemExit):
+            main()
+
+        assert not copilot_file.exists()
+
+    def test_leaves_a_malformed_file_alone(self, copilot_file: Path) -> None:
+        copilot_file.parent.mkdir(parents=True)
+        copilot_file.write_text("{", encoding="utf-8")
+
+        with patch("sys.argv", ["cline-hook", "uninstall", "claude-code"]), pytest.raises(SystemExit) as excinfo:
+            main()
+
+        assert excinfo.value.code == 0
+        assert copilot_file.read_text(encoding="utf-8") == "{"
+
+    @pytest.mark.parametrize("content", ["[]", '{"hooks": null}', '{"hooks": {"Stop": null}}', '{"hooks": []}', "7"])
+    def test_ignores_valid_json_of_another_shape(self, copilot_file: Path, content: str) -> None:
+        copilot_file.parent.mkdir(parents=True)
+        copilot_file.write_text(content, encoding="utf-8")
+
+        with patch("sys.argv", ["cline-hook", "uninstall", "claude-code"]), pytest.raises(SystemExit) as excinfo:
+            main()
+
+        assert excinfo.value.code == 0
+        assert copilot_file.read_text(encoding="utf-8") == content
+
+    @pytest.mark.parametrize("config", [{"theme": "dark"}, {"theme": "dark", "hooks": {}}])
+    def test_keeps_a_file_without_legacy_hooks(self, copilot_file: Path, config: dict[str, object]) -> None:
+        _write(copilot_file, config)
+
+        uninstall_copilot()
+
+        assert json.loads(copilot_file.read_text(encoding="utf-8")) == config
+
+    def test_keeps_other_top_level_keys_once_the_hooks_are_gone(self, copilot_file: Path) -> None:
+        _write(copilot_file, {"theme": "dark", "hooks": {"Stop": [{"type": "command", "command": _BINARY}]}})
+
+        uninstall_copilot()
+
+        assert json.loads(copilot_file.read_text(encoding="utf-8")) == {"theme": "dark", "hooks": {}}
+
+    def test_prints_nothing_where_there_is_no_file(
+        self, copilot_file: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        with patch("sys.argv", ["cline-hook", "uninstall", "claude-code"]), pytest.raises(SystemExit):
+            main()
+
+        assert str(copilot_file) not in capsys.readouterr().out
+
+
 class TestUninstallFrontend:
     def test_removes_the_frontend_s_entries_through_the_cli(self, tmp_path: Path) -> None:
         settings = tmp_path / ".claude" / "settings.json"

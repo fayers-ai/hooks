@@ -19,13 +19,8 @@ import pytest
 
 import cline_hooks
 from cline_hooks.__main__ import _server_enabled
-from cline_hooks._main import (
-    _build_parser,
-    _invocation_filter,
-    _InvocationContextFilter,
-    _run_hook,
-    main,
-)
+from cline_hooks._main import _invocation_filter, _InvocationContextFilter, _run_hook, main
+from cline_hooks.core.host.cli import build_parser
 from cline_hooks.core.host.frontends import FRONTENDS, FRONTENDS_BY_NAME
 from cline_hooks.core.host.install import binary_names
 from cline_hooks.core.plugin import HookResult, HooksPlugin, collect_contributions, collect_hook_results, hookimpl
@@ -299,12 +294,14 @@ _IMPORT_PACKAGE = """
 import logging
 before = list(logging.root.handlers)
 import cline_hooks
+from cline_hooks.core.host.cli import build_parser
 print(logging.root.handlers == before)
 """
 
 _IMPORT_LOADS_CLI = """
 import sys
 import cline_hooks
+from cline_hooks.core.host.cli import build_parser
 print("cline_hooks._main" in sys.modules)
 """
 
@@ -330,8 +327,8 @@ class TestImportSideEffects:
 
 class TestParserProgramName:
     def test_is_the_distribution_console_script_name(self) -> None:
-        with patch("cline_hooks._main.binary_names", return_value=("renamed-hook", "renamed-hook.exe")):
-            assert _build_parser().prog == "renamed-hook"
+        with patch("cline_hooks.core.host.cli.binary_names", return_value=("renamed-hook", "renamed-hook.exe")):
+            assert build_parser().prog == "renamed-hook"
 
 
 class TestInstallSubcommands:
@@ -339,7 +336,7 @@ class TestInstallSubcommands:
 
     @pytest.mark.parametrize("spec", FRONTENDS, ids=lambda spec: spec.name)
     def test_every_frontend_has_a_subcommand(self, spec: FrontendSpec) -> None:
-        parser = _build_parser()
+        parser = build_parser()
         args = parser.parse_args(
             ["install", spec.name]
             + (["some-target"] if spec.installer is not None and spec.installer.argument is not None else [])

@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import argparse
 import contextlib
-from importlib.metadata import version
 import logging
 from logging.handlers import MemoryHandler, RotatingFileHandler
 import os
@@ -15,7 +13,7 @@ from cline_hooks.config import get_max_memory_mb
 from cline_hooks.core.frontend import select_protocol
 from cline_hooks.core.hook.registry import HOOK_HANDLERS
 from cline_hooks.core.hook.response import allow, emit
-from cline_hooks.core.host.install import binary_names
+from cline_hooks.core.host.cli import build_parser
 from cline_hooks.core.protocol import Protocol, RawPayload, set_protocol
 from cline_hooks.core.state import set_hook_context
 import cline_hooks.handlers.hooks.post_tool_use  # ruff: ignore[unused-import]
@@ -27,9 +25,10 @@ import cline_hooks.handlers.hooks.user_prompt  # ruff: ignore[unused-import]
 from cline_hooks.state.paths import get_data_dir
 from cline_hooks.state.store import flush_counts
 from cline_hooks.state.track.finished import touch_live
-from cline_hooks.uninstall import uninstall
+from cline_hooks.uninstall import remove_legacy_copilot_hooks, uninstall
 
 if TYPE_CHECKING:
+    import argparse
     from types import FrameType
 
     from cline_hooks.core.hook.models import HookInput
@@ -151,74 +150,6 @@ def _tool_name(hook: HookInput) -> str:
     """
     fields = getattr(hook, "preToolUse", None) or getattr(hook, "postToolUse", None)
     return str(getattr(fields, "toolName", "-"))
-
-
-def _add_plugins_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    """Add the `plugins` subcommand, which lists plugins or disables or enables one."""
-    plugins_parser = sub.add_parser("plugins", help="List installed plugins, or disable or enable one")
-    toggle_group = plugins_parser.add_mutually_exclusive_group()
-    toggle_group.add_argument("--disable", metavar="NAME", help="Stop the named plugin running on any hook")
-    toggle_group.add_argument("--enable", metavar="NAME", help="Let a disabled plugin run again")
-    plugins_parser.add_argument("--reason", help="Why the plugin is disabled, shown in the plugin list")
-
-
-def _build_parser() -> argparse.ArgumentParser:
-    """Build the CLI argument parser.
-
-    Returns:
-        The configured argument parser.
-    """
-    from cline_hooks.core.host.frontends import FRONTENDS  # ruff: ignore[import-outside-top-level]
-
-    parser = argparse.ArgumentParser(prog=binary_names()[0], description="AI coding assistant lifecycle hooks")
-    parser.add_argument("--version", action="version", version=f"%(prog)s {version('cline-hooks')}")
-    sub = parser.add_subparsers(dest="command")
-
-    install_parser = sub.add_parser("install", help="Install hooks")
-    install_sub = install_parser.add_subparsers(dest="install_mode")
-    uninstall_parser = sub.add_parser("uninstall", help="Remove installed hooks")
-    uninstall_sub = uninstall_parser.add_subparsers(dest="uninstall_mode", required=True)
-
-    for frontend in FRONTENDS:
-        installer = frontend.installer
-        if installer is None:
-            continue
-        frontend_parser = install_sub.add_parser(frontend.name, help=installer.help)
-        if installer.argument is not None:
-            frontend_parser.add_argument(installer.argument.name, help=installer.argument.help)
-        frontend_parser.add_argument(
-            "--force", action="store_true", help="Repoint existing cline-hook entries even where their binary exists"
-        )
-        uninstall_frontend = uninstall_sub.add_parser(frontend.name, help=f"Remove {frontend.display_name} hooks")
-        if installer.argument is not None:
-            uninstall_frontend.add_argument(installer.argument.name, help=installer.argument.help)
-
-    cline_parser = uninstall_sub.add_parser("cline", help="Remove Cline hooks (symlinks/scripts)")
-    cline_parser.add_argument("target_dir", help="Directory the Cline hooks were installed into")
-    uninstall_sub.add_parser("copilot", help="Remove GitHub Copilot hooks from ~/.copilot/hooks/")
-
-    _add_plugins_parser(sub)
-
-    retro_parser = sub.add_parser("retro-count", help="Read or reset the retrospective session counter")
-    retro_group = retro_parser.add_mutually_exclusive_group(required=True)
-    retro_group.add_argument("--get", action="store_true", help="Print the current session count")
-    retro_group.add_argument("--reset", action="store_true", help="Reset the session count to zero")
-
-    ack_parser = sub.add_parser(
-        "handoff-ack", help="Release sessions blocked by an owed or awaited handoff acknowledgement"
-    )
-    ack_parser.add_argument(
-        "--clear", action="store_true", required=True, help="Clear every owed and awaited acknowledgement"
-    )
-
-    unlock_parser = sub.add_parser("unlock", help="Drop this session's checkout locks")
-    unlock_parser.add_argument("path", nargs="?", help="Unlock only this file, default every lock the session holds")
-    unlock_parser.add_argument("--session", required=True, help="The session whose locks are dropped")
-
-    serve_parser = sub.add_parser("serve", help="Run the hook server, which answers hook requests on a local socket")
-    serve_parser.add_argument("--stop", action="store_true", help="Stop the running hook server")
-
-    return parser
 
 
 def _parse_hook(payload: RawPayload) -> tuple[Protocol, HookInput]:
@@ -393,7 +324,7 @@ def main() -> NoReturn:  # ruff: ignore[complex-structure]
         _limit_resources()
         _run_hook()
 
-    parser = _build_parser()
+    parser = build_parser()
     args = _parse_args(parser)
 
     if args.command == "install":
@@ -401,10 +332,11 @@ def main() -> NoReturn:  # ruff: ignore[complex-structure]
 
         frontend = FRONTENDS_BY_NAME.get(args.install_mode or "")
         if frontend is None or frontend.installer is None:
-            _build_parser().parse_args(["install", "--help"])
+            build_parser().parse_args(["install", "--help"])
         else:
             argument = frontend.installer.argument
             target = getattr(args, argument.name) if argument is not None else None
+            remove_legacy_copilot_hooks()
             frontend.install(target, force=args.force)
         sys.exit(0)
 
