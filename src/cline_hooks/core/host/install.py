@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from importlib.metadata import distribution
+from functools import cache
+from importlib.metadata import PackageNotFoundError, distribution
 from importlib.resources import files
 import json
 import os
@@ -66,17 +67,31 @@ class Installer(ABC):
         """
 
 
-def binary_names() -> tuple[str, ...]:
-    """Return the platform variants of this distribution's console script name.
+DEFAULT_BINARY = "cline-hook"
 
-    Returns:
-        The bare, `.exe` and `.cmd` file names.
-    """
-    base = next(
+
+@cache
+def _console_script_name() -> str:
+    return next(
         entry_point.name
         for entry_point in distribution("cline-hooks").entry_points
         if entry_point.group == "console_scripts"
     )
+
+
+def binary_names() -> tuple[str, ...]:
+    """Return the platform variants of this distribution's console script name.
+
+    The name is read from the package metadata once. While a reinstall has removed that metadata,
+    the `cline-hook` default stands in without being remembered.
+
+    Returns:
+        The bare, `.exe` and `.cmd` file names.
+    """
+    try:
+        base = _console_script_name()
+    except (PackageNotFoundError, StopIteration):
+        base = DEFAULT_BINARY
     return (base, f"{base}.exe", f"{base}.cmd")
 
 

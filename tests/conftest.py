@@ -13,6 +13,7 @@ import pytest
 
 from cline_hooks.core.frontend import FrontendSpec
 from cline_hooks.core.hook.models import HOOK_INPUTS, HookInput
+from cline_hooks.core.host.install import _console_script_name
 from cline_hooks.core.host.transcript import TranscriptReader
 from cline_hooks.core.plugin import HooksPlugin, _plugin_cache, hookspec, plugins_override
 from cline_hooks.core.protocol import HookRegistration, Protocol, RawPayload, get_protocol, set_protocol
@@ -221,6 +222,14 @@ def isolate_state_files(mocker: MockerFixture, tmp_path: Path, monkeypatch: pyte
 def no_cline_hook_on_path(mocker: MockerFixture) -> None:
     """Keep install tests from finding a real cline-hook on the PATH."""
     mocker.patch("cline_hooks.core.host.install.resolve_user_binary", return_value=None)
+
+
+@pytest.fixture(autouse=True)
+def fresh_binary_names() -> Iterator[None]:
+    """Forget the cached console script name around each test, so patched distributions take effect."""
+    _console_script_name.cache_clear()
+    yield
+    _console_script_name.cache_clear()
 
 
 @pytest.fixture(autouse=True)

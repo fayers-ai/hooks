@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import importlib.metadata
 import io
 import json
 import logging
 from pathlib import Path
 import shlex
 import time
-from unittest.mock import patch
+from typing import Any
+from unittest.mock import MagicMock, patch
 
 import git
 import pytest
@@ -173,3 +175,20 @@ def test_git_dir_of_gives_each_worktree_its_own_git_directory(tmp_path: Path) ->
     assert _git_dir_of(str(tmp_path / "main" / "not-yet" / "new.txt")) == str(main_repo.git_dir)
     assert _git_dir_of(str(tmp_path / "other")) not in {None, str(main_repo.git_dir)}
     assert _git_dir_of(str(tmp_path / "loose.txt")) is None
+
+
+@pytest.mark.parametrize(
+    "missing", [{"side_effect": importlib.metadata.PackageNotFoundError}, {"return_value": MagicMock(entry_points=[])}]
+)
+def test_a_cold_server_without_metadata_still_judges_shell_calls(primary: Path, missing: dict[str, Any]) -> None:
+    with patch("cline_hooks.core.host.install.distribution", **missing):
+        assert _shell(primary, "s1", "echo hi") is None
+        assert _shell(primary, "s1", COMMIT) is None
+        assert _shell(primary, "s2", COMMIT) is not None
+        assert _shell(primary, "s1", "cline-hook unlock") is not None
+
+
+def test_a_server_that_read_the_metadata_survives_its_removal(primary: Path) -> None:
+    binary_names()
+    with patch("cline_hooks.core.host.install.distribution", side_effect=importlib.metadata.PackageNotFoundError):
+        assert _shell(primary, "s1", "echo hi") is None
