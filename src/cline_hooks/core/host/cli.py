@@ -54,7 +54,7 @@ def build_parser() -> argparse.ArgumentParser:
         if installer.argument is not None:
             uninstall_frontend.add_argument(installer.argument.name, help=installer.argument.help)
 
-    cline_parser = uninstall_sub.add_parser("cline", help="Remove Cline hooks (symlinks/scripts)")
+    cline_parser = uninstall_sub.add_parser("cline")
     cline_parser.add_argument("target_dir", help="Directory the Cline hooks were installed into")
     uninstall_sub.add_parser("copilot")
     uninstall_sub.metavar = _listed_names(uninstall_sub)

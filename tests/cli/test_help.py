@@ -33,8 +33,9 @@ def test_unlock_still_requires_session(capsys: pytest.CaptureFixture[str]) -> No
     assert "--session" in capsys.readouterr().err
 
 
-def test_uninstall_help_omits_copilot(capsys: pytest.CaptureFixture[str]) -> None:
-    assert "copilot" not in re.findall(r"[\w-]+", _help(capsys, "uninstall"))
+@pytest.mark.parametrize("hidden", ["copilot", "cline"])
+def test_uninstall_help_omits_the_legacy_commands(capsys: pytest.CaptureFixture[str], hidden: str) -> None:
+    assert hidden not in re.findall(r"[\w-]+", _help(capsys, "uninstall"))
 
 
 def test_the_legacy_uninstall_commands_still_parse() -> None:
