@@ -6,7 +6,7 @@
 |-------------------------------------------------------- | -------: | -------: | -------: | -------: | ------: | --------: |
 | src/cline\_hooks/\_\_init\_\_.py                        |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/\_\_main\_\_.py                        |       38 |       19 |       12 |        2 |     46% |22, 35-45, 50-58, 62 |
-| src/cline\_hooks/\_main.py                              |      277 |       25 |       66 |        9 |     89% |185, 265-267, 284, 336-337, 381-\>386, 419-425, 428-431, 439-445, 449-453 |
+| src/cline\_hooks/\_main.py                              |      234 |       24 |       58 |        8 |     88% |196-198, 215, 267-268, 312-\>317, 351-357, 360-363, 371-377, 381-385 |
 | src/cline\_hooks/config.py                              |       10 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/core/\_\_init\_\_.py                   |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/core/frontend.py                       |       54 |        0 |       10 |        1 |     98% | 154-\>156 |
@@ -17,6 +17,7 @@
 | src/cline\_hooks/core/hook/registry.py                  |       15 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/core/hook/response.py                  |       38 |        0 |       12 |        0 |    100% |           |
 | src/cline\_hooks/core/host/\_\_init\_\_.py              |        0 |        0 |        0 |        0 |    100% |           |
+| src/cline\_hooks/core/host/cli.py                       |       51 |        1 |        8 |        1 |     97% |        46 |
 | src/cline\_hooks/core/host/frontends.py                 |       21 |        2 |        4 |        1 |     88% |     42-43 |
 | src/cline\_hooks/core/host/git.py                       |       15 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/core/host/install.py                   |      173 |        3 |       50 |        2 |     98% |319, 355-356 |
@@ -57,7 +58,7 @@
 | src/cline\_hooks/frontends/pi/protocol.py               |       37 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/frontends/pi/transcript.py             |       51 |        2 |       18 |        3 |     93% |84-\>79, 92, 101 |
 | src/cline\_hooks/handlers/\_\_init\_\_.py               |        0 |        0 |        0 |        0 |    100% |           |
-| src/cline\_hooks/handlers/commands.py                   |      449 |       24 |      220 |       20 |     93% |122, 127-\>125, 143-144, 146-147, 152, 159-161, 184-187, 192-195, 474, 489, 543, 578, 580, 681, 685, 732, 739-\>737, 741-\>737, 743-\>737, 744-\>743 |
+| src/cline\_hooks/handlers/commands.py                   |      449 |       24 |      220 |       19 |     93% |122, 127-\>125, 143-144, 146-147, 152, 159-161, 184-187, 192-195, 474, 489, 543, 578, 580, 681, 685, 732, 741-\>737, 743-\>737, 744-\>743 |
 | src/cline\_hooks/handlers/context/\_\_init\_\_.py       |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/handlers/context/changed\_paths.py     |       29 |        2 |        6 |        0 |     94% |     35-36 |
 | src/cline\_hooks/handlers/context/context\_nudge.py     |       13 |        0 |        2 |        0 |    100% |           |
@@ -122,8 +123,8 @@
 | src/cline\_hooks/state/track/retrospective.py           |       30 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/state/track/skills.py                  |       94 |        3 |       28 |        1 |     97% |150, 155-156 |
 | src/cline\_hooks/state/track/workspace.py               |       23 |        0 |        4 |        0 |    100% |           |
-| src/cline\_hooks/uninstall.py                           |       45 |        3 |       14 |        2 |     92% | 36, 75-76 |
-| **TOTAL**                                               | **6938** |  **563** | **1858** |  **108** | **91%** |           |
+| src/cline\_hooks/uninstall.py                           |       60 |        2 |       22 |        2 |     95% |    37, 88 |
+| **TOTAL**                                               | **6961** |  **562** | **1866** |  **107** | **91%** |           |
 
 
 ## Setup coverage badge
