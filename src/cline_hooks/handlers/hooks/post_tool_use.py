@@ -75,6 +75,7 @@ def handle_post_tool_use(hook: HookInputPostToolUse) -> Outcome:
             PluginScope.TOOL_FAILED,
             task_id=hook.stateKey,
             tool_name=tool_name,
+            raw_tool_name=hook.postToolUse.rawToolName,
             parameters=parameters,
             tool_result=hook.postToolUse.result,
             changed_paths=changed,
