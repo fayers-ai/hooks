@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
+import tempfile
 from typing import TYPE_CHECKING
 
 import pytest
@@ -10,7 +12,6 @@ from cline_hooks.state.paths import get_data_dir
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
-    from pathlib import Path
 
 
 @pytest.fixture
@@ -89,15 +90,13 @@ def test_the_state_folder_is_created_private(
     assert get_data_dir().stat().st_mode & 0o777 == 0o700
 
 
-def test_each_install_gets_its_own_socket_folder(
-    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    root = tmp_path_factory.mktemp("s")
-    runtime = root / "runtime"
-    runtime.mkdir(mode=0o700)
-    monkeypatch.setenv("XDG_RUNTIME_DIR", str(runtime))
-    first = socket_dir()
-    monkeypatch.setattr("sys.prefix", str(root / "other-venv"))
+def test_each_install_gets_its_own_socket_folder(monkeypatch: pytest.MonkeyPatch) -> None:
+    with tempfile.TemporaryDirectory(dir="/tmp") as short:
+        runtime = Path(short) / "runtime"
+        runtime.mkdir(mode=0o700)
+        monkeypatch.setenv("XDG_RUNTIME_DIR", str(runtime))
+        first = socket_dir()
+        monkeypatch.setattr("sys.prefix", str(Path(short) / "other-venv"))
 
-    assert first is not None
-    assert socket_dir() not in {first, None}
+        assert first is not None
+        assert socket_dir() not in {first, None}
