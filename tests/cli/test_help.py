@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from unittest.mock import patch
 
 import pytest
@@ -30,3 +31,13 @@ def test_unlock_still_requires_session(capsys: pytest.CaptureFixture[str]) -> No
     with pytest.raises(SystemExit):
         build_parser().parse_args(["unlock"])
     assert "--session" in capsys.readouterr().err
+
+
+def test_uninstall_help_omits_copilot(capsys: pytest.CaptureFixture[str]) -> None:
+    assert "copilot" not in re.findall(r"[\w-]+", _help(capsys, "uninstall"))
+
+
+def test_the_legacy_uninstall_commands_still_parse() -> None:
+    parser = build_parser()
+    assert parser.parse_args(["uninstall", "copilot"]).uninstall_mode == "copilot"
+    assert parser.parse_args(["uninstall", "cline", "dir"]).target_dir == "dir"

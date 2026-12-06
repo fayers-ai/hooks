@@ -56,7 +56,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     cline_parser = uninstall_sub.add_parser("cline", help="Remove Cline hooks (symlinks/scripts)")
     cline_parser.add_argument("target_dir", help="Directory the Cline hooks were installed into")
-    uninstall_sub.add_parser("copilot", help="Remove GitHub Copilot hooks from ~/.copilot/hooks/")
+    uninstall_sub.add_parser("copilot")
+    uninstall_sub.metavar = _listed_names(uninstall_sub)
 
     _add_plugins_parser(sub)
 

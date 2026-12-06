@@ -3,9 +3,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from cline_hooks.core.host.install import binary_names
 
@@ -42,6 +43,7 @@ def uninstall(args: argparse.Namespace) -> None:
         frontend = FRONTENDS_BY_NAME[args.uninstall_mode]
         argument = frontend.installer.argument if frontend.installer is not None else None
         frontend.uninstall(getattr(args, argument.name) if argument is not None else None)
+        remove_legacy_copilot_hooks()
     from cline_hooks import server  # ruff: ignore[import-outside-top-level]
 
     server.stop()
@@ -68,23 +70,42 @@ def uninstall_cline(target: str) -> None:
     print(f"{removed} hooks removed.")
 
 
-def uninstall_copilot() -> None:
-    """Remove the cline-hook entries from ~/.copilot/hooks/cline-hooks.json, deleting the file once empty."""
+def remove_legacy_copilot_hooks() -> None:
+    """Remove the hooks older versions installed for GitHub Copilot, saying nothing where there are none."""
+    with contextlib.suppress(OSError, ValueError):
+        uninstall_copilot(announce_absent=False)
+
+
+def uninstall_copilot(*, announce_absent: bool = True) -> None:
+    """Remove the cline-hook entries from ~/.copilot/hooks/cline-hooks.json, deleting the file once empty.
+
+    Args:
+        announce_absent: Whether to say so where the file does not exist.
+    """
     config_path = Path.home() / ".copilot" / "hooks" / "cline-hooks.json"
     if not config_path.exists():
-        print(f"{config_path} does not exist.")
+        if announce_absent:
+            print(f"{config_path} does not exist.")
         return
-    config: dict[str, Any] = json.loads(config_path.read_text(encoding="utf-8"))
-    events: dict[str, list[dict[str, str]]] = config.get("hooks", {})
-    kept = {
-        event: remaining
-        for event, entries in events.items()
-        if (remaining := [e for e in entries if Path(e.get("command", "")).name not in binary_names()])
-    }
-    if kept:
-        config["hooks"] = kept
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    events = config.get("hooks") if isinstance(config, dict) else None
+    if not isinstance(events, dict):
+        return
+    cleaned = {event: _without_legacy_entries(entries) for event, entries in events.items()}
+    kept = {event: entries for event, entries in cleaned.items() if entries or entries == events[event]}
+    if kept == events:
+        return
+    config["hooks"] = kept
+    if kept or config.keys() - {"version", "hooks"}:
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         print(f"Removed the cline-hook entries from {config_path}.")
     else:
         config_path.unlink()
         print(f"Removed {config_path}.")
+
+
+def _without_legacy_entries(entries: object) -> object:
+    """Return the Copilot hook entries of one event without those that run a cline-hook binary."""
+    if not isinstance(entries, list):
+        return entries
+    return [e for e in entries if not (isinstance(e, dict) and Path(str(e.get("command", ""))).name in binary_names())]

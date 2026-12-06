@@ -25,7 +25,7 @@ import cline_hooks.handlers.hooks.user_prompt  # ruff: ignore[unused-import]
 from cline_hooks.state.paths import get_data_dir
 from cline_hooks.state.store import flush_counts
 from cline_hooks.state.track.finished import touch_live
-from cline_hooks.uninstall import uninstall
+from cline_hooks.uninstall import remove_legacy_copilot_hooks, uninstall
 
 if TYPE_CHECKING:
     import argparse
@@ -336,6 +336,7 @@ def main() -> NoReturn:  # ruff: ignore[complex-structure]
         else:
             argument = frontend.installer.argument
             target = getattr(args, argument.name) if argument is not None else None
+            remove_legacy_copilot_hooks()
             frontend.install(target, force=args.force)
         sys.exit(0)
 
