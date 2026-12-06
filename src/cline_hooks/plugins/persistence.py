@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent
-from cline_hooks.core.vocabulary import CanonicalHook, PluginScope
+from cline_hooks.core.vocabulary import SHELL_TOOLS, CanonicalHook, PluginScope
 from cline_hooks.plugins.nudges import has_edited
 from cline_hooks.state.track.memory import has_memory_writes, memory_available
 from cline_hooks.state.track.skills import is_session_end_skill
@@ -24,13 +24,17 @@ _GUARD_STOP_MARKERS = (
 )
 
 
-def _failure_note(tool_name: object, tool_result: object) -> str | None:
+def _failure_note(tool_name: object, raw_tool_name: object, tool_result: object) -> str | None:
     """Return the persist-to-memory note for a failed call, or None where a guard stopped it on purpose."""
     result = tool_result if isinstance(tool_result, str) else ""
-    error = next((line.strip() for line in result.splitlines() if line.strip()), "no error text")
-    if any(marker in error for marker in _GUARD_STOP_MARKERS):
+    lines = [line.strip() for line in result.splitlines() if line.strip()]
+    first_line = lines[0] if lines else "no error text"
+    if any(marker in first_line for marker in _GUARD_STOP_MARKERS):
         return None
-    return _FAILURE_PERSIST_NOTE.format(tool=tool_name, error=error[:_ERROR_PREVIEW_CHARS].rstrip("."))
+    is_shell = tool_name in SHELL_TOOLS
+    error = lines[-1] if is_shell and lines else first_line
+    tool = raw_tool_name if is_shell and raw_tool_name else tool_name
+    return _FAILURE_PERSIST_NOTE.format(tool=tool, error=error[:_ERROR_PREVIEW_CHARS].rstrip("."))
 
 
 _MEMORY_WARNING = (
@@ -58,7 +62,7 @@ class PersistencePlugin(HooksPlugin):
         if is_subagent(kwargs) or not isinstance(task_id, str) or not memory_available(task_id):
             return None
         if hook_name == PluginScope.TOOL_FAILED:
-            note = _failure_note(kwargs.get("tool_name"), kwargs.get("tool_result"))
+            note = _failure_note(kwargs.get("tool_name"), kwargs.get("raw_tool_name"), kwargs.get("tool_result"))
             if note is None:
                 return None
             logger.debug("Fired persist-to-memory nudge after tool failure")
