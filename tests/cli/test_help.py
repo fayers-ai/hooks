@@ -20,3 +20,13 @@ def test_top_level_help_omits_serve(capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_serve_still_parses() -> None:
     assert build_parser().parse_args(["serve", "--stop"]).stop is True
+
+
+def test_unlock_help_omits_session(capsys: pytest.CaptureFixture[str]) -> None:
+    assert "--session" not in _help(capsys, "unlock")
+
+
+def test_unlock_still_requires_session(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["unlock"])
+    assert "--session" in capsys.readouterr().err
