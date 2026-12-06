@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.12.1](https://github.com/fayers-ai/hooks/compare/v0.12.0...v0.12.1) (2026-12-06)
+
+
+### Miscellaneous Chores
+
+#### deps
+
+* update all non-major dependencies ([#446](https://github.com/fayers-ai/hooks/issues/446)) ([3f32be4](https://github.com/fayers-ai/hooks/commit/3f32be414a5fd1fbf705eba41f2c9e74107591d4))
+
 ## [0.12.0](https://github.com/fayers-ai/hooks/compare/v0.11.0...v0.12.0) (2026-12-06)
 
 
