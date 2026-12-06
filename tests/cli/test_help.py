@@ -1,0 +1,22 @@
+from __future__ import annotations
+
+from unittest.mock import patch
+
+import pytest
+
+from cline_hooks._main import main
+from cline_hooks.core.host.cli import build_parser
+
+
+def _help(capsys: pytest.CaptureFixture[str], *argv: str) -> str:
+    with patch("sys.argv", ["cline-hook", *argv, "--help"]), pytest.raises(SystemExit):
+        main()
+    return capsys.readouterr().out
+
+
+def test_top_level_help_omits_serve(capsys: pytest.CaptureFixture[str]) -> None:
+    assert "serve" not in _help(capsys)
+
+
+def test_serve_still_parses() -> None:
+    assert build_parser().parse_args(["serve", "--stop"]).stop is True

@@ -17,6 +17,12 @@ def _add_plugins_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]
     plugins_parser.add_argument("--reason", help="Why the plugin is disabled, shown in the plugin list")
 
 
+def _listed_names(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> str:
+    """Return the usage metavar naming only the subcommands that have help, so those added without it stay hidden."""
+    listed = {action.dest for action in sub._choices_actions}  # ruff: ignore[private-member-access]
+    return "{" + ",".join(name for name in sub.choices if name in listed) + "}"
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the CLI argument parser.
 
@@ -70,7 +76,8 @@ def build_parser() -> argparse.ArgumentParser:
     unlock_parser.add_argument("path", nargs="?", help="Unlock only this file, default every lock the session holds")
     unlock_parser.add_argument("--session", required=True, help="The session whose locks are dropped")
 
-    serve_parser = sub.add_parser("serve", help="Run the hook server, which answers hook requests on a local socket")
+    serve_parser = sub.add_parser("serve")
     serve_parser.add_argument("--stop", action="store_true", help="Stop the running hook server")
 
+    sub.metavar = _listed_names(sub)
     return parser
