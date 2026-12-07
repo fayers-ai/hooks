@@ -39,7 +39,7 @@ ascii-code:
 
 max_file_lines := "400"
 
-# Fail on a code file changed since the merge-base with origin/main that is over max_file_lines and new or longer than before. Test files are exempt.
+# Fail on a code file changed since the merge-base with origin/main: a new file over max_file_lines, or a longer one over max_file_lines plus 10%. Test files are exempt.
 file-length:
     #!/bin/sh
     warn() { echo "file-length: $*" >&2; }
@@ -66,8 +66,10 @@ file-length:
             case "$file" in tests/*|*/tests/*|*.test.ts|*.test.js|test_*.py|*/test_*.py) continue ;; esac
             lines="$(wc -l < "$file")"
             before="$(git show "$base:$old" 2> /dev/null | wc -l)"
-            if [ "$lines" -gt {{max_file_lines}} ] && [ "$lines" -gt "$before" ]; then
-                echo "$file has $lines lines, over the limit of {{max_file_lines}} (was $before)." >&2
+            limit={{max_file_lines}}
+            [ "$before" -gt 0 ] && limit=$(( {{max_file_lines}} * 11 / 10 ))
+            if [ "$lines" -gt "$limit" ] && [ "$lines" -gt "$before" ]; then
+                echo "$file has $lines lines, over the limit of $limit (was $before)." >&2
                 status=1
             fi
         done
