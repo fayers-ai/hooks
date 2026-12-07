@@ -29,9 +29,15 @@ Plugins add command rules, build tool detection, research tools, tooling notes, 
 ```python
 import logging
 
-from cline_hooks.core.plugin import HookResult, HooksPlugin, hookimpl
-from cline_hooks.handlers.commands import CommandRule
-from cline_hooks.plugins.ecosystem import ToolingNote
+from cline_hooks.plugin_api import (
+    CanonicalHook,
+    CommandRule,
+    HookResult,
+    HooksPlugin,
+    PreToolUseKwargs,
+    ToolingNote,
+    hookimpl,
+)
 
 
 class MyPlugin(HooksPlugin):
@@ -58,8 +64,12 @@ class MyPlugin(HooksPlugin):
 
     def on_hook(self, hook_name: str, *, logger: logging.Logger, **kwargs: object) -> HookResult | None:
         """Handle any hook event, returning notes and/or a block reason."""
+        if hook_name == CanonicalHook.PRE_TOOL_USE:
+            logger.debug("%s for tool %s", hook_name, PreToolUseKwargs.build(kwargs).tool_name)
         return None
 ```
+
+   `cline_hooks.plugin_api` is the stable import path for plugins. Import everything a plugin uses from it, not from the modules behind it. It also exports `HookKwargs`, `PreShellKwargs`, `ToolFailedKwargs` and `TrackToolUseKwargs`. Build one from `kwargs` with its `build` method, after checking `hook_name`. It also exports `CanonicalHook`, `CanonicalTool`, `PluginScope`, `UserFacingNote`, `StartupBlock`, `ParsedCommand` and `extract_commands`.
 
    Implement only the methods you need. A method may take a subset of the extension point's parameters. `@hookimpl(tryfirst=True)` runs first. `@hookimpl(optionalhook=True)` is ignored when the owner is not installed.
 
@@ -110,7 +120,7 @@ Contributions run `tryfirst` first, then the last-registered plugin first, so en
 Set `hookspecs` to a class of `@hookspec` methods. The first docstring line is the purpose:
 
 ```python
-from cline_hooks.core.plugin import HooksPlugin, collect_contributions, hookspec
+from cline_hooks.plugin_api import HooksPlugin, collect_contributions, hookspec
 
 
 class LintersSpec:
