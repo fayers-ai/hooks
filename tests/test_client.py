@@ -254,7 +254,7 @@ def test_a_deleted_working_directory_runs_the_event_in_process(client: Client, t
 
 
 def test_a_spawned_server_binds_in_the_xdg_state_folder_of_the_client(client: Client, tmp_path: Path) -> None:
-    state_home = client.root / "state"
+    state_home = client.root / "s"
     env = {key: value for key, value in client.env.items() if key not in {"XDG_RUNTIME_DIR", "LLM_PROMPTS_HOME"}}
     env["XDG_STATE_HOME"] = str(state_home)
     try:
