@@ -8,16 +8,14 @@ from unittest.mock import patch
 import git
 import pytest
 
-from cline_hooks.core.hook.outcome import Disposition, Outcome
+from cline_hooks.core.hook.outcome import Disposition
 from cline_hooks.core.hook.response import emit
 from cline_hooks.core.plugin import HookResult, HooksPlugin, hookimpl
 from cline_hooks.core.protocol import RawPayload, set_protocol
 from cline_hooks.core.vocabulary import CanonicalHook, PluginScope
 from cline_hooks.frontends.claude_code.protocol import ClaudeCodeProtocol
-from cline_hooks.frontends.opencode import OpencodeProtocol
 from cline_hooks.frontends.pi import PiProtocol
 from cline_hooks.handlers.commands import CommandRule
-from cline_hooks.handlers.hooks.post_tool_use import handle_post_tool_use
 from cline_hooks.handlers.hooks.pre_tool_use import handle_pre_tool_use
 from cline_hooks.plugins.build_redirect import BuildRedirectPlugin
 from cline_hooks.plugins.build_tools import BuildToolsSpec
@@ -35,7 +33,7 @@ if TYPE_CHECKING:
 
     from pytest_mock import MockerFixture
 
-    from cline_hooks.core.hook.models import HookInput, HookInputPostToolUse, HookInputPreToolUse
+    from cline_hooks.core.hook.models import HookInput, HookInputPreToolUse
 
 
 def parse_data(raw: str) -> HookInput:
@@ -93,13 +91,11 @@ def _run(
     try:
         with patch("builtins.print", side_effect=lambda s, **kw: output.append(s)):
             outcome = handle_pre_tool_use(hook)
-            if outcome is not None and outcome.message is not None:
+            if outcome.message is not None:
                 emit(outcome)
     except SystemExit:
         pass
-    if not output:
-        return None
-    return cast("dict[str, object]", json.loads(output[0]))
+    return cast("dict[str, object]", json.loads(output[0])) if output else None
 
 
 def _init_clean_repo(path: Path) -> None:
@@ -707,26 +703,21 @@ class TestRequiredSkillGuardIntegration:
     def pi_git_skill(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         skill = tmp_path / "skills" / "git-usage" / "SKILL.md"
         skill.parent.mkdir(parents=True)
-        skill.write_text("git skill text")
+        skill.write_text("git-usage skill text")
         monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path))
         set_protocol(PiProtocol())
 
-    def test_skill_text_reaches_the_retry_of_a_call_another_rule_blocked(self, pi_git_skill: None) -> None:
-        blocked = handle_pre_tool_use(
-            _make_hook("execute_command", {"command": 'git commit -m "first line\nsecond line"'})
-        )
-        assert blocked.disposition is Disposition.BLOCK
-        assert "git skill text" not in "".join(blocked.skills.values())
-        retry = handle_pre_tool_use(_make_hook("execute_command", {"command": "git commit -m x"}))
-        assert retry.disposition is Disposition.ALLOW
-        assert "git skill text" in "".join(retry.skills.values())
-        assert "git skill text" in (retry.message or "")
+    @pytest.mark.parametrize("command", ["git commit -m x", "git push origin main"])
+    def test_pi_blocks_a_write_command_with_its_skill_text_and_the_retry_passes(
+        self, command: str, pi_git_skill: None
+    ) -> None:
+        first = _run_pi("bash", {"command": command})
+        assert first is not None
+        assert "git-usage skill text" in first
+        assert _run_pi("bash", {"command": command}) is None
 
-    def test_skill_text_is_not_repeated_for_a_call_that_ran_and_failed(self, pi_git_skill: None) -> None:
-        first = handle_pre_tool_use(_make_hook("execute_command", {"command": "git commit -m x"}))
-        assert "git skill text" in "".join(first.skills.values())
-        retry = handle_pre_tool_use(_make_hook("execute_command", {"command": "git commit -m x"}))
-        assert "git skill text" not in "".join(retry.skills.values())
+    def test_pi_allows_read_only_git(self, pi_git_skill: None) -> None:
+        assert _run_pi("bash", {"command": "git status"}) is None
 
 
 class TestAttemptCompletionTaskProgressGuard:
@@ -951,60 +942,6 @@ class TestCommandRuleEnforcement:
         assert result is not None
         assert result.get("errorMessage") == _RM_F_MESSAGE
         assert recorder.commands == ["rm -f x"]
-
-
-class TestOpencodeBufferedNotes:
-    """Opencode holds a call's notes until the tool finishes, so a skill counts once the bridge reports them shown."""
-
-    @pytest.fixture(autouse=True)
-    def opencode_git_skill(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-        skill = tmp_path / "skills" / "git-usage" / "SKILL.md"
-        skill.parent.mkdir(parents=True)
-        skill.write_text("git skill text")
-        monkeypatch.setenv("OPENCODE_CONFIG_DIR", str(tmp_path))
-        monkeypatch.chdir(tmp_path)
-        set_protocol(OpencodeProtocol())
-
-    @staticmethod
-    def _pre(command: str) -> Outcome:
-        payload = {
-            "hook_event_name": "tool.execute.before",
-            "session_id": "s",
-            "tool_name": "shell",
-            "tool_input": {"command": command},
-        }
-        raw = RawPayload.from_stdin(json.dumps(payload))
-        return cast("Outcome", handle_pre_tool_use(cast("HookInputPreToolUse", OpencodeProtocol().parse(raw))))
-
-    @staticmethod
-    def _post(command: str, *, notes_delivered: bool, success: bool = True) -> None:
-        payload = {
-            "hook_event_name": "tool.execute.after",
-            "session_id": "s",
-            "tool_name": "shell",
-            "tool_input": {"command": command},
-            "tool_response": {"success": success, "result": ""},
-            "notes_delivered": notes_delivered,
-        }
-        raw = RawPayload.from_stdin(json.dumps(payload))
-        handle_post_tool_use(cast("HookInputPostToolUse", OpencodeProtocol().parse(raw)))
-
-    def test_skill_text_comes_again_when_a_later_input_of_the_call_is_blocked(self) -> None:
-        first = self._pre("git commit -m x")
-        assert "git skill text" in "".join(first.skills.values())
-        assert self._pre('git commit -m "first line\nsecond line"').disposition is Disposition.BLOCK
-        assert "git skill text" in "".join(self._pre("git commit -m x").skills.values())
-
-    def test_skill_text_comes_again_when_the_tool_failed_before_showing_it(self) -> None:
-        assert "git skill text" in "".join(self._pre("git commit -m x").skills.values())
-        self._post("git commit -m x", notes_delivered=False, success=False)
-        assert "git skill text" in "".join(self._pre("git commit -m x").skills.values())
-
-    @pytest.mark.parametrize("success", [True, False])
-    def test_skill_text_is_not_repeated_once_the_notes_were_shown(self, success: bool) -> None:
-        assert "git skill text" in "".join(self._pre("git commit -m x").skills.values())
-        self._post("git commit -m x", notes_delivered=True, success=success)
-        assert "git skill text" not in "".join(self._pre("git commit -m x").skills.values())
 
 
 def test_pre_tool_use_plugins_get_the_raw_tool_name(mocker: MockerFixture) -> None:

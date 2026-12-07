@@ -7,7 +7,7 @@ Plugins add command rules, build tool detection, research tools, tooling notes, 
 - Build tool detection and build failure alerts
 - Shell command rules, such as `rm -f`, commit messages, inline JSON parsing and the push block
 - Fixup guard: blocks a new commit that overlaps an unpushed one
-- Skill guard: when a command or edit needs a skill, adds that skill's text, or a part file, once per session
+- Skill guard: when a command or edit needs a skill, blocks it until that skill, or a part file, is read, and delivers its text in the block
 - File structure note: a new file that takes a folder to `MAX_FILES_PER_FOLDER` (`plugins/file_structure.py`) gets a note to use a subfolder, except at the repo root
 - Guards for files managed by llm-prompts
 - Research lookups, and the research trace at `Stop`

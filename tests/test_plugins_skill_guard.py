@@ -33,17 +33,6 @@ def _pre_shell(command: str, agent_id: str | None = None) -> HookResult | None:
     )
 
 
-def _allowed(tool_name: CanonicalTool, parameters: dict[str, object]) -> None:
-    SkillGuardPlugin().on_hook(
-        PluginScope.TOOL_ALLOWED,
-        logger=logging.getLogger("test"),
-        task_id="t",
-        tool_name=tool_name,
-        parameters=parameters,
-        workspace_roots=[],
-    )
-
-
 @pytest.mark.parametrize("command", UNSUPPORTED_SYNTAX)
 def test_allows_a_command_bashlex_cannot_parse(command: str) -> None:
     assert _pre_shell(command) is None
@@ -70,9 +59,7 @@ class TestSkillGuard:
 
 
 class TestSkillPathInBlock:
-    def test_pi_adds_the_installed_skill_text_and_allows_the_call(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_pi_blocks_with_the_installed_skill_text(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         skill = tmp_path / "skills" / "git-usage" / "SKILL.md"
         skill.parent.mkdir(parents=True)
         skill.write_text("use git carefully")
@@ -80,20 +67,12 @@ class TestSkillPathInBlock:
         set_protocol(PiProtocol())
         result = _pre_shell("git commit -m x")
         assert result is not None
-        assert result.block is None
-        assert result.skills == {"git-usage": "REQUIRED: the `git-usage` skill:\n\nuse git carefully"}
+        assert result.block is not None
+        assert "MUST use the `git-usage` skill before running this command" in result.block
+        assert "REQUIRED: the `git-usage` skill:\n\nuse git carefully" in result.block
+        assert not result.skills
 
-    def test_adds_the_skill_text_only_once_per_session(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-        skill = tmp_path / "skills" / "git-usage" / "SKILL.md"
-        skill.parent.mkdir(parents=True)
-        skill.write_text("x")
-        monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path))
-        set_protocol(PiProtocol())
-        assert _pre_shell("git commit -m x") is not None
-        _allowed(CanonicalTool.SHELL, {"command": "git commit -m x"})
-        assert _pre_shell("git commit -m y") is None
-
-    def test_adds_the_skill_text_again_after_a_blocked_attempt(
+    def test_the_blocked_retry_passes_and_the_text_comes_once(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         skill = tmp_path / "skills" / "git-usage" / "SKILL.md"
@@ -103,12 +82,17 @@ class TestSkillPathInBlock:
         set_protocol(PiProtocol())
         first = _pre_shell("git commit -m x")
         assert first is not None
-        assert first.skills
-        retry = _pre_shell("git commit -m x")
-        assert retry is not None
-        assert retry.skills == first.skills
-        _allowed(CanonicalTool.SHELL, {"command": "git commit -m x"})
+        assert first.block is not None
         assert _pre_shell("git commit -m x") is None
+
+    def test_a_fork_reads_the_skill_for_itself(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        skill = tmp_path / "skills" / "git-usage" / "SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("x")
+        monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path))
+        set_protocol(PiProtocol())
+        assert _pre_shell("git commit -m x") is not None
+        assert _pre_shell("git commit -m x", agent_id="a1") is not None
 
     def test_pi_block_without_the_skill_file_keeps_the_plain_text(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -119,7 +103,7 @@ class TestSkillPathInBlock:
         assert result is not None
         assert result.block == "MUST use the `git-usage` skill before running this command"
 
-    def test_claude_adds_the_home_skill_text(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_claude_blocks_with_the_home_skill_text(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("HOME", str(tmp_path))
         skill = tmp_path / ".claude" / "skills" / "git-usage" / "SKILL.md"
         skill.parent.mkdir(parents=True)
@@ -127,8 +111,8 @@ class TestSkillPathInBlock:
         set_protocol(ClaudeCodeProtocol())
         result = _pre_shell("git commit -m x")
         assert result is not None
-        assert result.block is None
-        assert "claude skill text" in result.skills["git-usage"]
+        assert result.block is not None
+        assert "claude skill text" in result.block
 
     @pytest.mark.parametrize(
         ("protocol", "skills"),
@@ -138,7 +122,7 @@ class TestSkillPathInBlock:
             (AntigravityProtocol, ".gemini/config/skills"),
         ],
     )
-    def test_home_frontend_adds_the_home_skill_text(
+    def test_home_frontend_blocks_with_the_home_skill_text(
         self, protocol: type[Protocol], skills: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setenv("HOME", str(tmp_path))
@@ -148,8 +132,8 @@ class TestSkillPathInBlock:
         set_protocol(protocol())
         result = _pre_shell("git commit -m x")
         assert result is not None
-        assert result.block is None
-        assert "home skill text" in result.skills["git-usage"]
+        assert result.block is not None
+        assert "home skill text" in result.block
 
 
 @pytest.fixture
@@ -184,28 +168,29 @@ TIDY_REBASE = "GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash main"
 
 
 class TestSkillPartGuard:
-    def test_tidy_rebase_adds_the_part_text_once(self, pi_skills: Path) -> None:
+    def test_tidy_rebase_blocks_with_the_part_text_once(self, pi_skills: Path) -> None:
         record_skill("t", "git-usage")
         result = _pre_shell(TIDY_REBASE)
         assert result is not None
-        assert result.block is None
-        assert list(result.skills) == ["git-usage/tidy.md"]
-        _allowed(CanonicalTool.SHELL, {"command": TIDY_REBASE})
+        assert result.block is not None
+        assert "REQUIRED: the `git-usage/tidy.md` skill:" in result.block
+        assert "REQUIRED: the `git-usage` skill:" not in result.block
         assert _pre_shell(TIDY_REBASE) is None
 
-    def test_adds_every_missing_requirement(self, pi_skills: Path) -> None:
+    def test_blocks_with_every_missing_requirement(self, pi_skills: Path) -> None:
         result = _pre_shell(TIDY_REBASE)
         assert result is not None
-        assert result.block is None
-        assert list(result.skills) == ["git-usage", "git-usage/tidy.md"]
-        _allowed(CanonicalTool.SHELL, {"command": TIDY_REBASE})
+        assert result.block is not None
+        assert "REQUIRED: the `git-usage` skill:" in result.block
+        assert "REQUIRED: the `git-usage/tidy.md` skill:" in result.block
         assert _pre_shell(TIDY_REBASE) is None
 
     def test_blocks_when_one_missing_requirement_is_not_installed(self, pi_skills: Path) -> None:
         (pi_skills / "git-usage" / "SKILL.md").unlink()
         result = _pre_shell(TIDY_REBASE)
         assert result is not None
-        assert result.block == (
+        assert result.block is not None
+        assert result.block.startswith(
             "MUST use the `git-usage` skill and the `git-usage/tidy.md` skill part before running this command"
             f" - read {pi_skills / 'git-usage' / 'tidy.md'} first"
         )
@@ -227,11 +212,11 @@ class TestSkillPartGuard:
             ("llm-prompts contribute sync", "contribute.md"),
         ],
     )
-    def test_llm_prompts_commands_add_their_part(self, pi_skills: Path, command: str, part: str) -> None:
+    def test_llm_prompts_commands_block_with_their_part(self, pi_skills: Path, command: str, part: str) -> None:
         result = _pre_shell(command)
         assert result is not None
-        assert result.block is None
-        assert list(result.skills) == [f"llm-prompts/{part}"]
+        assert result.block is not None
+        assert f"REQUIRED: the `llm-prompts/{part}` skill:" in result.block
 
     @pytest.mark.parametrize("command", ["llm-prompts update", "llm-prompts contribute list"])
     def test_routine_llm_prompts_commands_are_allowed(self, pi_skills: Path, command: str) -> None:
@@ -244,12 +229,11 @@ class TestSkillPartGuard:
             ("/h/.config/llm-prompts/config.toml", "setup.md"),
         ],
     )
-    def test_prompt_source_and_config_edits_add_their_part(self, pi_skills: Path, path: str, part: str) -> None:
+    def test_prompt_source_and_config_edits_block_with_their_part(self, pi_skills: Path, path: str, part: str) -> None:
         result = _pre_edit(path)
         assert result is not None
-        assert result.block is None
-        assert result.skills == {f"llm-prompts/{part}": f"REQUIRED: the `llm-prompts/{part}` skill:\n\nx"}
-        _allowed(CanonicalTool.EDIT, {"path": path})
+        assert result.block is not None
+        assert f"REQUIRED: the `llm-prompts/{part}` skill:\n\nx" in result.block
         assert _pre_edit(path) is None
 
     @pytest.mark.parametrize(
@@ -265,15 +249,14 @@ class TestSkillPartGuard:
     ) -> None:
         result = _pre_edit(path, [cwd])
         assert result is not None
-        assert result.block is None
-        assert list(result.skills) == [f"llm-prompts/{part}"]
+        assert result.block is not None
+        assert f"`llm-prompts/{part}`" in result.block
 
     def test_relative_edit_elsewhere_is_allowed(self, pi_skills: Path) -> None:
         assert _pre_edit("config.toml", ["/work/app"]) is None
 
     @pytest.mark.parametrize("path", [None, 5])
     def test_edit_without_a_string_path_is_allowed(self, pi_skills: Path, path: object) -> None:
-        _allowed(CanonicalTool.EDIT, {"path": path})
         assert _pre_edit(path) is None
 
     def test_other_edits_are_allowed(self, pi_skills: Path) -> None:
