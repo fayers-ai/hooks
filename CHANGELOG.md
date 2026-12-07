@@ -5,7 +5,9 @@
 
 ### Bug Fixes
 
-* **quality:** measure an unstaged rename against its old path ([#470](https://github.com/fayers-ai/hooks/issues/470)) ([de58df8](https://github.com/fayers-ai/hooks/commit/de58df8602f0150a7f9fc49d4e2173cea0c81f5e))
+#### quality
+
+* measure an unstaged rename against its old path ([#470](https://github.com/fayers-ai/hooks/issues/470)) ([de58df8](https://github.com/fayers-ai/hooks/commit/de58df8602f0150a7f9fc49d4e2173cea0c81f5e))
 
 
 ### Performance Improvements
