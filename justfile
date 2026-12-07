@@ -1,12 +1,17 @@
 low := `command -v nice > /dev/null && echo "nice -n 10"`
+# Half the cores this process may use, at least 4 where it may use that many.
+test_cores := `python3 -c 'import os; n = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count(); print(max(n // 2, min(n, 4)))'`
 
-@_default: lint _checks
+@_default: lint _local
 
 [parallel]
-ci: lint-check _checks
+ci: lint-check _checks test-cov
 
 [parallel]
-_checks: type-check dead-code duplicate-code ascii-code file-length ts-lint ts-type-check test-cov
+_local: _checks test
+
+[parallel]
+_checks: type-check dead-code duplicate-code ascii-code file-length ts-lint ts-type-check
 
 @_uv:
     uv -V 2> /dev/null || { echo 'Please install uv: https://docs.astral.sh/uv/getting-started/installation/'; exit 1;}
@@ -78,7 +83,7 @@ ts-type-check: _pnpm
     {{low}} pnpm exec tsc -p tsconfig.json
 
 test *args: _uv
-    {{low}} uv run pytest -vv --nf {{args}}
+    {{low}} uv run pytest -vv --nf {{ if args =~ '--pdb' { "-p no:xdist" } else { "-n " + test_cores + " --dist worksteal" } }} {{args}}
 
 test-cov: (test "--cov")
 

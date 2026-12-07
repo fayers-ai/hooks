@@ -40,8 +40,8 @@ _DIES = "os._exit(1)"
 
 
 @pytest.fixture
-def server(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Iterator[Server]:
-    running = Server(tmp_path_factory.mktemp("s"))
+def server(server_root: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Server]:
+    running = Server(server_root)
     monkeypatch.setenv("CLINE_HOOKS_SERVER", "1")
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(running.runtime))
     yield running

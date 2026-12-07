@@ -144,8 +144,8 @@ def request_body(stdin: str, env: dict[str, str], cwd: Path, v: int = 2) -> byte
 
 
 @pytest.fixture
-def server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Server]:
-    running = Server(tmp_path_factory.mktemp("s"))
+def server(server_root: Path) -> Iterator[Server]:
+    running = Server(server_root)
     yield running
     running.stop()
 

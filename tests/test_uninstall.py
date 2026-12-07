@@ -155,8 +155,8 @@ class TestUninstallFrontend:
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="the hook server runs on Linux only")
-def test_uninstall_stops_the_running_hook_server(tmp_path: Path) -> None:
-    server = Server(tmp_path)
+def test_uninstall_stops_the_running_hook_server(server_root: Path) -> None:
+    server = Server(server_root)
     server.start()
     try:
         wait_for((server.socket_path.parent / "hook.lock").read_text)
