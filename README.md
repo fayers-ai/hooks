@@ -50,7 +50,7 @@
 | src/cline\_hooks/frontends/kiro/protocol.py             |       27 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/frontends/opencode/\_\_init\_\_.py     |        3 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/frontends/opencode/install.py          |       19 |        0 |        4 |        0 |    100% |           |
-| src/cline\_hooks/frontends/opencode/models.py           |       75 |        1 |       24 |        2 |     97% |43, 94-\>106, 106-\>108 |
+| src/cline\_hooks/frontends/opencode/models.py           |       75 |        0 |       24 |        2 |     98% |94-\>106, 106-\>108 |
 | src/cline\_hooks/frontends/opencode/protocol.py         |       39 |        1 |        0 |        0 |     97% |       117 |
 | src/cline\_hooks/frontends/pi/\_\_init\_\_.py           |        3 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/frontends/pi/install.py                |       39 |        1 |        2 |        1 |     95% |        43 |
@@ -126,7 +126,7 @@
 | src/cline\_hooks/state/track/skills.py                  |       94 |        3 |       28 |        1 |     97% |150, 155-156 |
 | src/cline\_hooks/state/track/workspace.py               |       23 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       60 |        2 |       22 |        2 |     95% |    37, 88 |
-| **TOTAL**                                               | **6977** |  **563** | **1864** |  **110** | **91%** |           |
+| **TOTAL**                                               | **6977** |  **562** | **1864** |  **110** | **91%** |           |
 
 
 ## Setup coverage badge
