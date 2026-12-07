@@ -109,6 +109,7 @@ test = [
     "pytest>=9.0.2",
     "pytest-cov>=6.1.1",
     "pytest-mock>=3.14",
+    "pytest-xdist>=3.8.0",
 ]
 lint = [
     "ruff>=0.11.0",

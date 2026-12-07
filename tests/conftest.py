@@ -7,6 +7,7 @@ import logging
 import os
 from pathlib import Path
 import sys
+import tempfile
 from typing import TYPE_CHECKING, Any, ClassVar, NoReturn
 
 import pytest
@@ -177,6 +178,13 @@ class GreeterSpec:
 
 class GreeterOwner(HooksPlugin):
     hookspecs = GreeterSpec
+
+
+@pytest.fixture
+def server_root() -> Iterator[Path]:
+    """A short folder for a hook server, so its socket path fits the length limit under pytest-xdist too."""
+    with tempfile.TemporaryDirectory(prefix="ch-") as root:
+        yield Path(root)
 
 
 @pytest.fixture(autouse=True, scope="session")

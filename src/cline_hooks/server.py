@@ -49,7 +49,6 @@ _CHILD_DEADLINE_SECONDS = 60
 _IDLE_EXIT_SECONDS = 30 * 60
 _INSTALL_KEY_CHARS = 12
 _INSTALL_KEY_ENV = "CLINE_HOOKS_INSTALL_KEY"
-_STALE_EXIT_CODE = 3
 _BACKLOG = 64
 _ACK_SECONDS = 5
 _CONNECT_SECONDS = 1
@@ -257,29 +256,30 @@ def _run_request(request: dict[str, Any]) -> int:
     return 0
 
 
-def _answer(conn: socket.socket, server: _Server) -> int:
+def _answer(conn: socket.socket, server: _Server) -> None:
     """Read one request from `conn`, run it once the client answers the ack with `GO`, and send the reply.
 
-    Returns:
-        The child's exit status, which is `_STALE_EXIT_CODE` where the request needs newer code.
+    A request that needs newer code stops the server before the retry goes out, so a hangup cannot cancel the stop.
     """
     from cline_hooks._main import _MAX_PAYLOAD_CHARS  # ruff: ignore[import-outside-top-level]
 
     request = _read_request(conn, _MAX_PAYLOAD_CHARS + _ENVELOPE_BYTES)
     if request is None or request["v"] < MIN_V:
         conn.sendall(RETRY)
-        return 0
+        return
     if request["v"] > V or fingerprint(*server.records) != server.fingerprint:
+        logger.info("Stopping the hook server: a request needs newer code")
+        os.kill(os.getppid(), signal.SIGTERM)
         conn.sendall(RETRY)
-        return _STALE_EXIT_CODE
+        return
     conn.sendall(ACK)
     if conn.recv(1) != GO:
-        return 0
+        return
     try:
         os.chdir(request["cwd"])
     except OSError:
         _reply(conn, 0, "", "")
-        return 0
+        return
     os.environ.clear()
     os.environ.update(request["env"])
     _served_agent_pid.append(request["ppid"])
@@ -294,7 +294,6 @@ def _answer(conn: socket.socket, server: _Server) -> int:
             file.seek(0)
             outputs.append(file.read().decode(errors="replace"))
     _reply(conn, code, *outputs)
-    return 0
 
 
 def _child(conn: socket.socket, inherited: list[int], server: _Server) -> NoReturn:
@@ -307,8 +306,9 @@ def _child(conn: socket.socket, inherited: list[int], server: _Server) -> NoRetu
             os.close(fd)
     with contextlib.suppress(OSError):
         os.setpgid(0, 0)
+    status = 0
     try:
-        status = _answer(conn, server)
+        _answer(conn, server)
     except BaseException:
         logger.exception("The hook server child failed")
         status = 1
@@ -440,7 +440,7 @@ class _Server:
     def _reap(self) -> None:
         while self.children:
             try:
-                pid, status = os.waitpid(-1, os.WNOHANG)
+                pid, _status = os.waitpid(-1, os.WNOHANG)
             except ChildProcessError:
                 pid = 0
             if pid == 0:
@@ -449,9 +449,6 @@ class _Server:
             if conn is not None:
                 conn.close()
             self.idle_since = time.monotonic()
-            if os.waitstatus_to_exitcode(status) == _STALE_EXIT_CODE:
-                logger.info("Stopping the hook server: a request needs newer code")
-                self.shutdown()
 
 
 def _acquire_lock(lock_path: Path) -> int | None:
