@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.13.1](https://github.com/fayers-ai/hooks/compare/v0.13.0...v0.13.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **quality:** measure an unstaged rename against its old path ([#470](https://github.com/fayers-ai/hooks/issues/470)) ([de58df8](https://github.com/fayers-ai/hooks/commit/de58df8602f0150a7f9fc49d4e2173cea0c81f5e))
+
+
+### Performance Improvements
+
+* cut random test failures and repeat merge group test runs ([#466](https://github.com/fayers-ai/hooks/issues/466)) ([d063607](https://github.com/fayers-ai/hooks/commit/d0636071ae2c94c70637a0c3319067766f4c55b7))
+
 ## [0.13.0](https://github.com/fayers-ai/hooks/compare/v0.12.1...v0.13.0) (2026-12-07)
 
 
