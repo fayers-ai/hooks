@@ -76,6 +76,7 @@
 | src/cline\_hooks/handlers/hooks/task\_lifecycle.py      |       79 |        1 |       14 |        1 |     98% |       162 |
 | src/cline\_hooks/handlers/hooks/user\_prompt.py         |       34 |        0 |       10 |        0 |    100% |           |
 | src/cline\_hooks/handlers/search\_scope.py              |      272 |        4 |      104 |        2 |     98% |409, 425-426, 571 |
+| src/cline\_hooks/plugin\_api/\_\_init\_\_.py            |        8 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/plugins/\_\_init\_\_.py                |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/plugins/agent\_worktree.py             |       33 |        1 |       10 |        1 |     95% |        22 |
 | src/cline\_hooks/plugins/bash\_timeout.py               |       16 |        0 |        4 |        0 |    100% |           |
@@ -124,7 +125,7 @@
 | src/cline\_hooks/state/track/skills.py                  |       94 |        3 |       28 |        1 |     97% |150, 155-156 |
 | src/cline\_hooks/state/track/workspace.py               |       23 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       60 |        2 |       22 |        2 |     95% |    37, 88 |
-| **TOTAL**                                               | **6968** |  **561** | **1866** |  **107** | **91%** |           |
+| **TOTAL**                                               | **6976** |  **561** | **1866** |  **107** | **91%** |           |
 
 
 ## Setup coverage badge
