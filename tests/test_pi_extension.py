@@ -34,12 +34,17 @@ def _run_harness(  # ruff: ignore[too-many-arguments]
     read_stdin: str = "$(cat)",
     executable: bool = True,
     recover_scripts: tuple[str, ...] = (),
+    hook_script: str | None = None,
     **constants: int | str,
 ) -> dict[str, Any]:
-    """Runs the harness on the template, with each of `constants` (by lowercase name) set in place of its default."""
+    """Runs the harness on the template, with each of `constants` (by lowercase name) set in place of its default.
+
+    The fake `cline-hook` answers `cases`, unless `hook_script` gives its whole text.
+    """
     binary = tmp_path / "cline-hook"
     binary.write_text(
-        f'#!/bin/sh\ncase "{read_stdin}" in {cases}'
+        hook_script
+        or f'#!/bin/sh\ncase "{read_stdin}" in {cases}'
         ' *\'"source":"compact"\'*) printf recap;;'
         ' *\'"source":"startup"\'*) printf \'{"message":"ctx","system_message":"hello %s"}\' $CLINE_HOOKS_FRONTEND;;'
         " esac\n",
