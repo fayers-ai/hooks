@@ -56,7 +56,7 @@ def _run_harness(  # ruff: ignore[too-many-arguments]
     assert RECOVER_PLACEHOLDER in template
     template = template.replace(RECOVER_PLACEHOLDER, json.dumps(list(recover_scripts)))
     defaults = {
-        "hook_timeout_ms": (HOOK_TIMEOUT_MS, TEST_HOOK_TIMEOUT_MS),
+        "hook_timeout_ms": (HOOK_TIMEOUT_MS, HOOK_TIMEOUT_MS),
         "git_timeout_ms": (GIT_TIMEOUT_MS, GIT_TIMEOUT_MS),
         "pending_snapshot_max_ms": (PENDING_SNAPSHOT_MAX_MS, PENDING_SNAPSHOT_MAX_MS),
     }
@@ -163,7 +163,7 @@ def test_a_hook_still_running_at_the_timeout_is_killed_and_the_call_allowed(tmp_
     pid_file = tmp_path / "hung.pid"
     cases = f'*\'"hook_event_name":"tool_call"\'*) sleep {HUNG_HOOK_SECONDS} & echo $! > {pid_file}; wait; exit 2;;'
     started = time.monotonic()
-    result = _run_harness(tmp_path, cases, {"task": "do it"})
+    result = _run_harness(tmp_path, cases, {"task": "do it"}, hook_timeout_ms=TEST_HOOK_TIMEOUT_MS)
     assert result["blocked"] is False
     assert time.monotonic() - started < HUNG_HOOK_SECONDS
     hung_child = subprocess.run(
@@ -228,7 +228,7 @@ def test_a_failed_session_start_names_a_windows_recover_script_without_its_exten
 def test_a_session_start_hook_that_times_out_says_so(tmp_path: Path) -> None:
     cases = f'*\'"source":"startup"\'*) sleep {HUNG_HOOK_SECONDS};;'
 
-    result = _run_harness(tmp_path, cases, {"task": "do it"})
+    result = _run_harness(tmp_path, cases, {"task": "do it"}, hook_timeout_ms=TEST_HOOK_TIMEOUT_MS)
 
     assert result["notified"] == [
         f"cline-hook failed at session start (timed out after {TEST_HOOK_TIMEOUT_MS / 1000}s). {REINSTALL}"
@@ -253,7 +253,7 @@ def test_a_session_start_hook_that_blocks_shows_no_failure(tmp_path: Path) -> No
 
 
 def test_a_session_start_hook_that_cannot_run_says_to_reinstall(tmp_path: Path) -> None:
-    result = _run_harness(tmp_path, "", {"task": "do it"}, executable=False)
+    result = _run_harness(tmp_path, "", {"task": "do it"}, executable=False, hook_timeout_ms=TEST_HOOK_TIMEOUT_MS)
 
     assert len(result["notified"]) == 1
     assert result["notified"][0].startswith("cline-hook failed at session start (spawn ")
