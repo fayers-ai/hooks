@@ -29,7 +29,15 @@ Plugins add command rules, build tool detection, research tools, tooling notes, 
 ```python
 import logging
 
-from cline_hooks.plugin_api import CommandRule, HookResult, HooksPlugin, PreToolUseKwargs, ToolingNote, hookimpl
+from cline_hooks.plugin_api import (
+    CanonicalHook,
+    CommandRule,
+    HookResult,
+    HooksPlugin,
+    PreToolUseKwargs,
+    ToolingNote,
+    hookimpl,
+)
 
 
 class MyPlugin(HooksPlugin):
@@ -56,12 +64,12 @@ class MyPlugin(HooksPlugin):
 
     def on_hook(self, hook_name: str, *, logger: logging.Logger, **kwargs: object) -> HookResult | None:
         """Handle any hook event, returning notes and/or a block reason."""
-        call = PreToolUseKwargs.build(kwargs)
-        logger.debug("%s for tool %s", hook_name, call.tool_name)
+        if hook_name == CanonicalHook.PRE_TOOL_USE:
+            logger.debug("%s for tool %s", hook_name, PreToolUseKwargs.build(kwargs).tool_name)
         return None
 ```
 
-   `cline_hooks.plugin_api` is the stable import path for plugins. Import everything a plugin uses from it, not from the modules behind it. It also exports `HookKwargs`, `PreShellKwargs`, `ToolFailedKwargs` and `TrackToolUseKwargs`. Build one from `kwargs` with its `build` method.
+   `cline_hooks.plugin_api` is the stable import path for plugins. Import everything a plugin uses from it, not from the modules behind it. It also exports `HookKwargs`, `PreShellKwargs`, `ToolFailedKwargs` and `TrackToolUseKwargs`. Build one from `kwargs` with its `build` method, after checking `hook_name`. It also exports `CanonicalHook`, `CanonicalTool`, `PluginScope`, `UserFacingNote`, `StartupBlock`, `ParsedCommand` and `extract_commands`.
 
    Implement only the methods you need. A method may take a subset of the extension point's parameters. `@hookimpl(tryfirst=True)` runs first. `@hookimpl(optionalhook=True)` is ignored when the owner is not installed.
 
