@@ -138,7 +138,7 @@ def test_a_server_that_answers_retry_twice_runs_the_event_in_process(client: Cli
     assert _outcome(result) == _outcome(expected)
 
 
-def test_a_child_that_dies_after_the_ack_allows(client: Client, tmp_path: Path) -> None:
+def test_a_child_that_dies_after_the_ack_allows_with_a_warning(client: Client, tmp_path: Path) -> None:
     client.start(
         prelude="""
         import os
@@ -149,7 +149,8 @@ def test_a_child_that_dies_after_the_ack_allows(client: Client, tmp_path: Path) 
 
     result = client.hook(_stdin("Stop"), tmp_path)
 
-    assert _outcome(result) == (0, "", "")
+    assert (result.returncode, result.stdout) == (0, "")
+    assert "sent no answer" in result.stderr
 
 
 def test_a_recent_unavailable_mark_runs_in_process_without_a_spawn(client: Client, tmp_path: Path) -> None:
