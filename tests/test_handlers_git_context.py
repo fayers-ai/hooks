@@ -3,22 +3,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import git
-import pytest
 
 from cline_hooks.handlers.context.git_context import MAX_UNMERGED_BRANCHES, get_git_context
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-
-@pytest.fixture
-def repo(tmp_path: Path) -> git.Repo:
-    created = git.Repo.init(tmp_path, initial_branch="main")
-    with created.config_writer() as config:
-        config.set_value("user", "name", "Test")
-        config.set_value("user", "email", "test@example.com")
-    created.git.commit("--allow-empty", "-m", "initial")
-    return created
 
 
 def unmerged_branch(repo: git.Repo, name: str) -> None:

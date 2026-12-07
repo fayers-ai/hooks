@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     import logging
 
 MAX_FILES_PER_FOLDER = 8
+MAX_FILE_LINES = 400
 
 
 def _file_count(folder: Path) -> int:
