@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 import git
 import pytest
 
-from cline_hooks.server import install_key
+from cline_hooks.server import fingerprint, install_key
 from cline_hooks.state.files.config_file import config_file
 
 if TYPE_CHECKING:
@@ -512,3 +512,13 @@ def test_stop_spares_a_stale_pid_while_a_new_server_starts(server: Server, tmp_p
     finally:
         bystander.send_signal(signal.SIGKILL)
         bystander.wait()
+
+
+def test_a_plugin_installed_next_to_a_known_one_changes_the_fingerprint(tmp_path: Path) -> None:
+    record = tmp_path / "known-1.0.dist-info" / "RECORD"
+    record.parent.mkdir()
+    record.touch()
+    os.utime(tmp_path, ns=(0, 0))
+    before = fingerprint("1.0", [record])
+    (tmp_path / "new_plugin-1.0.dist-info").mkdir()
+    assert fingerprint("1.0", [record]) != before
