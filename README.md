@@ -89,7 +89,7 @@
 | src/cline\_hooks/plugins/file\_structure.py             |       39 |        5 |       12 |        2 |     86% |58, 63, 67-69 |
 | src/cline\_hooks/plugins/fixup\_guard.py                |       58 |        3 |       16 |        1 |     95% | 37, 59-60 |
 | src/cline\_hooks/plugins/fork\_guard.py                 |       41 |        2 |       14 |        2 |     93% |    42, 67 |
-| src/cline\_hooks/plugins/fork\_watch.py                 |       50 |        3 |       16 |        1 |     94% | 35-36, 42 |
+| src/cline\_hooks/plugins/fork\_watch.py                 |       54 |        3 |       18 |        1 |     94% | 39-40, 46 |
 | src/cline\_hooks/plugins/handback\_rescue.py            |       22 |        0 |        8 |        0 |    100% |           |
 | src/cline\_hooks/plugins/handoff\_ack.py                |      143 |        3 |       56 |        2 |     97% |68, 73-74, 275-\>277 |
 | src/cline\_hooks/plugins/managed\_files.py              |       53 |        4 |       14 |        0 |     94% |20, 32, 47-48 |
@@ -124,7 +124,7 @@
 | src/cline\_hooks/state/track/skills.py                  |       94 |        3 |       28 |        1 |     97% |150, 155-156 |
 | src/cline\_hooks/state/track/workspace.py               |       23 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       60 |        2 |       22 |        2 |     95% |    37, 88 |
-| **TOTAL**                                               | **6964** |  **561** | **1864** |  **107** | **91%** |           |
+| **TOTAL**                                               | **6968** |  **561** | **1866** |  **107** | **91%** |           |
 
 
 ## Setup coverage badge
