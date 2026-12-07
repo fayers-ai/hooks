@@ -10,6 +10,7 @@ import sys
 import tempfile
 from typing import TYPE_CHECKING, Any, ClassVar, NoReturn
 
+import git
 import pytest
 
 from cline_hooks.core.frontend import FrontendSpec
@@ -373,3 +374,13 @@ def write_config() -> Callable[[str], None]:
         path.write_text(text, encoding="utf-8")
 
     return write
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> git.Repo:
+    created = git.Repo.init(tmp_path, initial_branch="main")
+    with created.config_writer() as config:
+        config.set_value("user", "name", "Test")
+        config.set_value("user", "email", "test@example.com")
+    created.git.commit("--allow-empty", "-m", "initial")
+    return created
