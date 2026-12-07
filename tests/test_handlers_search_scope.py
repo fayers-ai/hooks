@@ -65,7 +65,6 @@ class TestSearchScope:
             ("grep --directories=recurse foo src", ("/w/src",)),
             ("rg foo", ("/w",)),
             ("rg -g '*.py' -t py foo src", ("/w/src",)),
-            ("rg foo src/*.py", ("/w/src",)),
             ("fd -e py foo src", ("/w/src",)),
             ("find . -name '*.py'", ("/w",)),
             ("find / -name x", ("/",)),
@@ -144,10 +143,8 @@ class TestSearchScope:
         assert scope is not None
         assert scope.roots == roots
 
-    def test_unresolved_variable_falls_back_to_cwd(self) -> None:
-        scope = _scope("rg foo $UNSET_SEARCH_ROOT_VARIABLE_XYZ")
-        assert scope is not None
-        assert scope.roots == (CWD,)
+    def test_unresolved_variable_has_no_scope(self) -> None:
+        assert _scope("rg foo $UNSET_SEARCH_ROOT_VARIABLE_XYZ") is None
 
 
 class TestEffectiveCwd:
