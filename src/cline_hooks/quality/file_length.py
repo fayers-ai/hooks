@@ -10,8 +10,10 @@ import ast
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 
 from cline_hooks.core.host.git import run_git
 from cline_hooks.plugins.file_structure import MAX_FILE_LINES
@@ -45,12 +47,21 @@ def _size(path: str, source: str) -> tuple[int, str]:
 
 
 def _renamed_from(root: Path, base: str) -> dict[str, str]:
-    """Map each path renamed since a base commit to its old path.
+    """Map each path renamed since a base commit, staged or not, to its old path.
 
     Returns:
         Each new path mapped to its path at ``base``.
     """
-    fields = (run_git(root, "diff", "-z", "-M", "--name-status", "--diff-filter=R", base) or "").split("\0")
+    with tempfile.TemporaryDirectory() as tmp:
+        index = Path(tmp) / "index"
+        real = root / (_git(root, "rev-parse", "--git-path", "index") or "").strip()
+        if real.is_file():
+            shutil.copy2(real, index)
+        env = {"GIT_INDEX_FILE": str(index)}
+        if _git(root, "add", "-A", env=env) is None:
+            print("file-length: cannot stage the working tree to find renames", file=sys.stderr)
+        diff = _git(root, "diff", "--cached", "-z", "-M", "--name-status", "--diff-filter=R", base, env=env)
+    fields = (diff or "").split("\0")
     return {fields[i + 2]: fields[i + 1] for i in range(0, len(fields) - 2, 3)}
 
 
@@ -74,7 +85,7 @@ def long_files(root: Path, paths: list[str], base: str, limit: int = MAX_FILE_LI
     Returns:
         One message per long file.
     """
-    old = _renamed_from(root, base)
+    old: dict[str, str] | None = None
     candidates = [name for name in paths if not TEST_PATH.search(name)]
     skipped = _generated(root, candidates)
     found = []
@@ -85,6 +96,8 @@ def long_files(root: Path, paths: list[str], base: str, limit: int = MAX_FILE_LI
         length = len(source.splitlines())
         if length <= limit:
             continue
+        if old is None:
+            old = _renamed_from(root, base)
         shown = run_git(root, "show", f"{base}:{old.get(name, name)}")
         if shown is None:
             found.append(f"{name}: file has {length} lines, over the limit of {limit}, and is new")
@@ -99,8 +112,8 @@ def long_files(root: Path, paths: list[str], base: str, limit: int = MAX_FILE_LI
     return found
 
 
-def _git(root: Path, *args: str, stdin: str | None = None) -> str | None:
-    """Run a slow git command in a checkout, feeding it ``stdin``.
+def _git(root: Path, *args: str, stdin: str | None = None, env: dict[str, str] | None = None) -> str | None:
+    """Run a slow git command in a checkout, feeding it ``stdin``, with ``env`` added to the environment.
 
     Returns:
         The command's stdout, or None where git fails or times out.
@@ -109,6 +122,7 @@ def _git(root: Path, *args: str, stdin: str | None = None) -> str | None:
         result = subprocess.run(
             ["git", "-C", str(root), *args],  # ruff: ignore[start-process-with-partial-path]
             input=stdin,
+            env={**os.environ, **(env or {})},
             capture_output=True,
             encoding="utf-8",
             errors="replace",

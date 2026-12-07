@@ -100,6 +100,13 @@ class TestLongFiles:
         repo.git.mv("src/old.ts", "src/moved.ts")
         assert check(repo, base) == []
 
+    def test_an_unstaged_rename_is_measured_against_its_old_path(self, repo: git.Repo) -> None:
+        write(repo, "src/old.ts", grown_limit(LIMIT) + 1)
+        base = commit(repo)
+        root = Path(str(repo.working_tree_dir))
+        (root / "src/old.ts").rename(root / "src/moved.ts")
+        assert long_files(root, ["src/moved.ts"], base, LIMIT) == []
+
 
 class TestMain:
     def test_main_fails_on_a_long_file_against_the_env_base(
