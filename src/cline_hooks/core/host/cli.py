@@ -61,7 +61,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     _add_plugins_parser(sub)
 
-    retro_parser = sub.add_parser("retro-count", help="Read or reset the retrospective session counter")
+    retro_parser = sub.add_parser("retro-count", description="Read or reset the retrospective session counter")
     retro_group = retro_parser.add_mutually_exclusive_group(required=True)
     retro_group.add_argument("--get", action="store_true", help="Print the current session count")
     retro_group.add_argument("--reset", action="store_true", help="Reset the session count to zero")
@@ -73,7 +73,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--clear", action="store_true", required=True, help="Clear every owed and awaited acknowledgement"
     )
 
-    unlock_parser = sub.add_parser("unlock", help="Drop this session's checkout locks")
+    unlock_parser = sub.add_parser("unlock", description="Drop this session's checkout locks")
     unlock_parser.add_argument("path", nargs="?", help="Unlock only this file, default every lock the session holds")
     unlock_parser.add_argument("--session", required=True, help=argparse.SUPPRESS)
 

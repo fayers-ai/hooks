@@ -25,9 +25,10 @@ Other environment variables:
 
 ## Commands
 
-`cline-hook --help` lists the commands, and `cline-hook <command> --help` gives each one's options. The assistants run bare `cline-hook`, which reads one hook payload from stdin.
+`cline-hook --help` lists the commands users run, and `cline-hook <command> --help` gives each one's options. The assistants run bare `cline-hook`, which reads one hook payload from stdin.
 
 - `install` uses the user-wide `cline-hook`, never one in a virtual environment.
 - `plugins` exits 1 and names each plugin that failed to load on stderr. `--disable` and `--enable` match plugin names case-insensitively. `--enable` also removes the entry of a disabled plugin that is no longer installed.
-- `unlock` drops the session's file and working tree locks, or only the lock on the path you give.
-- `serve` starts the Linux hook server. It listens on `hook.sock` in a folder named by a hash of the Python environment and the cline-hooks package path, inside `$XDG_RUNTIME_DIR/cline-hooks`, else inside `run` in the cline-hooks state folder, and runs each request in a forked child. One server runs per user and install, so a client from another venv or checkout gets its own server. A spawned server that imports another install than its client exits, and the client runs the event in-process. It stops after `_IDLE_EXIT_SECONDS` idle (`src/cline_hooks/server.py`) or when newer code is installed. `CLINE_HOOKS_SERVER=1` starts it on demand.
+- `retro-count` reads or resets the retrospective session counter. It is hidden from `--help`, and the retrospective skill runs it.
+- `unlock` is hidden from `--help`. It drops the session's file and working tree locks, or only the lock on the path you give.
+- `serve` is hidden from `--help`. It starts the Linux hook server. It listens on `hook.sock` in a folder named by a hash of the Python environment and the cline-hooks package path, inside `$XDG_RUNTIME_DIR/cline-hooks`, else inside `run` in the cline-hooks state folder, and runs each request in a forked child. One server runs per user and install, so a client from another venv or checkout gets its own server. A spawned server that imports another install than its client exits, and the client runs the event in-process. It stops after `_IDLE_EXIT_SECONDS` idle (`src/cline_hooks/server.py`) or when newer code is installed. `CLINE_HOOKS_SERVER=1` starts it on demand.
