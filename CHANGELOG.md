@@ -1,5 +1,58 @@
 # Changelog
 
+## [0.13.0](https://github.com/fayers-ai/hooks/compare/v0.12.1...v0.13.0) (2026-12-07)
+
+
+### Features
+
+* add a stable plugin_api module for external plugins ([#458](https://github.com/fayers-ai/hooks/issues/458)) ([#459](https://github.com/fayers-ai/hooks/issues/459)) ([2b54b00](https://github.com/fayers-ai/hooks/commit/2b54b000db28cb05d399b65ebe7f860c9fa537cd))
+
+#### cli
+
+* hide the agent-only retro-count and unlock commands from help ([#455](https://github.com/fayers-ai/hooks/issues/455)) ([7ffea86](https://github.com/fayers-ai/hooks/commit/7ffea86d4010579f11d48716f713c438930645ca))
+* tidy the command line help ([#451](https://github.com/fayers-ai/hooks/issues/451)) ([bc824dd](https://github.com/fayers-ai/hooks/commit/bc824dd4327280053ef81f90f6a4f0ba29cadaea))
+
+
+### Bug Fixes
+
+#### fork-watch
+
+* allow a --help watch piped to head or tail ([#461](https://github.com/fayers-ai/hooks/issues/461)) ([b0a13bc](https://github.com/fayers-ai/hooks/commit/b0a13bc3ac906dd05b145901b34273ccf1e2f44e))
+
+#### hooks
+
+* cache the console script name so a reinstall cannot block shell calls ([#449](https://github.com/fayers-ai/hooks/issues/449)) ([b944b1f](https://github.com/fayers-ai/hooks/commit/b944b1f6d74fea80fa29078f462429785c959da6))
+
+#### persistence
+
+* name the host tool and the exit line in the failure note ([#452](https://github.com/fayers-ai/hooks/issues/452)) ([83fd9d9](https://github.com/fayers-ai/hooks/commit/83fd9d98ad7ce7e2b63993b4002d56ab07d8d26b))
+
+#### search-scope
+
+* skip unresolved search paths and resolve globs to their matches ([#460](https://github.com/fayers-ai/hooks/issues/460)) ([7f67f55](https://github.com/fayers-ai/hooks/commit/7f67f5594986d0b733c72d13981828d09d893d4a))
+
+#### skill-guard
+
+* block a write command until its required skill is read ([#462](https://github.com/fayers-ai/hooks/issues/462)) ([69bd46b](https://github.com/fayers-ai/hooks/commit/69bd46bf2e1c86cc099e2c1c06856eb9af8deca2))
+
+
+### Performance Improvements
+
+#### just
+
+* run tests in parallel on half the cores and drop coverage from the local run ([#456](https://github.com/fayers-ai/hooks/issues/456)) ([b04d6e6](https://github.com/fayers-ai/hooks/commit/b04d6e61bead19e239dbf73db5ca324b7ee1a35f))
+
+
+### Miscellaneous Chores
+
+#### deps
+
+* lock file maintenance ([#454](https://github.com/fayers-ai/hooks/issues/454)) ([90b2824](https://github.com/fayers-ai/hooks/commit/90b28243530deec5b24d52d017bcb4da960f9466))
+
+#### just
+
+* exempt test files and let existing files grow 10% in the file-length check ([#457](https://github.com/fayers-ai/hooks/issues/457)) ([677d179](https://github.com/fayers-ai/hooks/commit/677d17957fe65a2ee37bd0dd38796b4ce4c2ae22))
+
 ## [0.12.1](https://github.com/fayers-ai/hooks/compare/v0.12.0...v0.12.1) (2026-12-06)
 
 
