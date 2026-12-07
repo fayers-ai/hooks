@@ -9,6 +9,7 @@ import threading
 
 from cline_hooks.core.host.git import run_git
 from cline_hooks.handlers.commands import ParsedCommand, extract_commands, parse_command
+from cline_hooks.handlers.guards.search_paths import expand_path, resolve_roots
 
 MAX_SCAN_ENTRIES = 20_000
 MAX_SCAN_SECONDS = 0.5
@@ -126,8 +127,6 @@ _DEPTH_FLAGS = {
     "fdfind": ("--max-depth", "-d", "--exact-depth"),
     "ag": ("--depth",),
 }
-_GLOB_CHARS = frozenset("*?[")
-_UNRESOLVED_CHARS = ("$", "`")
 _FIND_EXPRESSION_START = ("-", "(", "!")
 _FIND_GLOBAL_FLAGS = frozenset({"-H", "-L", "-P"})
 _GITIGNORE_PATTERN_CHARS = frozenset("/*?[")
@@ -284,22 +283,6 @@ def _reads_pipe(cmd: ParsedCommand) -> bool:
     return cmd.piped_from is not None and cmd.name in _STDIN_READERS and not _positionals(cmd)
 
 
-def _expand(word: str) -> str:
-    """Return the word with environment variables and a leading ~ expanded."""
-    return str(Path(os.path.expandvars(word)).expanduser())
-
-
-def _resolve_root(word: str, cwd: str) -> str | None:
-    """Return the absolute directory a search path word refers to, or None if it cannot be resolved."""
-    path = _expand(word)
-    if any(char in path for char in _UNRESOLVED_CHARS):
-        return None
-    glob_index = next((index for index, char in enumerate(path) if char in _GLOB_CHARS), None)
-    if glob_index is not None:
-        path = path[:glob_index].rpartition("/")[0] or ("/" if path.startswith("/") else "")
-    return os.path.normpath(Path(cwd, path))
-
-
 def search_scope(cmd: ParsedCommand, cwd: str) -> SearchScope | None:
     """Work out which directories a recursive search command would walk.
 
@@ -317,8 +300,10 @@ def search_scope(cmd: ParsedCommand, cwd: str) -> SearchScope | None:
     no_ignore_flags = _NO_IGNORE_FLAGS | _FD_NO_IGNORE_FLAGS if cmd.name in _FD_TOOLS else _NO_IGNORE_FLAGS
     positionals = _positionals(cmd)
     base_directory = _parse_arguments(cmd).base_directory if cmd.name in _FD_TOOLS else None
-    cwd = (base_directory and _resolve_root(base_directory, cwd)) or cwd
-    roots = tuple(root for word in positionals if (root := _resolve_root(word, cwd)) is not None)
+    cwd = (base_directory and next(iter(resolve_roots(base_directory, cwd)), None)) or cwd
+    roots = tuple(root for word in positionals for root in resolve_roots(word, cwd))
+    if positionals and not roots:
+        return None
     return SearchScope(
         tool=cmd.name,
         roots=roots or (cwd,),
@@ -346,7 +331,7 @@ def effective_cwd(commands: list[ParsedCommand], index: int, session_cwd: str) -
             continue
         target = next((word for word in cmd.words if word == _PREVIOUS_DIRECTORY or not word.startswith("-")), "~")
         if target != _PREVIOUS_DIRECTORY:
-            cwd = os.path.normpath(Path(cwd, _expand(target)))
+            cwd = os.path.normpath(Path(cwd, expand_path(target)))
     return cwd
 
 
