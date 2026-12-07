@@ -186,7 +186,21 @@ def test_a_server_that_does_not_ack_runs_the_event_in_process_and_is_marked_unav
         """
     )
 
-    result = client.hook(stdin, tmp_path, CLINE_HOOKS_DATA_DIR=str(tmp_path / "fallback"))
+    script = (
+        "import runpy, sys\nfrom cline_hooks import server\nserver._ACK_SECONDS = 0.5\n"
+        "sys.argv = ['cline-hook']\nrunpy.run_module('cline_hooks', run_name='__main__')\n"
+    )
+
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        input=stdin,
+        env={**client.env, "CLINE_HOOKS_SERVER": "1", "CLINE_HOOKS_DATA_DIR": str(tmp_path / "fallback")},
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=_TIMEOUT_SECONDS,
+        check=False,
+    )
 
     assert _outcome(result) == _outcome(expected)
     assert (client.runtime / "cline-hooks" / install_key() / "server-unavailable").exists()
