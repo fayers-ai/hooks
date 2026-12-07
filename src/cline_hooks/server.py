@@ -629,18 +629,19 @@ def _read_reply(conn: socket.socket) -> tuple[int, str, str]:
     """Read the reply that follows the ack.
 
     Returns:
-        The exit status, stdout and stderr. A server that dies, times out or sends a malformed reply allows.
+        The exit status, stdout and stderr. A server that dies, times out or sends a malformed reply allows
+        with a warning.
     """
-    allow = (0, "", "")
     try:
         header = _read_exact(conn, _LENGTH.size)
         body = _read_exact(conn, _LENGTH.unpack(header)[0]) if header else None
         reply = json.loads(body) if body else None
-        if not isinstance(reply, dict):
-            return allow
-        return int(reply.get("code", 0)), str(reply.get("stdout", "")), str(reply.get("stderr", ""))
+        if isinstance(reply, dict):
+            return int(reply.get("code", 0)), str(reply.get("stdout", "")), str(reply.get("stderr", ""))
     except (OSError, ValueError, TypeError):
-        return allow
+        pass
+    logger.warning("The hook server started the event but sent no answer, so the event is allowed")
+    return 0, "", ""
 
 
 def _send(directory: Path, stdin: str) -> tuple[int, str, str]:
