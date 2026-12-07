@@ -186,7 +186,11 @@ def test_a_server_that_does_not_ack_runs_the_event_in_process_and_is_marked_unav
         """
     )
 
-    result = client.hook(stdin, tmp_path, CLINE_HOOKS_DATA_DIR=str(tmp_path / "fallback"))
+    short_ack = tmp_path / "short-ack"
+    short_ack.mkdir()
+    (short_ack / "sitecustomize.py").write_text("from cline_hooks import server\nserver._ACK_SECONDS = 0.2\n")
+
+    result = client.hook(stdin, tmp_path, CLINE_HOOKS_DATA_DIR=str(tmp_path / "fallback"), PYTHONPATH=str(short_ack))
 
     assert _outcome(result) == _outcome(expected)
     assert (client.runtime / "cline-hooks" / install_key() / "server-unavailable").exists()
