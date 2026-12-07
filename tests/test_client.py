@@ -88,13 +88,15 @@ def test_a_stdlib_named_file_in_the_cwd_does_not_stop_the_spawned_server(client:
     assert not (client.runtime / "cline-hooks" / install_key() / "server-unavailable").exists()
 
 
-def test_a_spawned_server_binds_in_the_state_folder_of_the_client(client: Client, tmp_path: Path) -> None:
-    env = {**client.env, "LLM_PROMPTS_HOME": str(client.root / "h")}
+def test_a_spawned_server_binds_in_the_state_folder_of_the_client(
+    client: Client, tmp_path: Path, server_root: Path
+) -> None:
+    env = {**client.env, "LLM_PROMPTS_HOME": str(server_root / "h")}
     del env["XDG_RUNTIME_DIR"]
     try:
         client.hook(_stdin("Stop"), tmp_path, XDG_RUNTIME_DIR="", LLM_PROMPTS_HOME=env["LLM_PROMPTS_HOME"])
 
-        assert (client.root / "h" / "cline-hooks" / "state" / "run" / install_key() / "hook.sock").exists()
+        assert (server_root / "h" / "cline-hooks" / "state" / "run" / install_key() / "hook.sock").exists()
     finally:
         subprocess.run([sys.executable, "-m", "cline_hooks", "serve", "--stop"], env=env, check=False)
 
