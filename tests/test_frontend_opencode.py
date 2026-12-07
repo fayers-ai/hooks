@@ -10,7 +10,7 @@ import pytest
 from cline_hooks.core.protocol import RawPayload
 from cline_hooks.frontends.opencode import OpencodeProtocol
 from cline_hooks.frontends.opencode.install import home_dir
-from cline_hooks.frontends.opencode.models import OpencodeEditParams, patch_file
+from cline_hooks.frontends.opencode.models import OpencodeEditParams, OpencodePostToolUse, patch_file
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -77,6 +77,17 @@ class TestOpencodeEditParams:
     def test_edit_without_a_replacement_has_no_diff(self) -> None:
         params = OpencodeEditParams.model_validate({"path": "/a.py"})
         assert params.model_dump(exclude_none=True) == {"path": "/a.py"}
+
+
+class TestOpencodePostToolUse:
+    def test_reports_whether_the_notes_were_delivered(self) -> None:
+        fields = OpencodePostToolUse.model_validate({
+            "toolName": "execute_command",
+            "parameters": {},
+            "success": True,
+            "notes_delivered": True,
+        })
+        assert fields.frontend_kwargs() == {"notes_delivered": True}
 
 
 class TestPatchFile:
