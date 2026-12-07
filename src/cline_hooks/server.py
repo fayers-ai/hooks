@@ -131,8 +131,6 @@ def _is_private_dir(path: Path) -> bool:
 def fingerprint_files() -> tuple[str, list[Path]]:
     """Return the cline-hooks version and the RECORD files of cline-hooks and of every plugin distribution.
 
-    shortcut: a plugin distribution installed after the server starts is not detected until it restarts.
-
     Returns:
         The version and the RECORD paths.
     """
@@ -153,15 +151,17 @@ def fingerprint_files() -> tuple[str, list[Path]]:
 
 
 def fingerprint(version: str, records: list[Path]) -> str:
-    """Return `version` plus the mtime of each RECORD file, which changes on each reinstall.
+    """Return `version` plus the mtime of each RECORD file and of each folder holding their distributions.
+
+    A RECORD changes on each reinstall, and a folder changes when a distribution is added to it or removed.
 
     Returns:
         The fingerprint.
     """
     mtimes = []
-    for record in records:
+    for path in [*records, *dict.fromkeys(record.parent.parent for record in records)]:
         try:
-            mtimes.append(str(record.stat().st_mtime_ns))
+            mtimes.append(str(path.stat().st_mtime_ns))
         except OSError:
             mtimes.append("-")
     return "|".join([version, *mtimes])
