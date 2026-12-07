@@ -27,6 +27,10 @@ def _bounded_watch(command: str) -> bool:
     """Return whether `command` is one plain `llm-prompts watch` call with `--help` or a short `--timeout`."""
     if _SHELL_SYNTAX.intersection(command):
         return False
+    watch, pipe, reader = command.partition("|")
+    if pipe:
+        reader_is_plain = reader.split()[:1] in (["head"], ["tail"]) and not set(";&|<>()").intersection(reader)
+        return reader_is_plain and _bounded_watch(watch)
     lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
     lexer.whitespace_split = True
     lexer.commenters = ""
