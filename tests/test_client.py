@@ -65,7 +65,7 @@ def test_an_event_spawns_the_server_and_answers_as_in_process(client: Client, tm
     served = client.hook(stdin, tmp_path, CLINE_HOOKS_DATA_DIR=str(tmp_path / "served"))
 
     assert _outcome(served) == _outcome(expected)
-    assert client.socket_path.exists()
+    wait_for(client.socket_path.exists)
 
 
 def test_a_stdlib_named_file_in_the_cwd_does_not_stop_the_spawned_server(client: Client, tmp_path: Path) -> None:
@@ -84,7 +84,7 @@ def test_a_stdlib_named_file_in_the_cwd_does_not_stop_the_spawned_server(client:
         check=False,
     )
 
-    assert client.socket_path.exists()
+    wait_for(client.socket_path.exists)
     assert not (client.runtime / "cline-hooks" / install_key() / "server-unavailable").exists()
 
 
@@ -260,7 +260,7 @@ def test_a_spawned_server_binds_in_the_xdg_state_folder_of_the_client(client: Cl
     try:
         client.hook(_stdin("Stop"), tmp_path, XDG_RUNTIME_DIR="", LLM_PROMPTS_HOME="", XDG_STATE_HOME=str(state_home))
 
-        assert (state_home / "cline-hooks" / "run" / install_key() / "hook.sock").exists()
+        wait_for((state_home / "cline-hooks" / "run" / install_key() / "hook.sock").exists)
     finally:
         subprocess.run([sys.executable, "-m", "cline_hooks", "serve", "--stop"], env=env, check=False)
 
@@ -275,4 +275,4 @@ def test_the_server_setting_in_the_config_file_sends_the_event_to_the_server(
 
     client.hook(_stdin("Stop"), tmp_path, CLINE_HOOKS_SERVER="", CLINE_HOOKS_DATA_DIR=str(tmp_path / "served"))
 
-    assert client.socket_path.exists()
+    wait_for(client.socket_path.exists)
