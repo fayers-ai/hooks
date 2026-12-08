@@ -23,6 +23,7 @@ def _counts_path() -> Path:
 
 _COUNTS_TTL_SECONDS = 30 * 24 * 60 * 60
 COUNT_KINDS = ("agents", "skills", "commands", "blocks", "plugins")
+USAGE_KINDS = ("tool_wait_ms", "tokens")
 
 _pending: dict[str, dict[str, Counter[str]]] = {}
 
@@ -58,6 +59,19 @@ def flush_counts() -> None:
     _pending.clear()
 
 
+def set_usage(state_key: str, usage: dict[str, dict[str, int]]) -> None:
+    """Replace a session's stored usage with `usage`, written at once.
+
+    Args:
+        state_key: The session's state key.
+        usage: A number map per kind in `USAGE_KINDS`.
+    """
+    with updated_json(_counts_path(), cast("dict[str, Any]", {})) as sessions:
+        entry = sessions.setdefault(state_key, {})
+        entry["updated"] = time.time()
+        entry.update({kind: usage[kind] for kind in USAGE_KINDS if kind in usage})
+
+
 def _is_live(entry: object, now: float) -> bool:
     """Check whether a stored session entry is a map counted within the last 30 days.
 
@@ -74,9 +88,9 @@ def session_counts(state_key: str) -> dict[str, dict[str, int]]:
         state_key: The session's state key.
 
     Returns:
-        A count map per kind in `COUNT_KINDS`, each mapping a name to its count.
+        A count map per kind in `COUNT_KINDS` and `USAGE_KINDS`, each mapping a name to its number.
     """
-    totals: dict[str, Counter[str]] = {kind: Counter() for kind in COUNT_KINDS}
+    totals: dict[str, Counter[str]] = {kind: Counter() for kind in (*COUNT_KINDS, *USAGE_KINDS)}
     for key, entry in read_json(_counts_path(), cast("dict[str, Any]", {})).items():
         if isinstance(entry, dict) and (key == state_key or key.startswith(f"{state_key}:")):
             for kind, names in totals.items():

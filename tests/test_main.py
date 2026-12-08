@@ -643,6 +643,81 @@ class TestSessionCounts:
         flush.assert_called_once()
         assert json.loads(output[0])["cancel"] is True
 
+    def test_a_claude_code_session_end_stores_its_tool_waits_and_tokens_before_plugins_run(
+        self, use_plugins: Callable[..., None], tmp_path: Path
+    ) -> None:
+        seen: list[dict[str, dict[str, int]]] = []
+
+        class Reader(HooksPlugin):
+            def on_hook(self, hook_name: str, *, logger: logging.Logger, **kwargs: object) -> HookResult | None:
+                seen.append(session_counts(str(kwargs["task_id"])))
+                return None
+
+        use_plugins(Reader())
+        transcript = tmp_path / "session.jsonl"
+        transcript.write_text(
+            "\n".join(
+                json.dumps(entry)
+                for entry in [
+                    {
+                        "type": "assistant",
+                        "timestamp": "2026-01-01T00:00:00Z",
+                        "message": {
+                            "id": "m1",
+                            "content": [{"type": "tool_use", "id": "t1", "name": "Bash", "input": {}}],
+                            "usage": {"input_tokens": 3, "output_tokens": 4, "cache_creation_input_tokens": 5},
+                        },
+                    },
+                    {
+                        "type": "user",
+                        "timestamp": "2026-01-01T00:00:02Z",
+                        "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": ""}]},
+                    },
+                ]
+            )
+        )
+        payload: dict[str, object] = {
+            "hook_event_name": "SessionEnd",
+            "session_id": "task-1",
+            "cwd": str(tmp_path),
+            "transcript_path": str(transcript),
+            "reason": "other",
+        }
+
+        _run(payload, protocol=FRONTENDS_BY_NAME["claude-code"].protocol)
+        _run(payload, protocol=FRONTENDS_BY_NAME["claude-code"].protocol)
+
+        assert [(counts["tool_wait_ms"], counts["tokens"]) for counts in seen] == [
+            ({"Bash": 2000}, {"input": 3, "output": 4, "cache_write": 5})
+        ] * 2
+
+    def test_a_failed_transcript_scan_still_runs_the_session_end_plugins(
+        self, use_plugins: Callable[..., None], tmp_path: Path
+    ) -> None:
+        seen: list[str] = []
+
+        class Reader(HooksPlugin):
+            def on_hook(self, hook_name: str, *, logger: logging.Logger, **kwargs: object) -> HookResult | None:
+                seen.append(hook_name)
+                return None
+
+        use_plugins(Reader())
+        payload: dict[str, object] = {
+            "hook_event_name": "SessionEnd",
+            "session_id": "task-1",
+            "cwd": str(tmp_path),
+            "transcript_path": str(tmp_path / "session.jsonl"),
+            "reason": "other",
+        }
+
+        with patch(
+            "cline_hooks.frontends.claude_code.transcript.ClaudeCodeTranscriptReader.session_usage",
+            side_effect=TypeError("bad entry"),
+        ):
+            _run(payload, protocol=FRONTENDS_BY_NAME["claude-code"].protocol)
+
+        assert seen == ["SessionEnd"]
+
     def test_skips_a_stored_entry_that_is_not_a_map(self, use_plugins: Callable[..., None], tmp_path: Path) -> None:
         (tmp_path / "session-counts.json").write_text(json.dumps({"other": [1]}))
         use_plugins(Talker())

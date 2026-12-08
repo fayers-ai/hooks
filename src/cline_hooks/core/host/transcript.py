@@ -72,6 +72,18 @@ class TranscriptReader(ABC):
         """
         return None
 
+    def session_usage(self, transcript_path: str) -> dict[str, dict[str, int]] | None:
+        """Return the session's milliseconds waited per tool name and its token totals, with no other text.
+
+        Args:
+            transcript_path: Path to the transcript, as named by the payload.
+
+        Returns:
+            `{"tool_wait_ms": {tool: ms}, "tokens": {"input" | "output" | "cache_write": n}}`,
+            or None if this frontend's transcript carries no usage or cannot be read.
+        """
+        return None
+
     def is_teammate(self, transcript_path: str) -> bool:
         """Return True if the transcript belongs to an agent-team teammate running as its own session.
 
