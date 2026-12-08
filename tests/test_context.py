@@ -18,6 +18,7 @@ from cline_hooks.plugins.context_usage import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
 
     from tests.conftest import StubTranscript
 
@@ -147,3 +148,48 @@ class TestTaskStartReset:
             CanonicalHook.TASK_START, logger=logging.getLogger("test"), task_id="t", source=source
         )
         assert should_nudge_context("t", _BAND_SIZE) is renudges
+
+
+class TestSessionLengthNote:
+    @staticmethod
+    def _tool_use(**kwargs: object) -> HookResult | None:
+        return ContextUsagePlugin().on_hook(
+            CanonicalHook.POST_TOOL_USE, logger=logging.getLogger("test"), task_id="s", **kwargs
+        )
+
+    @staticmethod
+    def _notes(result: HookResult | None) -> list[str]:
+        return [n for n in (result.notes if result else []) if n.startswith("[session]")]
+
+    @staticmethod
+    def _config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str) -> None:
+        monkeypatch.setenv("LLM_PROMPTS_HOME", str(tmp_path))
+        (tmp_path / "llm-prompts" / "config").mkdir(parents=True)
+        (tmp_path / "llm-prompts" / "config" / "config.toml").write_text(text, encoding="utf-8")
+
+    def test_fires_once_past_the_turn_limit_and_again_after_compaction(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._config(tmp_path, monkeypatch, "[session]\ncompact_turns = 3\n")
+        assert [len(self._notes(self._tool_use())) for _ in range(5)] == [0, 0, 1, 0, 0]
+        ContextUsagePlugin().on_hook(
+            CanonicalHook.TASK_START, logger=logging.getLogger("test"), task_id="s", source="compact"
+        )
+        assert [len(self._notes(self._tool_use())) for _ in range(3)] == [0, 0, 1]
+
+    def test_fires_past_the_minute_limit(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        self._config(tmp_path, monkeypatch, "[session]\ncompact_minutes = 2\n")
+        clock = [1000.0]
+        monkeypatch.setattr("cline_hooks.plugins.context_usage._clock", lambda: clock[0])
+        assert self._notes(self._tool_use()) == []
+        clock[0] += 121
+        assert self._notes(self._tool_use()) == [
+            (
+                "[session] This session has run 2 turns over 2 minutes since its start or last compaction. "
+                "Compact at the next task boundary, and push more work to subagents."
+            )
+        ]
+
+    def test_never_fires_for_a_subagent(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        self._config(tmp_path, monkeypatch, "[session]\ncompact_turns = 1\n")
+        assert self._notes(self._tool_use(agent_id="sub")) == []
