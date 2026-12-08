@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import contextlib
 from dataclasses import dataclass
+from pathlib import Path
 import random
 import re
 from typing import TYPE_CHECKING
@@ -338,7 +339,7 @@ def _title_note(task_id: str, turn_count: int, transcript_path: object) -> list[
         return []
     if turn_count % _TITLE_NUDGE_INTERVAL != 1:
         return []
-    title = reader.session_title(transcript_path)
+    title = "" if turn_count == 1 and not Path(transcript_path).exists() else reader.session_title(transcript_path)
     if title is None:
         if _store.get(task_id).title_unreadable_noted:
             return []
