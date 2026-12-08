@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from cline_hooks.server import install_key
+from cline_hooks.state.files.config_file import config_file
 from tests.test_pi_extension import TEMPLATE, _run_harness
 from tests.test_server import Server
 
@@ -79,6 +80,25 @@ def test_a_started_event_is_answered_by_the_server_and_never_spawned(
     result, spawned = _run(tmp_path)
     assert {key: result[key] for key in expected} == expected
     assert not spawned
+
+
+@pytest.mark.parametrize(
+    ("switch", "served"),
+    [(None, True), ("0", False)],
+    ids=["setting-without-the-variable", "the-variable-wins"],
+)
+def test_the_server_setting_in_config_toml_sends_events_to_the_server(
+    server: Server, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, switch: str | None, served: bool
+) -> None:
+    if switch is None:
+        monkeypatch.delenv("CLINE_HOOKS_SERVER")
+    else:
+        monkeypatch.setenv("CLINE_HOOKS_SERVER", switch)
+    config_file().parent.mkdir(parents=True)
+    config_file().write_text("server = true\n", encoding="utf-8")
+    server.start(prelude=_RUN_REQUEST.format(body=_SERVED))
+    _, spawned = _run(tmp_path)
+    assert spawned is not served
 
 
 _RETRY = "from cline_hooks import server\nserver.MIN_V = 3\n"
