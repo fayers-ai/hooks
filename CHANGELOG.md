@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.14.0](https://github.com/fayers-ai/hooks/compare/v0.13.1...v0.14.0) (2026-12-08)
+
+
+### Features
+
+#### context
+
+* tell a long Claude Code main session to compact ([#485](https://github.com/fayers-ai/hooks/issues/485)) ([434119d](https://github.com/fayers-ai/hooks/commit/434119dd7fc6d720acc7bd242347a4ec5723f516))
+
+
+### Bug Fixes
+
+#### guards
+
+* list source dirs in the broad-search block and allow full reads of temp files ([#484](https://github.com/fayers-ai/hooks/issues/484)) ([7566997](https://github.com/fayers-ai/hooks/commit/756699706ac8e360ff54ce3401915d757e11444b))
+
+#### nudges
+
+* nudge for a title when a new session's transcript is not written yet ([#488](https://github.com/fayers-ai/hooks/issues/488)) ([0a912a2](https://github.com/fayers-ai/hooks/commit/0a912a267759be6d2e8257bc0864ac5e15539842))
+
+#### pi
+
+* read the server setting from config.toml ([#477](https://github.com/fayers-ai/hooks/issues/477)) ([b7ea65a](https://github.com/fayers-ai/hooks/commit/b7ea65ae49cfebd25d9dd1297a8de2bcf9a691be))
+
+#### server
+
+* restart the hook server when a plugin is installed ([#473](https://github.com/fayers-ai/hooks/issues/473)) ([fbd2267](https://github.com/fayers-ai/hooks/commit/fbd2267527ac2367dcd97dd96111f7dfedf6ce6f))
+* warn when the hook server allows an event it did not answer ([#474](https://github.com/fayers-ai/hooks/issues/474)) ([181712f](https://github.com/fayers-ai/hooks/commit/181712fce0f2c0297bb3924d77550eb201275104))
+
 ## [0.13.1](https://github.com/fayers-ai/hooks/compare/v0.13.0...v0.13.1) (2026-12-07)
 
 
