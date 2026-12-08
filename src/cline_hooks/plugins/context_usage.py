@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import time
+import tomllib
 from typing import TYPE_CHECKING
 
 from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent
@@ -8,6 +10,7 @@ from cline_hooks.core.protocol import get_protocol
 from cline_hooks.core.state import PluginStateStore
 from cline_hooks.core.vocabulary import CanonicalHook, TaskSource
 from cline_hooks.handlers.context.context_nudge import is_pi, with_team_clause
+from cline_hooks.state.tool_paths import tool_dir
 from cline_hooks.state.track.memory import memory_clause
 
 if TYPE_CHECKING:
@@ -19,13 +22,19 @@ CONTEXT_WORKER_THRESHOLD = 200_000
 CONTEXT_REDUCED_THRESHOLD = 300_000
 CONTEXT_DEGRADED_THRESHOLD = 500_000
 _PERCENT = 100
+_SECONDS_PER_MINUTE = 60
+_SESSION_LIMIT_DEFAULTS = {"compact_turns": 300, "compact_minutes": 120}
+_clock = time.time
 
 
 @dataclass
 class _ContextState:
-    """Per-session record of the highest context-token band already nudged."""
+    """Per-session record of the highest context-token band already nudged, and the session's length."""
 
     band: int | None = None
+    started_at: float | None = None
+    turns: int = 0
+    session_noted: bool = False
 
 
 _store: PluginStateStore[_ContextState] = PluginStateStore("context-state.json", _ContextState)
@@ -78,6 +87,57 @@ def reset(task_id: str) -> None:
         task_id: The session or task identifier.
     """
     _store.reset(task_id)
+
+
+_SESSION_NOTE = (
+    "[session] This session has run {turns} turns over {minutes} minutes since its start or last compaction. "
+    "Compact at the next task boundary, and push more work to subagents."
+)
+
+
+def _session_limits() -> tuple[int, int]:
+    """Return `compact_turns` and `compact_minutes` from `[session]` in the llm-prompts `config.toml`.
+
+    A missing, unreadable or invalid value gets its default.
+    """
+    try:
+        table = tomllib.loads((tool_dir("llm-prompts", "config") / "config.toml").read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        table = {}
+    session = table.get("session")
+    session = session if isinstance(session, dict) else {}
+
+    def limit(key: str) -> int:
+        value = session.get(key)
+        if isinstance(value, int) and not isinstance(value, bool) and value >= 1:
+            return value
+        return _SESSION_LIMIT_DEFAULTS[key]
+
+    return limit("compact_turns"), limit("compact_minutes")
+
+
+def session_note(task_id: str) -> str | None:
+    """Count a main-session tool call and return the session-length note once the session runs long.
+
+    Fires once per session start or compaction, when the session passes either `[session]` limit.
+
+    Returns:
+        The note, or None when the session is still short or already got it.
+    """
+    turn_limit, minute_limit = _session_limits()
+    now = _clock()
+
+    def decide(state: _ContextState) -> str | None:
+        if state.started_at is None:
+            state.started_at = now
+        state.turns += 1
+        minutes = int((now - state.started_at) // _SECONDS_PER_MINUTE)
+        if state.session_noted or (state.turns < turn_limit and minutes < minute_limit):
+            return None
+        state.session_noted = True
+        return _SESSION_NOTE.format(turns=state.turns, minutes=minutes)
+
+    return _store.update(task_id, decide)
 
 
 _CONTEXT_STATUS = "CONTEXT STATUS: ~{tokens:,} tokens in use."
@@ -186,6 +246,25 @@ def _token_count(kwargs: dict[str, object]) -> int | None:
     return get_protocol().transcript.context_tokens(transcript_path)
 
 
+def _notes(hook_name: str, task_id: str, kwargs: dict[str, object]) -> list[str | None]:
+    """Return the session-length note of a main session's tool call, then the context-usage note."""
+    notes = []
+    if hook_name == CanonicalHook.POST_TOOL_USE and not is_subagent(kwargs) and not is_pi():
+        notes.append(session_note(task_id))
+    token_count = _token_count(kwargs)
+    if token_count is not None:
+        context_window = kwargs.get("context_window")
+        notes.append(
+            context_note(
+                task_id,
+                token_count,
+                is_subagent=is_subagent(kwargs),
+                context_window=context_window if isinstance(context_window, int) else None,
+            )
+        )
+    return notes
+
+
 class ContextUsagePlugin(HooksPlugin):
     """Emits the per-band context-usage tier note on tool use and user prompts."""
 
@@ -221,17 +300,8 @@ class ContextUsagePlugin(HooksPlugin):
             return None
         if hook_name == CanonicalHook.POST_TOOL_USE and kwargs.get("parent_tool_call_id"):
             return None
-        token_count = _token_count(kwargs)
-        if token_count is None:
+        notes = [note for note in _notes(hook_name, task_id, kwargs) if note is not None]
+        if not notes:
             return None
-        context_window = kwargs.get("context_window")
-        note = context_note(
-            task_id,
-            token_count,
-            is_subagent=is_subagent(kwargs),
-            context_window=context_window if isinstance(context_window, int) else None,
-        )
-        if note is None:
-            return None
-        logger.debug("Emitted context-usage note")
-        return HookResult(notes=[note])
+        logger.debug("Emitted context-usage notes")
+        return HookResult(notes=notes)
