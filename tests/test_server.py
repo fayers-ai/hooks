@@ -382,13 +382,33 @@ def _patch_hook(body: str) -> str:
     )
 
 
-@pytest.mark.parametrize("crash", ["os._exit(1)", "os.abort()"])
-def test_a_crashing_child_gives_eof_after_the_ack_at_once(server: Server, tmp_path: Path, crash: str) -> None:
-    prelude = "import resource\nresource.setrlimit(resource.RLIMIT_CORE, (resource.RLIM_INFINITY,) * 2)\n"
-    server.start(prelude=prelude + _patch_hook(crash + "\n"))
+def test_a_child_that_exits_without_a_reply_gives_eof_after_the_ack_at_once(server: Server, tmp_path: Path) -> None:
+    server.start(prelude=_patch_hook("os._exit(1)\n"))
     started = time.monotonic()
 
     assert request(server.socket_path, _allow_stdin(), server.env, tmp_path) == (_ACK, None)
+    assert time.monotonic() - started < _START_SECONDS
+
+
+def _killed(signum: signal.Signals) -> str:
+    return f"The hook server's hook process was killed by signal {signum} ({signal.strsignal(signum)}).\n"
+
+
+@pytest.mark.parametrize(
+    ("crash", "signum"),
+    [("os.abort()", signal.SIGABRT), ("os.kill(os.getpid(), signal.SIGXCPU)", signal.SIGXCPU)],
+)
+def test_a_child_killed_by_a_signal_fails_naming_the_signal(
+    server: Server, tmp_path: Path, crash: str, signum: signal.Signals
+) -> None:
+    prelude = "import resource, signal\nresource.setrlimit(resource.RLIMIT_CORE, (resource.RLIM_INFINITY,) * 2)\n"
+    server.start(prelude=prelude + _patch_hook(f"signal.signal(signal.SIGXCPU, signal.SIG_DFL)\n{crash}\n"))
+    started = time.monotonic()
+
+    first, reply = request(server.socket_path, _allow_stdin(), server.env, tmp_path)
+
+    assert first == _ACK
+    assert reply == {"code": 1, "stdout": "", "stderr": _killed(signum)}
     assert time.monotonic() - started < _START_SECONDS
 
 
@@ -419,7 +439,11 @@ def test_a_child_past_its_deadline_is_killed(server: Server, tmp_path: Path) -> 
     server.start(prelude=prelude + _patch_hook("time.sleep(60)\n"))
     started = time.monotonic()
 
-    assert request(server.socket_path, _allow_stdin(), server.env, tmp_path) == (_ACK, None)
+    first, reply = request(server.socket_path, _allow_stdin(), server.env, tmp_path)
+
+    assert first == _ACK
+    assert reply is not None
+    assert reply["stderr"] == _killed(signal.SIGKILL)
     assert time.monotonic() - started < _START_SECONDS
 
 

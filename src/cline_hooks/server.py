@@ -306,13 +306,12 @@ def _child(conn: socket.socket, inherited: list[int], server: _Server) -> NoRetu
             os.close(fd)
     with contextlib.suppress(OSError):
         os.setpgid(0, 0)
-    status = 0
     try:
         _answer(conn, server)
     except BaseException:
         logger.exception("The hook server child failed")
-        status = 1
-    os._exit(status)
+        os._exit(1)
+    os._exit(0)
 
 
 def _peer_uid(conn: socket.socket) -> int:
@@ -337,11 +336,9 @@ class _Server:
         self.children: dict[int, tuple[socket.socket, float]] = {}
         self.stopping = False
         self.idle_since = time.monotonic()
-        self.wake_read, self.wake_write = os.pipe()
-        for fd in (self.wake_read, self.wake_write):
-            os.set_blocking(fd, False)
-        self.records: tuple[str, list[Path]] = ("", [])
-        self.fingerprint = ""
+        self.wake_read, self.wake_write = os.pipe2(os.O_NONBLOCK | os.O_CLOEXEC)
+        self.records = fingerprint_files()
+        self.fingerprint = fingerprint(*self.records)
         signal.set_wakeup_fd(self.wake_write)
         signal.signal(signal.SIGCHLD, lambda *_: None)
         signal.signal(signal.SIGTERM, self._on_term)
@@ -360,8 +357,6 @@ class _Server:
 
     def run(self) -> None:
         """Serve until stopped, idle for 30 minutes or stale, then wait for the running children."""
-        self.records = fingerprint_files()
-        self.fingerprint = fingerprint(*self.records)
         while True:
             if self.stopping:
                 self.shutdown()
@@ -440,13 +435,18 @@ class _Server:
     def _reap(self) -> None:
         while self.children:
             try:
-                pid, _status = os.waitpid(-1, os.WNOHANG)
+                pid, status = os.waitpid(-1, os.WNOHANG)
             except ChildProcessError:
                 pid = 0
             if pid == 0:
                 return
             conn, _deadline = self.children.pop(pid, (None, 0.0))
             if conn is not None:
+                if os.WIFSIGNALED(status):
+                    killed = f"killed by signal {os.WTERMSIG(status)} ({signal.strsignal(os.WTERMSIG(status))})"
+                    logger.warning("The hook server child %d was %s", pid, killed)
+                    with contextlib.suppress(OSError):
+                        _reply(conn, 1, "", f"The hook server's hook process was {killed}.\n")
                 conn.close()
             self.idle_since = time.monotonic()
 
