@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING, cast
 
+from cline_hooks.core.host.git import source_directories
 from cline_hooks.core.plugin import HookResult, HooksPlugin
 from cline_hooks.core.vocabulary import PluginScope
 from cline_hooks.handlers.commands import extract_commands, gh_post_body_sources, is_git_push, parse_command
@@ -120,6 +121,7 @@ def _pre_shell_guard(logger: logging.Logger, **kwargs: object) -> HookResult | N
             "fd": "fd <pattern> <directory>",
             "fdfind": "fdfind <pattern> <directory>",
         }.get(scope.tool, "rg <pattern> <directory>")
+        sources = ", ".join(f"`{directory}`" for directory in source_directories(session_cwd))
         return HookResult(
             block=(
                 f"`{scope.tool}` would recursively search `{', '.join(scope.roots)}`, which is the "
@@ -127,6 +129,7 @@ def _pre_shell_guard(logger: logging.Logger, **kwargs: object) -> HookResult | N
                 f"{MAX_SCAN_SECONDS}s to list. MUST narrow the search path to the specific repo or "
                 f"package directory you need, or bound the depth (e.g. `find -maxdepth 2`, "
                 f"`rg --max-depth 2`). MUST run `{search_instead}`."
+                f"{f' The repo has these source directories: {sources}.' if sources else ''}"
             )
         )
     return None

@@ -107,6 +107,20 @@ class TestOversizedSearchGuard:
         assert result is not None
         assert result.updated_input == {"command": "rg foo /fake/repo"}
 
+    def test_block_lists_the_repo_source_directories(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        for name in ("src/a.py", "tests/b.py", ".github/c.yml", "README.md"):
+            (tmp_path / name).parent.mkdir(exist_ok=True)
+            (tmp_path / name).touch()
+        git = ["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run([*git, "init", "-q"], check=True)
+        subprocess.run([*git, "add", "."], check=True)
+        subprocess.run([*git, "commit", "-qm", "x"], check=True)
+        monkeypatch.setattr(search_scope_module, "MAX_SCAN_ENTRIES", 3)
+        result = _pre_shell("rg foo", [str(tmp_path)])
+        assert result is not None
+        assert result.block is not None
+        assert f"source directories: `{tmp_path / 'src'}`, `{tmp_path / 'tests'}`." in result.block
+
     @pytest.mark.parametrize("start_directory", ["ignored", ".hidden"])
     def test_blocks_a_search_whose_workspace_root_would_skip_the_starting_directory(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, start_directory: str

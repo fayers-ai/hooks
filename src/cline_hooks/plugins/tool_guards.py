@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections import Counter
 from pathlib import Path
+import tempfile
 from typing import TYPE_CHECKING, Any, cast
 
 from cline_hooks.core.parameters import (
@@ -35,6 +36,7 @@ _BINARY_EXTENSIONS = frozenset({
     ".pdf",
     ".zip",
 })
+_SCRATCH_DIR = Path(tempfile.gettempdir()).resolve()
 _EMOJI_THRESHOLD = 0x7F
 _PROSE_EXTENSIONS = frozenset({".md", ".mdc", ".rst", ".txt"})
 
@@ -103,7 +105,7 @@ def _plan_mode_respond_guard(logger: logging.Logger, parameters: dict[str, Any])
 
 
 def _read_guard(logger: logging.Logger, parameters: dict[str, Any], *, in_lead: bool) -> HookResult | None:
-    """Block reading a file that's too large to read in full.
+    """Block reading a file that's too large to read in full, outside the temp directory.
 
     Args:
         logger: This plugin's hook-scoped child logger.
@@ -120,7 +122,7 @@ def _read_guard(logger: logging.Logger, parameters: dict[str, Any], *, in_lead: 
         return None
     path = Path(params.path)
     try:
-        if _is_binary_file(path):
+        if path.resolve().is_relative_to(_SCRATCH_DIR) or _is_binary_file(path):
             return None
         text = path.read_text(encoding="utf-8", errors="replace")
     except OSError:

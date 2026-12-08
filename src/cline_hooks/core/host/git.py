@@ -41,3 +41,10 @@ def repo_root(directory: str | Path) -> Path | None:
     """Return the top of the work tree holding a directory, or None outside any work tree."""
     top = run_git(directory, "rev-parse", "--show-toplevel")
     return Path(top.strip()) if top and top.strip() else None
+
+
+def source_directories(directory: str | Path) -> list[Path]:
+    """Return the committed, non-hidden top-level directories of the work tree holding a directory."""
+    top = repo_root(directory)
+    names = (run_git(top, "ls-tree", "-d", "--name-only", "HEAD") or "").splitlines() if top else []
+    return [top / name for name in names if top and not name.startswith(".")]
