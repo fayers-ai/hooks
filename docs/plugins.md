@@ -169,3 +169,7 @@ Parse a shell command with `parse_command` from `cline_hooks.handlers.commands`,
 | `commands` | The slash command a user message starts with, without the `/` | Slash commands |
 | `blocks` | The class name of the blocking plugin | Blocked calls |
 | `plugins` | `<PluginClass>:<hook or scope name>` | Plugin results that were not `None` |
+| `tool_wait_ms` | The tool name, or `other` for a name that is not 1 to 64 letters, digits or `_.:-` | Milliseconds from each call to its result |
+| `tokens` | `input`, `output` or `cache_write` | Model tokens |
+
+At `SessionEnd`, a frontend whose transcript reader implements `session_usage` (Claude Code) replaces `tool_wait_ms` and `tokens` with the totals of the session's transcript and its subagents' transcripts, before plugins run. They hold only tool names and numbers.

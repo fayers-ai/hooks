@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from collections import Counter
+from datetime import datetime
 from itertools import islice
 import json
 import logging
 from pathlib import Path
+import re
 from typing import Any
 
 from cline_hooks.core.host.transcript import TranscriptReader, latest_entry_field, parse_entry, read_entries
@@ -74,6 +77,28 @@ class ClaudeCodeTranscriptReader(TranscriptReader):
             The title, "" if none is set, or None if the file is unreadable.
         """
         return latest_entry_field(transcript_path, "custom-title", "customTitle")
+
+    def session_usage(self, transcript_path: str) -> dict[str, dict[str, int]] | None:
+        """Return the milliseconds waited per tool name and the token totals of a session and its subagents.
+
+        A tool's wait runs from its tool_use entry to its tool_result entry. Claude Code repeats
+        one model call's usage on each of its content entries, so tokens count once per message id.
+
+        Args:
+            transcript_path: Path to the main session's transcript JSONL file.
+
+        Returns:
+            The usage, or None if a transcript is unreadable.
+        """
+        path = Path(transcript_path)
+        tally = _UsageTally()
+        for transcript in (path, *sorted(path.with_suffix("").glob("subagents/*.jsonl"))):
+            try:
+                lines = transcript.read_text(encoding="utf-8").splitlines()
+            except (OSError, UnicodeDecodeError):
+                return None
+            tally.add([entry for line in lines if (entry := parse_entry(line)) is not None])
+        return {"tool_wait_ms": dict(tally.waits), "tokens": {name: tally.tokens[name] for name in _TOKEN_FIELDS}}
 
     def is_teammate(self, transcript_path: str) -> bool:
         """Return True if the transcript's first message entry carries a team and agent name.
@@ -185,6 +210,67 @@ class ClaudeCodeTranscriptReader(TranscriptReader):
             )
 
         return "\n".join(texts)
+
+
+_TOKEN_FIELDS = {"input": "input_tokens", "output": "output_tokens", "cache_write": "cache_creation_input_tokens"}
+
+
+_TOOL_NAME = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
+
+
+class _UsageTally:
+    """Tool waits by tool name and token totals by `_TOKEN_FIELDS` name, counting each message and tool call once."""
+
+    def __init__(self) -> None:
+        self.waits: Counter[str] = Counter()
+        self.tokens: Counter[str] = Counter()
+        self._started: dict[str, tuple[str, datetime]] = {}
+        self._seen: set[str] = set()
+
+    def add(self, entries: list[dict[str, Any]]) -> None:
+        """Add one transcript's entries."""
+        for entry in entries:
+            message = entry.get("message")
+            if not isinstance(message, dict):
+                continue
+            if (at := _timestamp(entry)) is not None and isinstance(content := message.get("content"), list):
+                self._add_waits([block for block in content if isinstance(block, dict)], at)
+            usage = message.get("usage")
+            if entry.get("type") == "assistant" and isinstance(usage, dict) and self._first(message.get("id")):
+                usage = _main_thread_usage(usage)
+                self.tokens.update({
+                    name: value for name, field in _TOKEN_FIELDS.items() if isinstance(value := usage.get(field), int)
+                })
+
+    def _first(self, key: object) -> bool:
+        """Return False for a string key seen before, else note a string key and return True."""
+        if not isinstance(key, str):
+            return True
+        if key in self._seen:
+            return False
+        self._seen.add(key)
+        return True
+
+    def _add_waits(self, blocks: list[dict[str, Any]], at: datetime) -> None:
+        """Note each tool_use block's start, and add the wait of each tool_result block's tool to its name."""
+        for block in blocks:
+            tool_id = block.get("id")
+            if block.get("type") == "tool_use" and isinstance(tool_id, str) and self._first(f"tool:{tool_id}"):
+                name = block.get("name")
+                self._started[tool_id] = (name if isinstance(name, str) and _TOOL_NAME.fullmatch(name) else "other", at)
+            elif block.get("type") == "tool_result" and (
+                begun := self._started.pop(str(block.get("tool_use_id")), None)
+            ):
+                self.waits[begun[0]] += round((at - begun[1]).total_seconds() * 1000)
+
+
+def _timestamp(entry: dict[str, Any]) -> datetime | None:
+    """Return an entry's ISO timestamp, or None if it has none, it does not parse or it has no time zone."""
+    try:
+        at = datetime.fromisoformat(str(entry["timestamp"]))
+    except (KeyError, ValueError):
+        return None
+    return at if at.tzinfo is not None else None
 
 
 def _subagent_path(transcript_path: str, agent_id: str) -> Path:

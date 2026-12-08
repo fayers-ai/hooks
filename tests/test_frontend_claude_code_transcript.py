@@ -396,3 +396,103 @@ class TestGetSubagentReport:
             encoding="utf-8",
         )
         assert get_subagent_report(transcript_path, "sub1") == "kept"
+
+
+def _timed_tool_use(at: str, tool_id: str, name: str, message_id: str, **usage: int) -> dict[str, Any]:
+    return {
+        "type": "assistant",
+        "timestamp": at,
+        "message": {
+            "id": message_id,
+            "role": "assistant",
+            "content": [{"type": "tool_use", "id": tool_id, "name": name, "input": {"command": "git push secret"}}],
+            "usage": usage,
+        },
+    }
+
+
+def _timed_tool_result(at: str, tool_id: str) -> dict[str, Any]:
+    return {
+        "type": "user",
+        "timestamp": at,
+        "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": tool_id, "content": "/home/x"}]},
+    }
+
+
+class TestSessionUsage:
+    def test_sums_tool_waits_and_tokens_of_the_session_and_its_subagents(self, tmp_path: Path) -> None:
+        usage = {"input_tokens": 10, "output_tokens": 5, "cache_creation_input_tokens": 100}
+        transcript_path = _write_jsonl(
+            tmp_path / "session.jsonl",
+            [
+                _timed_tool_use("2026-01-01T00:00:00.000Z", "t1", "Bash", "m1", **usage),
+                _timed_tool_use("2026-01-01T00:00:00.000Z", "t2", "Read", "m1", **usage),
+                _timed_tool_result("2026-01-01T00:00:01.500Z", "t1"),
+                _timed_tool_result("2026-01-01T00:00:00.250Z", "t2"),
+                _timed_tool_use("2026-01-01T00:00:02.000Z", "t3", "Bash", "m2", input_tokens=1, output_tokens=2),
+                _timed_tool_result("2026-01-01T00:00:02.500Z", "t3"),
+                _timed_tool_use("2026-01-01T00:00:03.000Z", "t4", "Bash", "m3"),
+            ],
+        )
+        (tmp_path / "session" / "subagents").mkdir(parents=True)
+        _write_jsonl(
+            tmp_path / "session" / "subagents" / "agent-sub1.jsonl",
+            [
+                _timed_tool_use("2026-01-01T00:00:00.000Z", "s1", "Grep", "m9", output_tokens=4),
+                _timed_tool_result("2026-01-01T00:00:00.100Z", "s1"),
+            ],
+        )
+
+        assert _reader.session_usage(transcript_path) == {
+            "tool_wait_ms": {"Bash": 2000, "Read": 250, "Grep": 100},
+            "tokens": {"input": 11, "output": 11, "cache_write": 100},
+        }
+
+    def test_puts_a_tool_name_that_is_not_an_identifier_under_other(self, tmp_path: Path) -> None:
+        transcript_path = _write_jsonl(
+            tmp_path / "session.jsonl",
+            [
+                _timed_tool_use("2026-01-01T00:00:00Z", "t1", "rm -rf /home/x", "m1"),
+                _timed_tool_use("2026-01-01T00:00:00Z", "t2", "mcp__memory__search_nodes", "m1"),
+                _timed_tool_result("2026-01-01T00:00:01Z", "t1"),
+                _timed_tool_result("2026-01-01T00:00:01Z", "t2"),
+            ],
+        )
+
+        usage = _reader.session_usage(transcript_path)
+
+        assert usage is not None
+        assert usage["tool_wait_ms"] == {"other": 1000, "mcp__memory__search_nodes": 1000}
+
+    def test_counts_a_message_shared_with_a_subagent_transcript_once(self, tmp_path: Path) -> None:
+        entries = [
+            _timed_tool_use("2026-01-01T00:00:00Z", "t1", "Bash", "m1", output_tokens=4),
+            _timed_tool_result("2026-01-01T00:00:01Z", "t1"),
+        ]
+        transcript_path = _write_jsonl(tmp_path / "session.jsonl", entries)
+        (tmp_path / "session" / "subagents").mkdir(parents=True)
+        _write_jsonl(tmp_path / "session" / "subagents" / "agent-sub1.jsonl", entries)
+
+        assert _reader.session_usage(transcript_path) == {
+            "tool_wait_ms": {"Bash": 1000},
+            "tokens": {"input": 0, "output": 4, "cache_write": 0},
+        }
+
+    def test_skips_list_message_ids_and_naive_timestamps(self, tmp_path: Path) -> None:
+        listed = _timed_tool_use("2026-01-01T00:00:00Z", "t1", "Bash", "m1", output_tokens=4)
+        listed["message"]["id"] = ["m1"]
+        transcript_path = _write_jsonl(
+            tmp_path / "session.jsonl",
+            [listed, _timed_tool_result("2026-01-01T00:00:01", "t1")],
+        )
+
+        assert _reader.session_usage(transcript_path) == {
+            "tool_wait_ms": {},
+            "tokens": {"input": 0, "output": 4, "cache_write": 0},
+        }
+
+    def test_an_unreadable_transcript_returns_none(self, tmp_path: Path) -> None:
+        transcript = tmp_path / "session.jsonl"
+        transcript.write_bytes(b"\xff\xfe not utf-8\n")
+
+        assert _reader.session_usage(str(transcript)) is None
