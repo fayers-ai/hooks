@@ -77,11 +77,18 @@ def test_a_new_task_starts_the_count_again(tmp_path: Path) -> None:
 
 
 def test_an_unreadable_transcript_gets_one_note_and_no_more(tmp_path: Path) -> None:
+    unreadable = str(tmp_path)
+    first = _title_note(unreadable)
+    assert first is not None
+    assert "cannot read" in first
+    assert [_title_note(unreadable) for _ in range(40)] == [None] * 40
+
+
+def test_a_transcript_not_written_yet_on_the_first_prompt_gets_the_nudge(tmp_path: Path) -> None:
     missing = str(tmp_path / "missing.jsonl")
     first = _title_note(missing)
     assert first is not None
-    assert "cannot read" in first
-    assert [_title_note(missing) for _ in range(40)] == [None] * 40
+    assert "/rename" in first
 
 
 def test_a_frontend_without_session_titles_is_never_nudged(tmp_path: Path) -> None:
