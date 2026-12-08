@@ -640,6 +640,12 @@ class TestDelegationNudgeIntegration:
 
 
 class TestLargeFileReadGuard:
+    def test_long_scratch_file_is_allowed(self, scratch_dir: Path) -> None:
+        scratch_dir.mkdir()
+        file_path = scratch_dir / "cr-guide-1.md"
+        file_path.write_text("\n" * 1001)
+        assert _run("read_file", {"path": str(file_path)}) is None
+
     @pytest.mark.parametrize("params", [{}, {"start_line": 1}])
     def test_long_file_without_range_is_blocked(self, tmp_path: Path, params: dict[str, int]) -> None:
         file_path = tmp_path / "long.txt"

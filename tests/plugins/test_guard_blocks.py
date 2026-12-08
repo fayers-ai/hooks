@@ -91,7 +91,9 @@ def _locked_by_another_session(tmp_path: Path, _env: pytest.MonkeyPatch) -> Path
     return repo
 
 
-def _large_file(tmp_path: Path, _env: pytest.MonkeyPatch) -> Path:
+def _large_file(tmp_path: Path, env: pytest.MonkeyPatch) -> Path:
+    (tmp_path / "scratch").mkdir()
+    env.setenv("TMPDIR", str(tmp_path / "scratch"))
     (tmp_path / "big.txt").write_text("line\n" * 1500)
     return tmp_path
 

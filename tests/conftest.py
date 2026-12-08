@@ -21,6 +21,7 @@ from cline_hooks.core.plugin import HooksPlugin, _plugin_cache, hookspec, plugin
 from cline_hooks.core.protocol import HookRegistration, Protocol, RawPayload, get_protocol, set_protocol
 import cline_hooks.core.state as core_state_module
 from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool
+from cline_hooks.plugins import tool_guards
 from cline_hooks.settings import DEPRECATED_ENV, load_settings
 from cline_hooks.state.files.config_file import config_file, env_name
 from cline_hooks.state.paths import get_data_dir
@@ -225,6 +226,14 @@ def isolate_state_files(mocker: MockerFixture, tmp_path: Path, monkeypatch: pyte
     yield
     get_data_dir.cache_clear()
     load_settings.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def scratch_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Point the read guard's temp directory at a folder other tests' files are not in."""
+    scratch = tmp_path / "scratch"
+    monkeypatch.setattr(tool_guards, "_SCRATCH_DIR", scratch)
+    return scratch
 
 
 @pytest.fixture(autouse=True)
