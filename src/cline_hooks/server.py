@@ -211,9 +211,9 @@ def _read_request(conn: socket.socket, max_bytes: int) -> dict[str, Any] | None:
     return request if valid else None
 
 
-def _reply(conn: socket.socket, code: int, stdout: str, stderr: str) -> None:
+def _reply(conn: socket.socket, code: int, stdout: str, stderr: str, *, flags: int = 0) -> None:
     body = json.dumps({"code": code, "stdout": stdout, "stderr": stderr}).encode()
-    conn.sendall(_LENGTH.pack(len(body)) + body)
+    conn.sendall(_LENGTH.pack(len(body)) + body, flags)
 
 
 def _exit_code(error: SystemExit) -> int:
@@ -337,8 +337,6 @@ class _Server:
         self.stopping = False
         self.idle_since = time.monotonic()
         self.wake_read, self.wake_write = os.pipe2(os.O_NONBLOCK | os.O_CLOEXEC)
-        self.records = fingerprint_files()
-        self.fingerprint = fingerprint(*self.records)
         signal.set_wakeup_fd(self.wake_write)
         signal.signal(signal.SIGCHLD, lambda *_: None)
         signal.signal(signal.SIGTERM, self._on_term)
@@ -357,6 +355,8 @@ class _Server:
 
     def run(self) -> None:
         """Serve until stopped, idle for 30 minutes or stale, then wait for the running children."""
+        self.records = fingerprint_files()
+        self.fingerprint = fingerprint(*self.records)
         while True:
             if self.stopping:
                 self.shutdown()
@@ -446,7 +446,9 @@ class _Server:
                     killed = f"killed by signal {os.WTERMSIG(status)} ({signal.strsignal(os.WTERMSIG(status))})"
                     logger.warning("The hook server child %d was %s", pid, killed)
                     with contextlib.suppress(OSError):
-                        _reply(conn, 1, "", f"The hook server's hook process was {killed}.\n")
+                        _reply(
+                            conn, 1, "", f"The hook server's hook process was {killed}.\n", flags=socket.MSG_DONTWAIT
+                        )
                 conn.close()
             self.idle_since = time.monotonic()
 

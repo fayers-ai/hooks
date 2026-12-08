@@ -82,7 +82,8 @@ class Server:
         """Start the server, first running `prelude`, which patches it, where given."""
         command = ["-m", "cline_hooks", "serve"] if prelude is None else ["-c", textwrap.dedent(prelude) + _SERVE]
         self.process = subprocess.Popen([sys.executable, *command], env=self.env)
-        wait_for((socket_path or self.socket_path).exists)
+        lock_path = (socket_path or self.socket_path).with_name("hook.lock")
+        wait_for(lambda: lock_path.exists() and lock_path.read_text())
 
     def stop(self) -> None:
         if self.process is not None and self.process.poll() is None:
@@ -442,8 +443,7 @@ def test_a_child_past_its_deadline_is_killed(server: Server, tmp_path: Path) -> 
     first, reply = request(server.socket_path, _allow_stdin(), server.env, tmp_path)
 
     assert first == _ACK
-    assert reply is not None
-    assert reply["stderr"] == _killed(signal.SIGKILL)
+    assert reply == {"code": 1, "stdout": "", "stderr": _killed(signal.SIGKILL)}
     assert time.monotonic() - started < _START_SECONDS
 
 
