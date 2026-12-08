@@ -14,27 +14,28 @@ concurrency:
 
 jobs:
   plan:
-    if: github.event_name == 'merge_group'
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
       pull-requests: read
     outputs:
       skip-test: ${{ steps.tree.outputs.skip-test }}
+      same: ${{ steps.tested.outputs.same }}
+      tree: ${{ steps.tested.outputs.tree }}
     steps:
+      - id: tested
+        uses: fayers-ai/ci/.github/actions/tested-tree@main
       # A merge group whose tree matches its PR head skips the test job, as the PR run tested that tree.
       - id: tree
+        if: github.event_name == 'merge_group' && steps.tested.outputs.same == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ github.event.merge_group.head_sha }}
           GROUP_REF: ${{ github.event.merge_group.head_ref }}
         run: |
-          tree() { gh api "repos/$REPO/commits/$1" --jq .commit.tree.sha; }
           pr="$(printf '%s' "$GROUP_REF" | sed -n 's|.*/pr-\([0-9][0-9]*\)-[0-9a-f]*$|\1|p')"
-          [ -n "$pr" ] || exit 0
-          head="$(gh api "repos/$REPO/pulls/$pr" --jq 'select(.head.ref != "release-please--branches--main") | .head.sha')"
-          if [ -n "$head" ] && [ "$(tree "$HEAD_SHA")" = "$(tree "$head")" ]; then
+          if [ "$(gh api "repos/$REPO/pulls/$pr" --jq .head.ref)" != "release-please--branches--main" ]; then
             echo "skip-test=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -43,14 +44,42 @@ jobs:
     if: ${{ !cancelled() && github.head_ref != 'release-please--branches--main' && needs.plan.outputs.skip-test != 'true' }}
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
       pull-requests: write
+    env:
+      COVERAGE_ARTIFACT: coverage-${{ needs.plan.outputs.tree }}
     steps:
       - uses: actions/checkout@v7
+      # A push the merge queue already tested reuses that tree's coverage instead of running the tests.
+      - id: tested-coverage
+        if: github.event_name == 'push' && needs.plan.outputs.same == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$COVERAGE_ARTIFACT" --jq '[.artifacts[] | select(.expired | not)][0].workflow_run.id // empty')"
+          echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v8
+        if: steps.tested-coverage.outputs.run-id != ''
+        with:
+          name: ${{ env.COVERAGE_ARTIFACT }}
+          run-id: ${{ steps.tested-coverage.outputs.run-id }}
+          github-token: ${{ github.token }}
       - uses: fayers-ai/ci/.github/actions/setup@main
+        if: steps.tested-coverage.outputs.run-id == ''
       - run: just ci
+        if: steps.tested-coverage.outputs.run-id == ''
+      - uses: actions/upload-artifact@v7
+        if: steps.tested-coverage.outputs.run-id == '' && needs.plan.outputs.tree != ''
+        with:
+          name: ${{ env.COVERAGE_ARTIFACT }}
+          path: .coverage
+          include-hidden-files: true
+          if-no-files-found: error
       - uses: fayers-ai/ci/.github/actions/repo-refs@main
+        if: steps.tested-coverage.outputs.run-id == ''
       - uses: fayers-ai/ci/.github/actions/prompt-check@main
+        if: steps.tested-coverage.outputs.run-id == ''
         with:
           prompts-root: src/cline_hooks/prompts
       - uses: py-cov-action/python-coverage-comment-action@v4.7
