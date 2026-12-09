@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 import importlib
 import importlib.metadata
-import inspect
 import logging
 import pkgutil
 import re
@@ -154,6 +154,39 @@ def _agent_info(kwargs: Mapping[str, object]) -> AgentInfo | None:
     return AgentInfo(agent_type, agent_id or None, parent_task_id, is_teammate)
 
 
+_workspace_roots: ContextVar[list[str] | None] = ContextVar("workspace_roots", default=None)
+
+
+@contextmanager
+def workspace(workspace_roots: list[str]) -> Generator[None, None, None]:
+    """Skip, while active, each plugin whose `applies` is False for these workspace roots.
+
+    Args:
+        workspace_roots: The workspace roots of the hook being handled.
+
+    Yields:
+        None, while the workspace is active.
+    """
+    token = _workspace_roots.set(workspace_roots)
+    try:
+        yield
+    finally:
+        _workspace_roots.reset(token)
+
+
+def applies_here(plugin: HooksPlugin) -> bool:
+    """Return whether a plugin applies to the active workspace, which is every plugin outside one.
+
+    Args:
+        plugin: The plugin to check.
+
+    Returns:
+        False only when a workspace is active and the plugin's `applies` returns False for it.
+    """
+    roots = _workspace_roots.get()
+    return roots is None or plugin.applies(roots)
+
+
 def collect_hook_results(plugins: list[HooksPlugin], hook_name: str, **kwargs: object) -> HookResult:
     """Collect and merge HookResults from all plugins for a given hook.
 
@@ -165,7 +198,8 @@ def collect_hook_results(plugins: list[HooksPlugin], hook_name: str, **kwargs: o
     Returns:
         A merged HookResult with all notes, the final input and the first block reason found.
         Each plugin sees the `parameters` (and `command`) as the earlier plugins rewrote them.
-        Disabled plugins are skipped. A raising plugin is noted and skipped, or blocks a tool if `fails_closed`
+        Disabled plugins and plugins that do not apply to the active workspace are skipped.
+        A plugin whose `on_hook` or `applies` raises is noted and skipped, or blocks a tool if `fails_closed`
         (except a command that disables a plugin).
 
     Raises:
@@ -178,7 +212,7 @@ def collect_hook_results(plugins: list[HooksPlugin], hook_name: str, **kwargs: o
     for plugin in sorted((p for p in plugins if type(p).__name__ not in disabled), key=lambda p: p.runs_last):
         plugin_logger = plugin.logger.getChild(hook_name)
         try:
-            result = plugin.on_hook(hook_name, logger=plugin_logger, **kwargs)
+            result = plugin.on_hook(hook_name, logger=plugin_logger, **kwargs) if applies_here(plugin) else None
         except MemoryError:
             raise
         except Exception as exc:
@@ -232,6 +266,19 @@ class HooksPlugin:
         """This plugin's dedicated logger, named after its concrete class."""
         return logging.getLogger(f"hooks.{type(self).__name__}")
 
+    def applies(self, workspace_roots: list[str]) -> bool:
+        """Return whether this plugin applies to these workspace roots.
+
+        A plugin that does not apply gets no hook events and its contributions are left out.
+
+        Args:
+            workspace_roots: The workspace roots of the hook being handled.
+
+        Returns:
+            True by default.
+        """
+        return True
+
     def on_hook(self, hook_name: str, *, logger: logging.Logger, **kwargs: object) -> HookResult | None:
         """Handle any hook event, returning notes and/or a block reason.
 
@@ -244,19 +291,6 @@ class HooksPlugin:
             A HookResult with notes/block, or None to do nothing.
         """
         return None
-
-
-def _format_param(param: inspect.Parameter) -> str:
-    """Render a parameter as it appears in source, without its annotation.
-
-    Args:
-        param: The parameter to render.
-
-    Returns:
-        The parameter name, prefixed with `*`/`**` for variadic parameters.
-    """
-    prefixes: dict[object, str] = {inspect.Parameter.VAR_POSITIONAL: "*", inspect.Parameter.VAR_KEYWORD: "**"}
-    return prefixes.get(param.kind, "") + param.name
 
 
 class _PluginCache:
@@ -529,6 +563,8 @@ def collect_contributions[T](spec: Callable[..., object], expected: type[T], **k
     """Collect the results every plugin's hookimpl returns for an owner's hookspec.
 
     None, raising and wrong-typed results are skipped; the last two are logged against the contributor.
+    A raise in the contributor's `applies` counts as a raising result.
+    So are the contributions of disabled plugins and of plugins that do not apply to the active workspace.
 
     Args:
         spec: The owner's hookspec method.
@@ -549,7 +585,7 @@ def collect_contributions[T](spec: Callable[..., object], expected: type[T], **k
             continue
         contributor_logger = impl.plugin.logger.getChild(spec.__name__)
         try:
-            result = impl.function(*(kwargs[name] for name in impl.argnames))
+            result = impl.function(*(kwargs[name] for name in impl.argnames)) if applies_here(impl.plugin) else None
         except Exception:
             contributor_logger.exception("Contribution raised")
             continue
@@ -560,48 +596,6 @@ def collect_contributions[T](spec: Callable[..., object], expected: type[T], **k
             continue
         contributions.append(result)
     return contributions
-
-
-@dataclass(frozen=True)
-class ExtensionPointInfo:
-    """One introspected extension point published by a plugin.
-
-    Attributes:
-        name: The hookspec method name.
-        owner: The class name of the plugin that publishes it.
-        params: The parameter list rendered as written in source, excluding self.
-        purpose: The method's docstring summary line.
-        return_type: The method's return type annotation as written in source.
-    """
-
-    name: str
-    owner: str
-    params: str
-    purpose: str
-    return_type: str
-
-
-def list_extension_points(plugins: Sequence[HooksPlugin]) -> list[ExtensionPointInfo]:
-    """List the extension points the given plugins publish.
-
-    Args:
-        plugins: The plugins to inspect, in listing order.
-
-    Returns:
-        One ExtensionPointInfo per hookspec method, in definition order within each plugin.
-    """
-    infos: list[ExtensionPointInfo] = []
-    for plugin in plugins:
-        if plugin.hookspecs is None:
-            continue
-        for name, member in vars(plugin.hookspecs).items():
-            if not inspect.isfunction(member) or not hasattr(member, "cline_hooks_spec"):
-                continue
-            sig = inspect.signature(member)
-            params = ", ".join(_format_param(param) for key, param in sig.parameters.items() if key != "self")
-            purpose = (inspect.getdoc(member) or "").partition("\n")[0]
-            infos.append(ExtensionPointInfo(name, type(plugin).__name__, params, purpose, str(sig.return_annotation)))
-    return infos
 
 
 # Deprecated alias for backward compatibility with external plugins.

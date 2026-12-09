@@ -26,6 +26,8 @@ from cline_hooks.core.host.install import binary_names
 from cline_hooks.core.plugin import HookResult, HooksPlugin, collect_contributions, collect_hook_results, hookimpl
 import cline_hooks.core.state as core_state_module
 from cline_hooks.core.vocabulary import CanonicalHook
+from cline_hooks.handlers.commands import CommandRule
+from cline_hooks.plugins.command_rules import CommandRulesPlugin
 from cline_hooks.plugins.tracking import TrackingPlugin
 from cline_hooks.settings import _DEFAULT_MAX_MEMORY_MB
 import cline_hooks.state.files.disabled_plugins as disabled_plugins_module
@@ -461,6 +463,19 @@ class Talker(HooksPlugin):
         return HookResult(notes=[f"talker saw {hook_name}"])
 
 
+class ElsewhereTalker(Talker):
+    def applies(self, workspace_roots: list[str]) -> bool:
+        return workspace_roots != ["/repo"]
+
+    def on_hook(self, hook_name: str, *, logger: logging.Logger, **kwargs: object) -> HookResult | None:
+        block = "talker blocked ls" if kwargs.get("command") == "ls" else None
+        return HookResult(notes=[f"talker saw {hook_name}"], block=block)
+
+    @hookimpl
+    def command_rules(self) -> list[CommandRule]:
+        return [CommandRule(command="faketool", message="talker rule blocked faketool")]
+
+
 def _run_plugins_verb(*args: str) -> None:
     with patch("sys.argv", ["cline-hook", "plugins", *args]), pytest.raises(SystemExit) as excinfo:
         main()
@@ -508,6 +523,46 @@ class TestPluginToggles:
         _run_plugins_verb("--disable", "Talker")
 
         assert not any("talker saw" in line for line in _run_main(_TASK_START_PAYLOAD))
+
+    @pytest.mark.usefixtures("setrlimit")
+    def test_a_hook_run_from_stdin_skips_a_plugin_that_does_not_apply_to_its_workspace(
+        self, use_plugins: Callable[..., None]
+    ) -> None:
+        use_plugins(CommandRulesPlugin(), ElsewhereTalker())
+
+        def outputs(roots: list[str]) -> str:
+            shell = [{"toolName": "execute_command", "parameters": {"command": c}} for c in ("ls", "faketool")]
+            payloads = [_TASK_START_PAYLOAD, *({**_PRE_TOOL_USE_PAYLOAD, "preToolUse": tool} for tool in shell)]
+            return "\n".join(line for payload in payloads for line in _run_main({**payload, "workspaceRoots": roots}))
+
+        elsewhere = outputs(["/other"])
+        assert all(text in elsewhere for text in ("talker saw", "talker blocked ls", "talker rule blocked faketool"))
+        assert "talker" not in outputs(["/repo"])
+
+    @pytest.mark.usefixtures("setrlimit")
+    def test_a_hook_run_from_stdin_notes_and_skips_a_plugin_whose_applies_raises(
+        self, use_plugins: Callable[..., None]
+    ) -> None:
+        class BrokenTalker(Talker):
+            def applies(self, workspace_roots: list[str]) -> bool:
+                raise RuntimeError
+
+        use_plugins(BrokenTalker(), Talker())
+
+        output = "\n".join(_run_main(_TASK_START_PAYLOAD))
+        assert "BrokenTalker failed on TaskStart" in output
+        assert output.count("talker saw TaskStart") == 1
+
+    def test_the_list_shows_whether_each_plugin_applies_to_the_current_directory(
+        self, use_plugins: Callable[..., None], capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        use_plugins(Talker(), ElsewhereTalker())
+        monkeypatch.setattr("os.getcwd", lambda: "/repo")
+
+        output = _plugins_output(capsys)
+
+        assert output.split("ElsewhereTalker")[0].count("applies here:    yes") == 1
+        assert "applies here:    no" in output.split("ElsewhereTalker")[1]
 
     @pytest.mark.parametrize("content", ["null", "[]", '{"Talker": "x"}'])
     def test_disable_and_enable_repair_a_malformed_state_file(
