@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
 import json
 import os
@@ -384,3 +385,18 @@ class TestSchemaVersionAndPruning:
         path.write_text(json.dumps(stored))
         store.update("recent", _setter(2))
         assert store.get("old") == _SampleState(count=1)
+
+    def test_an_update_does_not_deep_copy_every_entry(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        store = PluginStateStore("s.json", _SampleState, tmp_path / "s.json")
+        store.update("a", _setter(1))
+        store.update("b", _setter(2))
+        copied: list[object] = []
+        real = copy.deepcopy
+
+        def recording(value: object, memo: dict[int, object] | None = None) -> object:
+            copied.append(value)
+            return real(value, memo)
+
+        monkeypatch.setattr(copy, "deepcopy", recording)
+        store.update("b", _setter(3))
+        assert not [value for value in copied if isinstance(value, dict) and {"a", "b"} <= value.keys()]

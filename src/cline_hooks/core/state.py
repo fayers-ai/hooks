@@ -6,6 +6,7 @@ import contextlib
 import copy
 import dataclasses
 import hashlib
+import json
 import logging
 import time
 from typing import TYPE_CHECKING, Any, cast
@@ -194,6 +195,14 @@ def _written(key: str, entry: dict[str, Any], state: dict[str, Any], counters: f
     return {_LAYERS: [*layers, {"anchor": anchor, **change}] if change else layers}
 
 
+def _snapshot(entry: object) -> str | None:
+    """Return a comparable text form of a raw entry, or None when it has no JSON form."""
+    try:
+        return json.dumps(entry, sort_keys=True)
+    except (TypeError, ValueError):
+        return None
+
+
 class PluginStateStore[StateT: "DataclassInstance"]:
     """Reads/writes one plugin's per-task-keyed JSON state file."""
 
@@ -236,11 +245,11 @@ class PluginStateStore[StateT: "DataclassInstance"]:
         with updated_json(self._path, cast("dict[str, Any]", {})) as raw:
             envelope = _envelope(raw)
             entries, touched = envelope["entries"], envelope["touched"]
-            before = copy.deepcopy(entries)
+            before = {key: _snapshot(entry) for key, entry in entries.items()}
             yield entries  # ruff: ignore[fallible-context-manager]
             now = time.time()
             for key, entry in entries.items():
-                if key not in touched or before.get(key) != entry:
+                if key not in touched or (snapshot := _snapshot(entry)) is None or before.get(key) != snapshot:
                     touched[key] = now
             for key in [key for key in entries if touched[key] < now - STATE_TTL_SECONDS]:
                 del entries[key]
