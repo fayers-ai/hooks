@@ -69,7 +69,7 @@ def _run(tmp_path: Path) -> tuple[dict[str, object], bool]:
     [
         (_SERVED, {"input": {"served": "delegate_agent", "frontend": "pi"}, "blocked": False}),
         (_BLOCKED, {"input": {"task": "do it"}, "blocked": True}),
-        (_DIES, {"input": {"task": "do it"}, "blocked": False}),
+        (_DIES, {"input": {"task": "do it"}, "blocked": True}),
     ],
     ids=["served", "blocked", "dies-after-the-ack"],
 )

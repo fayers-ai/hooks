@@ -101,7 +101,7 @@ function parseReply(body: Buffer): HookOutcome {
 /**
  * Runs one hook event through the hook server, with the framing of `_send` in server.py.
  * Resolves to undefined where the server did not start the event, so the caller runs it another way.
- * Once the server acks, the event never runs again: a timeout or a dropped connection gives a failure that does not block.
+ * Once the server acks, the event never runs again: a timeout or a dropped connection gives a failure.
  */
 export function serveHook(input: string, env: NodeJS.ProcessEnv, timeoutMs: number): Promise<HookOutcome | undefined> {
   const dir = socketDir();
