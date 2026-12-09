@@ -76,12 +76,15 @@ def _block_with_skill_text(task_id: str, keys: list[str], action: str) -> HookRe
     """Return the block naming each missing skill, with the installed text of each.
 
     The text is delivered by the block, so each key is recorded as read and a retry passes.
+    Where every missing key is an installed base skill, not a part, the call runs with the text attached instead.
     """
     files = {key: file for key in keys if (file := installed_skill_file(key))}
     for key in files:
         record_skill(task_id, key)
-    texts = [f"REQUIRED: the `{key}` skill:\n\n{file.read_text()}" for key, file in files.items()]
-    return HookResult(block="\n\n".join([_block_message(keys, action), *texts]))
+    texts = {key: f"REQUIRED: the `{key}` skill:\n\n{file.read_text()}" for key, file in files.items()}
+    if len(files) == len(keys) and not any("/" in key for key in keys):
+        return HookResult(skills=texts)
+    return HookResult(block="\n\n".join([_block_message(keys, action), *texts.values()]))
 
 
 def _missing_for_command(command: str, task_id: str) -> list[str]:
@@ -117,19 +120,19 @@ def _missing_for_edit(
 
 
 def _pre_shell_guard(logger: logging.Logger, **kwargs: object) -> HookResult | None:
-    """Block a shell command until the skill or skill part it requires is read, delivering its text.
+    """Deliver the text of a skill or skill part a shell command requires, blocking until a part is read.
 
     Args:
         logger: This plugin's hook-scoped child logger.
         **kwargs: The PreShell dispatch kwargs (command, task_id).
 
     Returns:
-        A HookResult blocking with the missing skill text, or None.
+        A HookResult with the missing skill text, blocking where a part is missing, or None.
     """
     missing = _missing_for_command(cast("str", kwargs.get("command") or ""), cast("str", kwargs.get("task_id") or ""))
     if not missing:
         return None
-    logger.debug("Blocking shell command until its required skill or part is read")
+    logger.debug("Delivering the skill or part a shell command requires")
     return _block_with_skill_text(cast("str", kwargs.get("task_id") or ""), missing, "running this command")
 
 

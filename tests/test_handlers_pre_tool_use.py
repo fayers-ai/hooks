@@ -8,7 +8,7 @@ from unittest.mock import patch
 import git
 import pytest
 
-from cline_hooks.core.hook.outcome import Disposition
+from cline_hooks.core.hook.outcome import Disposition, Outcome
 from cline_hooks.core.hook.response import emit
 from cline_hooks.core.plugin import HookResult, HooksPlugin, hookimpl
 from cline_hooks.core.protocol import RawPayload, set_protocol
@@ -21,6 +21,7 @@ from cline_hooks.plugins.build_redirect import BuildRedirectPlugin
 from cline_hooks.plugins.build_tools import BuildToolsSpec
 from cline_hooks.plugins.command_rules import CommandRulesPlugin
 from cline_hooks.plugins.managed_files import _is_managed_path
+from cline_hooks.plugins.skill_guard import SkillGuardPlugin
 from cline_hooks.plugins.tool_guards import ToolGuardsPlugin, _starts_with_emoji
 from cline_hooks.state.store import TaskStateStore
 from cline_hooks.state.track.skills import record_skill
@@ -67,7 +68,7 @@ def _make_hook(
     )
 
 
-def _run_pi(tool_name: str, tool_input: dict[str, object], parent_tool_call_id: str | None = None) -> str | None:
+def _pi_outcome(tool_name: str, tool_input: dict[str, object], parent_tool_call_id: str | None = None) -> Outcome:
     payload = {
         "hook_event_name": "tool_call",
         "session_id": "t",
@@ -77,7 +78,12 @@ def _run_pi(tool_name: str, tool_input: dict[str, object], parent_tool_call_id: 
     }
     set_protocol(PiProtocol())
     hook = PiProtocol().parse(RawPayload.from_stdin(json.dumps(payload)))
-    outcome = handle_pre_tool_use(cast("HookInputPreToolUse", hook))
+    outcome: Outcome = handle_pre_tool_use(cast("HookInputPreToolUse", hook))
+    return outcome
+
+
+def _run_pi(tool_name: str, tool_input: dict[str, object], parent_tool_call_id: str | None = None) -> str | None:
+    outcome = _pi_outcome(tool_name, tool_input, parent_tool_call_id)
     return outcome.message if outcome.disposition is Disposition.BLOCK else None
 
 
@@ -714,13 +720,25 @@ class TestRequiredSkillGuardIntegration:
         set_protocol(PiProtocol())
 
     @pytest.mark.parametrize("command", ["git commit -m x", "git push origin main"])
-    def test_pi_blocks_a_write_command_with_its_skill_text_and_the_retry_passes(
-        self, command: str, pi_git_skill: None
-    ) -> None:
-        first = _run_pi("bash", {"command": command})
-        assert first is not None
-        assert "git-usage skill text" in first
-        assert _run_pi("bash", {"command": command}) is None
+    def test_pi_runs_a_write_command_with_its_skill_text_once(self, command: str, pi_git_skill: None) -> None:
+        first = _pi_outcome("bash", {"command": command})
+        assert first.disposition is not Disposition.BLOCK
+        assert "git-usage skill text" in first.skills["git-usage"]
+        assert not _pi_outcome("bash", {"command": command}).skills
+
+    def test_pi_block_by_another_plugin_keeps_the_skill_text(self, pi_git_skill: None) -> None:
+        class _BlockingPlugin(HooksPlugin):
+            def on_hook(self, hook_name: str, *, logger: logging.Logger, **kwargs: object) -> HookResult | None:
+                return HookResult(block="blocked by plugin") if hook_name == PluginScope.PRE_SHELL else None
+
+        with patch(
+            "cline_hooks.handlers.hooks.pre_tool_use.load_plugins",
+            return_value=[SkillGuardPlugin(), _BlockingPlugin()],
+        ):
+            message = _run_pi("bash", {"command": "git commit -m x"})
+        assert message is not None
+        assert "blocked by plugin" in message
+        assert "git-usage skill text" in message
 
     def test_pi_allows_read_only_git(self, pi_git_skill: None) -> None:
         assert _run_pi("bash", {"command": "git status"}) is None
