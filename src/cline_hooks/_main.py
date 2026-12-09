@@ -4,6 +4,7 @@ import contextlib
 import logging
 from logging.handlers import MemoryHandler, RotatingFileHandler
 import os
+from pathlib import Path
 import resource
 import signal
 import sys
@@ -14,6 +15,7 @@ from cline_hooks.core.frontend import select_protocol
 from cline_hooks.core.hook.registry import HOOK_HANDLERS
 from cline_hooks.core.hook.response import allow, emit
 from cline_hooks.core.host.cli import build_parser
+from cline_hooks.core.plugin import workspace
 from cline_hooks.core.protocol import Protocol, RawPayload, set_protocol
 from cline_hooks.core.state import set_hook_context
 import cline_hooks.handlers.hooks.post_tool_use  # ruff: ignore[unused-import]
@@ -204,7 +206,8 @@ def _dispatch_hook() -> NoReturn:
     handler = HOOK_HANDLERS.get(hook.hookName)
     if handler is not None:
         try:
-            outcome = handler(hook)
+            with workspace(hook.workspaceRoots):
+                outcome = handler(hook)
         except (MemoryError, _CpuTimeExceededError) as error:
             resource_name = "memory" if isinstance(error, MemoryError) else "CPU time"
             logger.warning("Allowed %s for %s: the hook ran out of %s", hook.hookName, _tool_name(hook), resource_name)
@@ -250,11 +253,11 @@ def _list_plugins() -> int:
     """
     import pluggy  # ruff: ignore[import-outside-top-level]
 
+    from cline_hooks.core.extension_points import list_extension_points  # ruff: ignore[import-outside-top-level]
     from cline_hooks.core.plugin import (  # ruff: ignore[import-outside-top-level]
         HooksPlugin,
         get_plugin_load_failures,
         get_plugin_manager,
-        list_extension_points,
         load_plugins,
     )
     from cline_hooks.state.files.disabled_plugins import disabled_plugins  # ruff: ignore[import-outside-top-level]
@@ -286,6 +289,7 @@ def _list_plugins() -> int:
             print(f"    {line}")  # ruff: ignore[print]
         print(f"  contributes to:  {', '.join(contributions) if contributions else 'none'}")  # ruff: ignore[print]
         print(f"  on_hook:         {'overridden' if overrides_on_hook else 'not overridden'}")  # ruff: ignore[print]
+        print(f"  applies here:    {'yes' if plugin.applies([str(Path.cwd())]) else 'no'}")  # ruff: ignore[print]
         if name in disabled:
             entry = disabled[name]
             state = f"disabled: {entry['reason'] or 'no reason given'} (since {entry['at']})"
