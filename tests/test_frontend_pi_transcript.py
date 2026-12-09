@@ -91,3 +91,19 @@ class TestDefaults:
         path = _write(tmp_path, _message("1", None, "user"))
         assert _reader.is_teammate(path) is False
         assert _reader.subagent_report(path, "agent-1") == ""
+
+
+class TestCustomEntries:
+    def test_returns_matching_entries_on_the_active_branch_oldest_first(self, tmp_path: Path) -> None:
+        def custom(entry_id: str, parent_id: str, custom_type: str, data: object) -> dict[str, Any]:
+            return {"type": "custom", "id": entry_id, "parentId": parent_id, "customType": custom_type, "data": data}
+
+        path = _write(
+            tmp_path,
+            _message("1", None, "user", text="q"),
+            custom("2", "1", "memory-candidates", {"n": 1}),
+            custom("3", "2", "watcher-state", {}),
+            custom("4", "3", "memory-candidates", {"n": "abandoned"}),
+            custom("5", "3", "memory-candidates", {"n": 2}),
+        )
+        assert _reader.custom_entries(path, "memory-candidates") == [("2", {"n": 1}), ("5", {"n": 2})]

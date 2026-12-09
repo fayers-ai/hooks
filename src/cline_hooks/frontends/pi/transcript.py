@@ -54,6 +54,22 @@ class PiTranscriptReader(TranscriptReader):
         """
         return latest_entry_field(transcript_path, "session_info", "name")
 
+    def custom_entries(self, transcript_path: str, custom_type: str) -> list[tuple[str, Any]]:
+        """Return the id and data of each `custom` entry of one `customType` on the active branch, oldest first.
+
+        Args:
+            transcript_path: Path to the session JSONL file.
+            custom_type: The `customType` the extension saved the entry under.
+
+        Returns:
+            Each matching entry's (id, data), or [] if the file is unreadable or has none.
+        """
+        return [
+            (entry["id"], entry.get("data"))
+            for entry in reversed(list(_branch_from_leaf(transcript_path)))
+            if entry.get("type") == "custom" and entry.get("customType") == custom_type
+        ]
+
 
 def _branch_from_leaf(transcript_path: str) -> Iterator[dict[str, Any]]:
     """Yield the entries from the last entry back to the root, following `parentId`.
