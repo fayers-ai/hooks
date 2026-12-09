@@ -27,6 +27,7 @@ import time
 import traceback
 from typing import Any, NoReturn
 
+from cline_hooks.proc.scope import in_user_scope
 from cline_hooks.state.paths import RUN
 from cline_hooks.state.tool_paths import tool_dir
 
@@ -572,7 +573,7 @@ def _spawn() -> subprocess.Popen[bytes]:
     env = {key: value for key, value in os.environ.items() if key in _SPAWN_ENV_KEYS or key.startswith("CLINE_HOOKS_")}
     env[_INSTALL_KEY_ENV] = install_key()
     return subprocess.Popen(
-        [sys.executable, "-m", "cline_hooks", "serve"],
+        in_user_scope([sys.executable, "-m", "cline_hooks", "serve"], env),
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,

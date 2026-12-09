@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 import git
 import pytest
 
+from cline_hooks.proc.scope import in_user_scope
 from cline_hooks.server import fingerprint, install_key
 from cline_hooks.state.files.config_file import config_file
 
@@ -546,3 +547,24 @@ def test_a_plugin_installed_next_to_a_known_one_changes_the_fingerprint(tmp_path
     before = fingerprint("1.0", [record])
     (tmp_path / "new_plugin-1.0.dist-info").mkdir()
     assert fingerprint("1.0", [record]) != before
+
+
+def _fake_systemd_run(bin_dir: Path, log: Path, status: int) -> None:
+    bin_dir.mkdir()
+    script = bin_dir / "systemd-run"
+    script.write_text(f'#!/bin/sh\necho "$@" >> {log}\nexit {status}\n')
+    script.chmod(0o755)
+
+
+def test_the_server_spawns_in_its_own_user_scope_where_systemd_run_works(tmp_path: Path) -> None:
+    _fake_systemd_run(tmp_path / "bin", tmp_path / "calls", 0)
+    scope = [str(tmp_path / "bin" / "systemd-run"), "--user", "--scope", "--quiet", "--collect"]
+    assert in_user_scope(["serve"], {"PATH": str(tmp_path / "bin")}) == [*scope, "serve"]
+    assert (tmp_path / "calls").read_text() == " ".join([*scope[1:], "true"]) + "\n"
+
+
+@pytest.mark.parametrize("installed", [True, False])
+def test_the_server_spawns_plainly_where_systemd_run_cannot_start_a_scope(tmp_path: Path, installed: bool) -> None:
+    if installed:
+        _fake_systemd_run(tmp_path / "bin", tmp_path / "calls", 1)
+    assert in_user_scope(["serve"], {"PATH": str(tmp_path / "bin")}) == ["serve"]
