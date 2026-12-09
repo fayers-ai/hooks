@@ -370,10 +370,10 @@ async function onToolCall(notes: Notes, changes: Changes, event: ToolCallEvent, 
     }),
     before,
   ]);
+  // A failed hook blocks every call but a lone repair. Other events fail open: a block there has no repair.
   const unchecked = outcome.failure && !isRepairCommand(event.input);
   const problem = `cline-hook failed before this ${event.toolName} call (${outcome.failure}), so its guards did not check it.`;
-  if (unchecked && !SHELL_TOOLS.has(event.toolName)) notes.addNote(delivery, `${problem} ${recoveryHint()}`);
-  else if (outcome.blocked || unchecked) {
+  if (outcome.blocked || unchecked) {
     changes.drop(event.toolCallId);
     return { block: true, reason: outcome.blocked ? outcome.message : `${problem} It did not run. ${recoveryHint()}` };
   }

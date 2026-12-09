@@ -16,15 +16,15 @@ REPAIRS = [
     'uv tool install "git+https://github.com/fayers-ai/hooks.git"',
 ]
 SHELL = ["git push", *REPAIRS, "cline-hook install pi && git push"]
-CALLS = [*(("bash", cmd) for cmd in SHELL), ("read", "")]
+CALLS = [*(("bash", cmd) for cmd in SHELL), ("codemode", "")]
 EVENTS = ("tool_call", "tool_result")
 
 
-def test_a_failed_hook_blocks_a_shell_call_and_notes_any_other(tmp_path: Path) -> None:
+def test_a_failed_hook_blocks_any_call_but_a_repair(tmp_path: Path) -> None:
     steps = [harness._step(event, cmd or tool, tool, input={"command": cmd}) for tool, cmd in CALLS for event in EVENTS]
     (steps_file := Path(tmp_path, "steps.json")).write_text(json.dumps(steps), encoding="utf-8")
     recover = ("fix-recover", "cline-hooks-recover")
     results = harness._run_harness(tmp_path, HOOK, {}, str(steps_file), recover_scripts=recover)["results"]
-    blocked = {"block": True, "reason": f"{PROBLEM.format('bash')}It did not run. {harness.REINSTALL}"}
-    assert results[:-1] == [blocked, None, *[None] * 2 * len(REPAIRS), blocked, None, None]
-    assert results[-1]["content"][-1]["text"] == PROBLEM.format("read") + harness.REINSTALL
+    reason = f"{PROBLEM}It did not run. {harness.REINSTALL}"
+    bash, codemode = ({"block": True, "reason": reason.format(tool)} for tool in ("bash", "codemode"))
+    assert results == [bash, None, *[None] * 2 * len(REPAIRS), bash, None, codemode, None]

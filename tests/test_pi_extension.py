@@ -159,12 +159,12 @@ def test_a_pi_context_writer_sends_its_worktree_as_the_cwd(tmp_path: Path, monke
     assert _run_harness(tmp_path, cases, {"task": "do it"})["content"][-1]["text"] == "in-worktree"
 
 
-def test_a_hook_still_running_at_the_timeout_is_killed_and_the_call_allowed(tmp_path: Path) -> None:
+def test_a_hook_still_running_at_the_timeout_is_killed_and_the_call_blocked(tmp_path: Path) -> None:
     pid_file = tmp_path / "hung.pid"
     cases = f'*\'"hook_event_name":"tool_call"\'*) sleep {HUNG_HOOK_SECONDS} & echo $! > {pid_file}; wait; exit 2;;'
     started = time.monotonic()
     result = _run_harness(tmp_path, cases, {"task": "do it"}, hook_timeout_ms=TEST_HOOK_TIMEOUT_MS)
-    assert result["blocked"] is False
+    assert result["blocked"] is True
     assert time.monotonic() - started < HUNG_HOOK_SECONDS
     hung_child = subprocess.run(
         ["ps", "-o", "stat=", "-p", pid_file.read_text().strip()],  # ruff: ignore[start-process-with-partial-path]
