@@ -72,6 +72,18 @@ class TranscriptReader(ABC):
         """
         return None
 
+    def custom_entries(self, transcript_path: str, custom_type: str) -> list[tuple[str, Any]]:
+        """Return the id and data of each extension entry of one type, oldest first.
+
+        Args:
+            transcript_path: Path to the transcript, as named by the payload.
+            custom_type: The entry type the extension saved it under.
+
+        Returns:
+            Each matching entry's (id, data), or [] if this frontend saves none.
+        """
+        return []
+
     def session_usage(self, transcript_path: str) -> dict[str, dict[str, int]] | None:
         """Return the session's milliseconds waited per tool name and its token totals, with no other text.
 
