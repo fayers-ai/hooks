@@ -364,13 +364,13 @@ class TestSchemaVersionAndPruning:
         assert store.get("task-2") == _SampleState(count=1)
         assert json.loads(path.read_text())["version"] != 999
 
-    def test_stale_entries_are_pruned_on_write(self, tmp_path: Path) -> None:
+    def test_entries_untouched_for_a_week_are_pruned_on_write(self, tmp_path: Path) -> None:
         path = tmp_path / "s.json"
         store = PluginStateStore("s.json", _SampleState, path)
         store.update("old", _setter(1))
         store.update("recent", _setter(2))
         stored = json.loads(path.read_text())
-        stored["touched"]["old"] -= STATE_TTL_SECONDS + 1
+        stored["touched"]["old"] -= 7 * 24 * 60 * 60 + 1
         path.write_text(json.dumps(stored))
         store.update("recent", _setter(3))
         assert store.get("old") == _SampleState()
@@ -385,6 +385,16 @@ class TestSchemaVersionAndPruning:
         path.write_text(json.dumps(stored))
         store.update("recent", _setter(2))
         assert store.get("old") == _SampleState(count=1)
+
+    def test_default_state_is_not_stored(self, tmp_path: Path) -> None:
+        path = tmp_path / "s.json"
+        path.write_text(json.dumps({"stored-default": {"count": 0, "label": ""}}))
+        store = PluginStateStore("s.json", _SampleState, path)
+        set_hook_context("anchored", "a1", ["a1"])
+        store.update("anchored", _setter(0))
+        store.update("plain", _setter(2))
+        store.update("plain", _setter(0))
+        assert json.loads(path.read_text())["entries"] == {}
 
     def test_an_update_does_not_deep_copy_every_entry(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         store = PluginStateStore("s.json", _SampleState, tmp_path / "s.json")

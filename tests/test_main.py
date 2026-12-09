@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 import importlib.metadata
 from importlib.metadata import version
 import io
@@ -618,6 +619,39 @@ _READ_PAYLOAD: dict[str, object] = {
     "workspaceRoots": [],
     "preToolUse": {"toolName": "read_file", "parameters": {"path": "README.md"}},
 }
+
+
+@dataclass
+class _Flag:
+    set: bool = False
+
+
+class TestSessionEnd:
+    def test_an_ended_session_drops_its_plugin_state_after_plugins_run(
+        self, use_plugins: Callable[..., None], tmp_path: Path
+    ) -> None:
+        store = core_state_module.PluginStateStore("flags.json", _Flag)
+        for key in ("task-1", "task-1:agent", "task-2"):
+            store.update(key, lambda state: setattr(state, "set", True))
+        seen: list[bool] = []
+
+        class Reader(HooksPlugin):
+            def on_hook(self, hook_name: str, *, logger: logging.Logger, **kwargs: object) -> HookResult | None:
+                seen.append(store.get("task-1").set)
+                return None
+
+        use_plugins(Reader())
+        payload: dict[str, object] = {
+            "hook_event_name": "SessionEnd",
+            "session_id": "task-1",
+            "cwd": str(tmp_path),
+            "reason": "other",
+        }
+
+        _run(payload, protocol=FRONTENDS_BY_NAME["claude-code"].protocol)
+
+        assert seen == [True]
+        assert [store.get(key).set for key in ("task-1", "task-1:agent", "task-2")] == [False, False, True]
 
 
 class TestSessionCounts:

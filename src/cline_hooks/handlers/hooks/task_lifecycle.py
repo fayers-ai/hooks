@@ -7,6 +7,7 @@ from cline_hooks.core.hook.registry import hook_handler
 from cline_hooks.core.hook.response import allow
 from cline_hooks.core.plugin import UserFacingNote, collect_hook_results, get_plugin_problems, load_plugins
 from cline_hooks.core.protocol import get_protocol
+from cline_hooks.core.state import drop_session
 from cline_hooks.core.vocabulary import NO_RESET_TASK_START_SOURCES, CanonicalHook
 from cline_hooks.state.store import TaskStateStore, set_usage
 from cline_hooks.state.track.agents import (
@@ -115,7 +116,10 @@ def handle_subagent_start(hook: HookInputSubagentStart) -> None:
 @hook_handler(CanonicalHook.AGENT_IDLE)
 @hook_handler(CanonicalHook.SESSION_END)
 def handle_session_wind_down(hook: HookInput) -> None:
-    """Handle AgentIdle and SessionEnd hook events, storing an ending session's transcript usage before plugins run."""
+    """Handle AgentIdle and SessionEnd hook events.
+
+    An ending session's transcript usage is stored before plugins run, and its plugin state is dropped after.
+    """
     if hook.hookName == CanonicalHook.SESSION_END and hook.transcriptPath:
         try:
             if (usage := get_protocol().transcript.session_usage(hook.transcriptPath)) is not None:
@@ -123,6 +127,8 @@ def handle_session_wind_down(hook: HookInput) -> None:
         except Exception:
             logger.exception("Failed to store the session's transcript usage")
     collect_hook_results(load_plugins(), hook.hookName, task_id=hook.stateKey, workspace_roots=hook.workspaceRoots)
+    if hook.hookName == CanonicalHook.SESSION_END:
+        drop_session(hook.stateKey)
     allow()
 
 

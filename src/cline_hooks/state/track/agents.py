@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from cline_hooks.core.state import NameStore
+from cline_hooks.core.names import NameStore
 from cline_hooks.core.vocabulary import AGENT_SPAWN_TOOLS
 from cline_hooks.state.store import count
 
