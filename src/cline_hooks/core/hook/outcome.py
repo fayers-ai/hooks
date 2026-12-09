@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+
+
+def _with_skills(notes: tuple[str, ...], skills: Mapping[str, str]) -> tuple[str, ...]:
+    """Return a block's notes with each skill text they lack appended."""
+    return notes + tuple(text for text in skills.values() if text not in notes)
 
 
 class Disposition(StrEnum):
@@ -111,7 +116,8 @@ class Outcome:
         """Combine this outcome with a later contributor's outcome.
 
         A BLOCK wins: it discards notes and input updates accumulated before
-        it, and nothing after it contributes any. `user_message` accumulates
+        it, and nothing after it contributes any, except each skill's text, which
+        the block keeps because the skill is already recorded as read. `user_message` accumulates
         regardless. A later input update replaces an earlier one.
 
         Args:
@@ -124,12 +130,12 @@ class Outcome:
         label = self.label or other.label
 
         if self.disposition is Disposition.BLOCK:
-            return self
+            return replace(self, notes=_with_skills(self.notes, other.skills))
 
         if other.disposition is Disposition.BLOCK:
             return Outcome(
                 Disposition.BLOCK,
-                notes=other.notes,
+                notes=_with_skills(other.notes, self.skills),
                 user_message=user_message,
                 label=label,
             )

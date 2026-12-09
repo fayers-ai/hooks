@@ -59,7 +59,9 @@ class TestSkillGuard:
 
 
 class TestSkillPathInBlock:
-    def test_pi_blocks_with_the_installed_skill_text(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_pi_runs_the_command_with_the_installed_skill_text_once(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         skill = tmp_path / "skills" / "git-usage" / "SKILL.md"
         skill.parent.mkdir(parents=True)
         skill.write_text("use git carefully")
@@ -67,22 +69,8 @@ class TestSkillPathInBlock:
         set_protocol(PiProtocol())
         result = _pre_shell("git commit -m x")
         assert result is not None
-        assert result.block is not None
-        assert "MUST use the `git-usage` skill before running this command" in result.block
-        assert "REQUIRED: the `git-usage` skill:\n\nuse git carefully" in result.block
-        assert not result.skills
-
-    def test_the_blocked_retry_passes_and_the_text_comes_once(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        skill = tmp_path / "skills" / "git-usage" / "SKILL.md"
-        skill.parent.mkdir(parents=True)
-        skill.write_text("x")
-        monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path))
-        set_protocol(PiProtocol())
-        first = _pre_shell("git commit -m x")
-        assert first is not None
-        assert first.block is not None
+        assert result.block is None
+        assert result.skills == {"git-usage": "REQUIRED: the `git-usage` skill:\n\nuse git carefully"}
         assert _pre_shell("git commit -m x") is None
 
     def test_a_fork_reads_the_skill_for_itself(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -103,7 +91,7 @@ class TestSkillPathInBlock:
         assert result is not None
         assert result.block == "MUST use the `git-usage` skill before running this command"
 
-    def test_claude_blocks_with_the_home_skill_text(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_claude_attaches_the_home_skill_text(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("HOME", str(tmp_path))
         skill = tmp_path / ".claude" / "skills" / "git-usage" / "SKILL.md"
         skill.parent.mkdir(parents=True)
@@ -111,8 +99,7 @@ class TestSkillPathInBlock:
         set_protocol(ClaudeCodeProtocol())
         result = _pre_shell("git commit -m x")
         assert result is not None
-        assert result.block is not None
-        assert "claude skill text" in result.block
+        assert "claude skill text" in result.skills["git-usage"]
 
     @pytest.mark.parametrize(
         ("protocol", "skills"),
@@ -122,7 +109,7 @@ class TestSkillPathInBlock:
             (AntigravityProtocol, ".gemini/config/skills"),
         ],
     )
-    def test_home_frontend_blocks_with_the_home_skill_text(
+    def test_home_frontend_attaches_the_home_skill_text(
         self, protocol: type[Protocol], skills: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setenv("HOME", str(tmp_path))
@@ -132,8 +119,7 @@ class TestSkillPathInBlock:
         set_protocol(protocol())
         result = _pre_shell("git commit -m x")
         assert result is not None
-        assert result.block is not None
-        assert "home skill text" in result.block
+        assert "home skill text" in result.skills["git-usage"]
 
 
 @pytest.fixture

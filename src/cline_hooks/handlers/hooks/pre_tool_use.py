@@ -58,7 +58,7 @@ def _hook_result_outcome(
     """
     result = collect_hook_results(plugins, hook_name, task_id=task_id, tool_name=tool_name, **kwargs)
     if result.block:
-        return Outcome.block(result.block)
+        return Outcome.allow(skills=result.skills).merge(Outcome.block(result.block))
     if result.notes or result.updated_input is not None or result.skills:
         return Outcome.allow(
             *result.notes,
@@ -143,7 +143,9 @@ def _pre_shell(hook: HookInputPreToolUse, fields: PreToolUseFields, plugins: lis
         agent_id=hook.agentId,
         is_teammate=hook.isTeammate,
     )
-    return Outcome.block(violated_rule.message) if violated_rule else plugin_outcome
+    if violated_rule:
+        return Outcome.allow(skills=plugin_outcome.skills).merge(Outcome.block(violated_rule.message))
+    return plugin_outcome
 
 
 @tool_handler(CanonicalHook.PRE_TOOL_USE, CanonicalTool.MCP)
@@ -197,7 +199,7 @@ def _pre_attempt_completion(hook: HookInputPreToolUse, fields: PreToolUseFields,
         is_teammate=hook.isTeammate,
     )
     if result.block:
-        return Outcome.block(result.block)
+        return Outcome.allow(skills=result.skills).merge(Outcome.block(result.block))
     if result.notes:
         return Outcome.allow("\n\n".join(result.notes), label="IMPORTANT")
     return Outcome()
