@@ -83,7 +83,7 @@
 | src/cline\_hooks/plugins/\_\_init\_\_.py                |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/plugins/agent\_worktree.py             |       33 |        1 |       10 |        1 |     95% |        22 |
 | src/cline\_hooks/plugins/bash\_timeout.py               |       16 |        0 |        4 |        0 |    100% |           |
-| src/cline\_hooks/plugins/build\_redirect.py             |       54 |        3 |       10 |        0 |     95% |     94-96 |
+| src/cline\_hooks/plugins/build\_redirect.py             |       67 |        5 |       14 |        0 |     94% |42-43, 112-114 |
 | src/cline\_hooks/plugins/build\_tools.py                |       51 |        4 |       16 |        0 |     94% | 30, 60-62 |
 | src/cline\_hooks/plugins/checkout\_lock.py              |      128 |        7 |       40 |        4 |     93% |73-74, 129, 130-\>125, 132, 148-149, 154 |
 | src/cline\_hooks/plugins/command\_rules.py              |      231 |        7 |       92 |        5 |     96% |34-\>28, 163, 234, 297, 332-333, 356, 422 |
@@ -132,7 +132,7 @@
 | src/cline\_hooks/state/track/skills.py                  |       94 |        3 |       28 |        1 |     97% |150, 155-156 |
 | src/cline\_hooks/state/track/workspace.py               |       23 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       60 |        2 |       22 |        2 |     95% |    37, 88 |
-| **TOTAL**                                               | **7269** |  **582** | **1946** |  **115** | **91%** |           |
+| **TOTAL**                                               | **7282** |  **584** | **1950** |  **115** | **91%** |           |
 
 
 ## Setup coverage badge
