@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 import shlex
+import shutil
 import tempfile
+import time
 from typing import TYPE_CHECKING
 
 from cline_hooks.core.hook.hook_kwargs import PreShellKwargs
@@ -23,6 +25,22 @@ MANUAL_REDIRECT = "MUST run the build as `<build command> > <log file> 2>&1`, th
 
 _BUILD_AND_FILTER_STAGES = 2
 _STDERR_TO_STDOUT = (">&", 2, 1)
+_LOG_DIR_PREFIX = "build-logs-"
+_LOG_DIR_MAX_AGE_SECONDS = 24 * 60 * 60
+
+
+def _sweep_stale_log_dirs(root: Path) -> None:
+    """Remove build log directories under root that are older than a day.
+
+    The agent reads a log after the hook returns, so a directory can't go when the hook ends.
+    """
+    cutoff = time.time() - _LOG_DIR_MAX_AGE_SECONDS
+    for entry in root.glob(f"{_LOG_DIR_PREFIX}*"):
+        try:
+            if entry.is_dir() and not entry.is_symlink() and entry.stat().st_mtime < cutoff:
+                shutil.rmtree(entry, ignore_errors=True)
+        except OSError:
+            continue
 
 
 def _redirects(stage: bashlex.ast.node) -> list[tuple[str, int | None, object]]:
@@ -98,7 +116,8 @@ class BuildRedirectPlugin(HooksPlugin):
             return None
         if not (get_protocol().supports_updated_input() and all(map(_is_plain_build_into_filter, filtered))):
             return HookResult(block=f"{FILTER_NOTE} {MANUAL_REDIRECT}")
-        log_dir = Path(tempfile.mkdtemp(prefix="build-logs-"))
+        _sweep_stale_log_dirs(Path(tempfile.gettempdir()))
+        log_dir = Path(tempfile.mkdtemp(prefix=_LOG_DIR_PREFIX))
         logs = [log_dir / f"build-{number}.log" for number in range(len(filtered))]
         return HookResult(
             notes=[f"{FILTER_NOTE} Full output: {', '.join(map(str, logs))}"],

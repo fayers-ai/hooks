@@ -3,11 +3,14 @@ from __future__ import annotations
 import io
 import json
 import logging
+import os
 from pathlib import Path
 import re
 import shutil
 import stat
 import subprocess
+import tempfile
+import time
 from unittest.mock import patch
 
 import pytest
@@ -23,6 +26,15 @@ from cline_hooks.plugins.build_tools import BuildToolsPlugin
 
 PI_CALL = {"hook_event_name": "tool_call", "tool_name": "bash", "agent_id": "x"}
 BASH = shutil.which("bash") or "bash"
+
+
+@pytest.fixture(autouse=True)
+def log_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Send the build log folders to a throwaway temp root, so a test leaves none in /tmp."""
+    root = tmp_path / "tmp"
+    root.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(root))
+    return root
 
 
 def _hook_output(capsys: pytest.CaptureFixture[str], command: str) -> dict[str, object] | None:
@@ -148,3 +160,18 @@ def test_two_builds_in_one_command_get_their_own_logs(capsys: pytest.CaptureFixt
 )
 def test_other_commands_are_left_alone(capsys: pytest.CaptureFixture[str], command: str) -> None:
     assert _hook_output(capsys, command) is None
+
+
+def test_a_build_log_folder_older_than_a_day_is_removed_and_a_newer_one_kept(
+    capsys: pytest.CaptureFixture[str], log_root: Path
+) -> None:
+    stale, fresh, other = (log_root / name for name in ("build-logs-stale", "build-logs-fresh", "other-stale"))
+    for folder in (stale, fresh, other):
+        folder.mkdir()
+    old = time.time() - 2 * 24 * 60 * 60
+    os.utime(stale, (old, old))
+    os.utime(other, (old, old))
+    _rewritten(capsys, "just test | tail -n 2")
+    assert not stale.exists()
+    assert fresh.exists()
+    assert other.exists()
