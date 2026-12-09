@@ -6,9 +6,9 @@ from pathlib import Path, PurePosixPath
 import re
 from typing import TYPE_CHECKING, Any
 
+from cline_hooks.core.names import NameStore
 from cline_hooks.core.parameters import ReadParameters, ShellParameters, SkillParameters
 from cline_hooks.core.protocol import get_protocol
-from cline_hooks.core.state import NameStore
 from cline_hooks.core.vocabulary import SHELL_TOOLS, CanonicalTool
 from cline_hooks.handlers.commands import extract_commands, parse_command
 from cline_hooks.handlers.search_scope import effective_cwd

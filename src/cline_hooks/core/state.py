@@ -49,7 +49,7 @@ def _anchors_dir() -> Path:
 
 
 ANCHOR_TTL_SECONDS = 7 * 24 * 60 * 60
-STATE_TTL_SECONDS = 30 * 24 * 60 * 60
+STATE_TTL_SECONDS = ANCHOR_TTL_SECONDS
 _STATE_VERSION = 1
 _LAYERS = "_layers"
 _COUNTER = "counter"
@@ -173,25 +173,27 @@ def _visible(key: str, entry: dict[str, Any]) -> dict[str, Any]:
     return _applied(_live_layers(key, entry))
 
 
-def _written(key: str, entry: dict[str, Any], state: dict[str, Any], counters: frozenset[str]) -> dict[str, Any]:
+def _written(
+    key: str, entry: dict[str, Any], state: dict[str, Any], default: dict[str, Any], counters: frozenset[str]
+) -> dict[str, Any]:
     """Return the raw entry to store after the current call changed its state.
 
     Returns:
         The plain state for a plain entry the call has no anchors for, else the
-        live layers plus the change anchored to the current call, or for
-        another agent's key, to that key's newest anchor.
+        live layers plus the change from `default` anchored to the current call,
+        or for another agent's key, to that key's newest anchor.
     """
     layered = isinstance(entry, dict) and isinstance(entry.get(_LAYERS), list)
     if not layered and _live_anchors(key) is None:
         return state
     layers = _live_layers(key, entry)
-    if _applied(layers) == state:
+    if default | _applied(layers) == state:
         return {_LAYERS: layers}
     newest = layers[-1].get("anchor") if layers else None
     anchor = _context.anchor_id if key == _context.state_key else newest
     if layers and newest == anchor:
         layers.pop()
-    change = _change(_applied(layers), state, counters)
+    change = _change(default | _applied(layers), state, counters)
     return {_LAYERS: [*layers, {"anchor": anchor, **change}] if change else layers}
 
 
@@ -222,9 +224,11 @@ class PluginStateStore[StateT: "DataclassInstance"]:
         self._filename = filename
         self._explicit_path = path
         self._state_type = state_type
+        self._default = dataclasses.asdict(state_type())
         self._counters = frozenset(
             field.name for field in dataclasses.fields(state_type) if field.metadata.get(_COUNTER)
         )
+        _stores.append(self)
 
     @property
     def _path(self) -> Path:
@@ -234,19 +238,21 @@ class PluginStateStore[StateT: "DataclassInstance"]:
         return _visible(key, entry) if self._anchored else (entry if isinstance(entry, dict) else {})
 
     def _written(self, key: str, entry: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
-        return _written(key, entry, state, self._counters) if self._anchored else state
+        return _written(key, entry, state, self._default, self._counters) if self._anchored else state
 
     def _raw_entries(self) -> dict[str, dict[str, Any]]:
         return cast("dict[str, dict[str, Any]]", _envelope(read_json(self._path, {}))["entries"])
 
     @contextlib.contextmanager
     def _locked(self) -> Generator[dict[str, dict[str, Any]], None, None]:
-        """Yield the raw entries under an exclusive lock, stamping the changed ones and pruning the stale."""
+        """Yield the raw entries under an exclusive lock, stamping the changed and pruning the default and stale."""
         with updated_json(self._path, cast("dict[str, Any]", {})) as raw:
             envelope = _envelope(raw)
             entries, touched = envelope["entries"], envelope["touched"]
             before = {key: _snapshot(entry) for key, entry in entries.items()}
             yield entries  # ruff: ignore[fallible-context-manager]
+            for key in [key for key, entry in entries.items() if entry in (self._default, {_LAYERS: []})]:
+                del entries[key]
             now = time.time()
             for key, entry in entries.items():
                 if key not in touched or (snapshot := _snapshot(entry)) is None or before.get(key) != snapshot:
@@ -408,33 +414,14 @@ class PluginStateStore[StateT: "DataclassInstance"]:
             return [self._parse(self._visible(key, data.pop(key))) for key in keys]
 
 
-@dataclasses.dataclass
-class _Names:
-    names: list[str] = dataclasses.field(default_factory=list)
+_stores: list[PluginStateStore[Any]] = []
 
 
-class NameStore(PluginStateStore[_Names]):
-    """Records names per task, in the order they were first recorded."""
+def drop_session(task_id: str) -> None:
+    """Clear a session's entry and its per-agent entries from every plugin state store.
 
-    def __init__(self, filename: str) -> None:
-        """Back the store with `filename` in the cline-hooks data directory."""
-        super().__init__(filename, _Names)
-
-    def add(self, task_id: str, name: str, *, repeat: bool = False) -> None:
-        """Record a name for a task.
-
-        Args:
-            task_id: The session or task identifier.
-            name: The name to record.
-            repeat: Record the name again even where the task already has it.
-        """
-
-        def apply(state: _Names) -> None:
-            if repeat or name not in state.names:
-                state.names.append(name)
-
-        self.update(task_id, apply)
-
-    def names(self, task_id: str) -> list[str]:
-        """Return the names recorded for a task, oldest first."""
-        return self.get(task_id).names
+    Args:
+        task_id: The ended session's identifier.
+    """
+    for store in _stores:
+        store.reset(task_id)
