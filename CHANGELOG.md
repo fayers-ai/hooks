@@ -1,5 +1,57 @@
 # Changelog
 
+## [0.15.0](https://github.com/fayers-ai/hooks/compare/v0.14.0...v0.15.0) (2026-12-09)
+
+
+### Features
+
+#### plugin
+
+* skip a plugin whose applies() is false for the workspace ([#497](https://github.com/fayers-ai/hooks/issues/497)) ([58bccc3](https://github.com/fayers-ai/hooks/commit/58bccc3186913441cbfa7e823f067fd6a72c5c03))
+
+#### skill-guard
+
+* run a command that needs only a base skill and attach its text ([#502](https://github.com/fayers-ai/hooks/issues/502)) ([ad95ed2](https://github.com/fayers-ai/hooks/commit/ad95ed2b43585cee242c1559f04cce9e8ab65821))
+
+#### telemetry
+
+* store a Claude Code session's tool waits and token totals ([#491](https://github.com/fayers-ai/hooks/issues/491)) ([824045e](https://github.com/fayers-ai/hooks/commit/824045ed91271065da85b933cbd901e608e46901))
+
+#### transcript
+
+* read a session's custom entries ([#507](https://github.com/fayers-ai/hooks/issues/507)) ([17579d9](https://github.com/fayers-ai/hooks/commit/17579d99e871032d5fa1f40862ac8b2214fbbc11))
+
+
+### Bug Fixes
+
+#### build-redirect
+
+* remove build log folders older than a day ([#511](https://github.com/fayers-ai/hooks/issues/511)) ([fc1170a](https://github.com/fayers-ai/hooks/commit/fc1170aa48ba356e8850c03dae210eeafeaba949))
+
+#### pi
+
+* block any tool call whose hook failed ([#509](https://github.com/fayers-ai/hooks/issues/509)) ([8d940b9](https://github.com/fayers-ai/hooks/commit/8d940b9f78731c49067eab70ce51d3bf928c38bf))
+
+#### server
+
+* reply with a failure naming the signal when a hook child is killed ([#489](https://github.com/fayers-ai/hooks/issues/489)) ([074b767](https://github.com/fayers-ai/hooks/commit/074b7678f552b75144594317e9443722fad05b10))
+* start the hook server in its own systemd user scope ([#504](https://github.com/fayers-ai/hooks/issues/504)) ([6db7737](https://github.com/fayers-ai/hooks/commit/6db77370ce81f6f5659cb64b46d89f2e750544c0))
+
+
+### Performance Improvements
+
+#### state
+
+* compare state entries as JSON text instead of deep-copying them ([#500](https://github.com/fayers-ai/hooks/issues/500)) ([f41b1da](https://github.com/fayers-ai/hooks/commit/f41b1da95dbcdbea83b52d8c9c3e4ce34512d383))
+* shrink the plugin state files ([#505](https://github.com/fayers-ai/hooks/issues/505)) ([a639484](https://github.com/fayers-ai/hooks/commit/a639484d8d5769bf466a2fa26ffe537f388500ca))
+
+
+### Miscellaneous Chores
+
+#### deps
+
+* update all non-major dependencies ([#492](https://github.com/fayers-ai/hooks/issues/492)) ([47d18f3](https://github.com/fayers-ai/hooks/commit/47d18f3834897d65654f442276eb2d012dd2686c))
+
 ## [0.14.0](https://github.com/fayers-ai/hooks/compare/v0.13.1...v0.14.0) (2026-12-08)
 
 
