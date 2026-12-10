@@ -5,11 +5,22 @@
 
 ### Bug Fixes
 
-* **limits:** let a hook's long-running child lift the CPU time cap ([#519](https://github.com/fayers-ai/hooks/issues/519)) ([37a0bdc](https://github.com/fayers-ai/hooks/commit/37a0bdc00d68d5bac4e7f0ca8a0d351122889acb))
-* **pi:** skip the git context and TIME notes in a warm pi fork ([#520](https://github.com/fayers-ai/hooks/issues/520)) ([5cf6e54](https://github.com/fayers-ai/hooks/commit/5cf6e549452ccf0ebe544691413a8c85569eace6))
-* **pi:** skip tool_call hooks for a call main runs for a fork ([#516](https://github.com/fayers-ai/hooks/issues/516)) ([f9a2258](https://github.com/fayers-ai/hooks/commit/f9a225878920c798ad87c24ece10cedcb1fa08b3))
-* **plugins:** show an applies() error and keep listing the other plugins ([#517](https://github.com/fayers-ai/hooks/issues/517)) ([fe5585c](https://github.com/fayers-ai/hooks/commit/fe5585c8a6219d71e734c0376b6e63ed730bf9d2))
-* **state:** bound the state file lock wait and shorten the lock hold ([#513](https://github.com/fayers-ai/hooks/issues/513)) ([de131d5](https://github.com/fayers-ai/hooks/commit/de131d57058eb223354fb6a277bbeccdd1fd9758))
+#### limits
+
+* let a hook's long-running child lift the CPU time cap ([#519](https://github.com/fayers-ai/hooks/issues/519)) ([37a0bdc](https://github.com/fayers-ai/hooks/commit/37a0bdc00d68d5bac4e7f0ca8a0d351122889acb))
+
+#### pi
+
+* skip the git context and TIME notes in a warm pi fork ([#520](https://github.com/fayers-ai/hooks/issues/520)) ([5cf6e54](https://github.com/fayers-ai/hooks/commit/5cf6e549452ccf0ebe544691413a8c85569eace6))
+* skip tool_call hooks for a call main runs for a fork ([#516](https://github.com/fayers-ai/hooks/issues/516)) ([f9a2258](https://github.com/fayers-ai/hooks/commit/f9a225878920c798ad87c24ece10cedcb1fa08b3))
+
+#### plugins
+
+* show an applies() error and keep listing the other plugins ([#517](https://github.com/fayers-ai/hooks/issues/517)) ([fe5585c](https://github.com/fayers-ai/hooks/commit/fe5585c8a6219d71e734c0376b6e63ed730bf9d2))
+
+#### state
+
+* bound the state file lock wait and shorten the lock hold ([#513](https://github.com/fayers-ai/hooks/issues/513)) ([de131d5](https://github.com/fayers-ai/hooks/commit/de131d57058eb223354fb6a277bbeccdd1fd9758))
 
 ## [0.15.0](https://github.com/fayers-ai/hooks/compare/v0.14.0...v0.15.0) (2026-12-09)
 
