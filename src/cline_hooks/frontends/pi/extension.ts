@@ -5,7 +5,7 @@ import { lstat } from "node:fs/promises";
 import { dirname, join, resolve as resolvePath } from "node:path";
 import type { ExtensionAPI, ExtensionContext, ToolCallEvent, ToolResultEvent } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import { type HookOutcome, hookOutcome, serveHook } from "./cline-hooks/server.ts";
+import { type HookOutcome, hookOutcome, isForwarded, serveHook } from "./cline-hooks/server.ts";
 
 const BINARY: string = "__CLINE_HOOK_BINARY__";
 /** The `<dist>-recover` scripts cline-hooks and its plugin distributions may install next to the hook. */
@@ -408,7 +408,7 @@ function registerToolHooks(pi: ExtensionAPI, notes: Notes, changes: Changes) {
   pi.on("tool_execution_start", async (event) => {
     notes.deliveryFor(event.toolCallId, event.parentToolCallId);
   });
-  pi.on("tool_call", (event, ctx) => onToolCall(notes, changes, event, ctx));
+  pi.on("tool_call", async (event, ctx) => (isForwarded(event) ? undefined : onToolCall(notes, changes, event, ctx)));
   pi.on("tool_result", (event, ctx) => onToolResult(notes, changes, event, ctx));
   pi.on("tool_execution_end", async (event) => notes.end(event.toolCallId));
 }
