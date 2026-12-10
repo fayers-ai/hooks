@@ -30,6 +30,8 @@ if TYPE_CHECKING:
 
 
 _SETUP_PART = "llm-prompts/setup.md"
+# Base skills whose command blocks until the skill is read.
+_BLOCKING_SKILLS = frozenset({"cr"})
 
 
 def _is_llm_prompts_setup(cmd: ParsedCommand) -> bool:
@@ -76,13 +78,14 @@ def _block_with_skill_text(task_id: str, keys: list[str], action: str) -> HookRe
     """Return the block naming each missing skill, with the installed text of each.
 
     The text is delivered by the block, so each key is recorded as read and a retry passes.
-    Where every missing key is an installed base skill, not a part, the call runs with the text attached instead.
+    Where every missing key is an installed base skill, not a part or a blocking skill,
+    the call runs with the text attached instead.
     """
     files = {key: file for key in keys if (file := installed_skill_file(key))}
     for key in files:
         record_skill(task_id, key)
     texts = {key: f"REQUIRED: the `{key}` skill:\n\n{file.read_text()}" for key, file in files.items()}
-    if len(files) == len(keys) and not any("/" in key for key in keys):
+    if len(files) == len(keys) and not any("/" in key or key in _BLOCKING_SKILLS for key in keys):
         return HookResult(skills=texts)
     return HookResult(block="\n\n".join([_block_message(keys, action), *texts.values()]))
 
