@@ -32,6 +32,23 @@ def run_git(root: str | Path, *args: str) -> str | None:
     return result.stdout if result.returncode == 0 else None
 
 
+def default_branch(root: str | Path, remote: str = "origin") -> str | None:
+    """Return the branch the remote's HEAD names, else the first main, mainline or master branch the repo holds."""
+    head = run_git(root, "symbolic-ref", "-q", "--short", f"refs/remotes/{remote}/HEAD")
+    if head and head.strip():
+        return head.strip().removeprefix(f"{remote}/")
+    refs = ("refs/remotes/{remote}/{name}", "refs/heads/{name}")
+    return next(
+        (
+            name
+            for name in ("main", "mainline", "master")
+            for ref in refs
+            if run_git(root, "rev-parse", "-q", "--verify", ref.format(remote=remote, name=name)) is not None
+        ),
+        None,
+    )
+
+
 def is_repo_root(root: str | Path) -> bool:
     """Return whether a directory is the top level of a git work tree."""
     return run_git(root, "rev-parse", "--show-prefix") == "\n"

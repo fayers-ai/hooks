@@ -28,6 +28,14 @@ class TestGitContext:
 
         assert "Unmerged local branches: feat/x" in context(tmp_path)
 
+    def test_branches_are_compared_with_a_master_default_branch(self, repo: git.Repo, tmp_path: Path) -> None:
+        repo.git.branch("-m", "main", "master")
+        repo.git.checkout("-b", "feat/x")
+        repo.git.commit("--allow-empty", "-m", "feat/x")
+        repo.git.checkout("master")
+
+        assert "Unmerged local branches: feat/x" in context(tmp_path)
+
     def test_a_long_branch_list_is_capped_with_a_count_of_the_rest(self, repo: git.Repo, tmp_path: Path) -> None:
         names = [f"feat/{index}" for index in range(MAX_UNMERGED_BRANCHES + 1)]
         for name in names:

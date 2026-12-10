@@ -107,3 +107,23 @@ def test_repo_state_lists_unpushed_commits_and_changed_files(tmp_path: Path) -> 
     assert _repo_state(str(workdir), include_unstaged=False) == expected
     (Path(repo.git_dir) / "rebase-merge").mkdir()
     assert _repo_state(str(workdir), include_unstaged=False) == ([], set())
+
+
+def test_repo_state_compares_with_the_remote_default_branch(tmp_path: Path) -> None:
+    origin = git.Repo.init(tmp_path / "origin", initial_branch="trunk")
+    origin.git.config("user.name", "Test")
+    origin.git.config("user.email", "test@example.com")
+    origin.git.commit("--allow-empty", "-m", "initial")
+    repo = origin.clone(tmp_path / "work")
+    for key, value in {"user.name": "Test", "user.email": "test@example.com", "commit.gpgsign": "false"}.items():
+        repo.git.config(key, value)
+    repo.git.config("core.hooksPath", str(tmp_path / "no-hooks"))
+    repo.git.checkout("--no-track", "-b", "topic", "origin/trunk")
+    workdir = Path(str(repo.working_tree_dir))
+    (workdir / "feature.txt").write_text("a")
+    repo.git.add("feature.txt")
+    repo.git.commit("-m", "add feature")
+
+    assert _repo_state(str(workdir), include_unstaged=False)[0] == [
+        [f"{repo.head.commit.hexsha[:7]} add feature", "feature.txt"]
+    ]
