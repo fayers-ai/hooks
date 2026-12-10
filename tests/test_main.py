@@ -565,6 +565,20 @@ class TestPluginToggles:
         assert output.split("ElsewhereTalker")[0].count("applies here:    yes") == 1
         assert "applies here:    no" in output.split("ElsewhereTalker")[1]
 
+    def test_the_list_shows_an_applies_error_and_keeps_listing(
+        self, use_plugins: Callable[..., None], capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        class BrokenTalker(Talker):
+            def applies(self, workspace_roots: list[str]) -> bool:
+                raise RuntimeError("boom")
+
+        use_plugins(BrokenTalker(), Talker())
+
+        output = _plugins_output(capsys)
+
+        assert "applies here:    error: RuntimeError: boom" in output
+        assert "applies here:    yes" in output.split("BrokenTalker")[1]
+
     @pytest.mark.parametrize("content", ["null", "[]", '{"Talker": "x"}'])
     def test_disable_and_enable_repair_a_malformed_state_file(
         self, use_plugins: Callable[..., None], content: str
