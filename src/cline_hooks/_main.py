@@ -63,7 +63,6 @@ _LOG_MAX_BYTES = 10 * 1024 * 1024
 _LOG_BACKUP_COUNT = 3
 _BYTES_PER_MB = 1024 * 1024
 _HOOK_CPU_SECONDS = 30
-_CPU_KILL_GRACE_SECONDS = 5
 _MAX_PAYLOAD_CHARS = 16 * 1024 * 1024
 _GIT_PACK_SHARE_OF_MEMORY = 4
 _GIT_PACK_WINDOW_MB = 32
@@ -135,13 +134,9 @@ def _limit_resources() -> None:
             resource.RLIMIT_DATA,
             (_within_hard_limit(resource.RLIMIT_DATA, max_memory_mb * _BYTES_PER_MB), memory_hard),
         )
-    resource.setrlimit(
-        resource.RLIMIT_CPU,
-        (
-            _within_hard_limit(resource.RLIMIT_CPU, _HOOK_CPU_SECONDS),
-            _within_hard_limit(resource.RLIMIT_CPU, _HOOK_CPU_SECONDS + _CPU_KILL_GRACE_SECONDS),
-        ),
-    )
+    # Only the soft limit is set, so a long-running child can lift it with cline_hooks.proc.limits.lift_cpu_limit.
+    cpu_hard = resource.getrlimit(resource.RLIMIT_CPU)[1]
+    resource.setrlimit(resource.RLIMIT_CPU, (_within_hard_limit(resource.RLIMIT_CPU, _HOOK_CPU_SECONDS), cpu_hard))
 
 
 def _tool_name(hook: HookInput) -> str:

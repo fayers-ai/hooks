@@ -267,6 +267,15 @@ class TestResourceLimits:
         completed = _run_under_cap(f"bytearray({2 * _DEFAULT_MAX_MEMORY_MB} * {_MB})")
         assert "MemoryError" in completed.stderr
 
+    def test_a_child_started_with_lift_cpu_limit_runs_without_the_cpu_cap(self) -> None:
+        child = "import resource; print(*resource.getrlimit(resource.RLIMIT_CPU))"
+        completed = _run_under_cap(
+            "from cline_hooks.proc.limits import lift_cpu_limit\n"
+            f"subprocess.run([{sys.executable!r}, '-c', {child!r}], preexec_fn=lift_cpu_limit, check=True)"
+        )
+        soft, hard = completed.stdout.split()
+        assert soft == hard == str(resource.getrlimit(resource.RLIMIT_CPU)[1])
+
     @pytest.mark.usefixtures("setrlimit")
     def test_git_children_map_pack_files_within_the_cap(self, write_config: Callable[[str], None]) -> None:
         write_config("max_memory_mb = 400")
