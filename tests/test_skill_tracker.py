@@ -1,16 +1,23 @@
 from __future__ import annotations
 
 import threading
+from typing import TYPE_CHECKING
 
-import cline_hooks.state.track.skills as module
+import pytest
+
+from cline_hooks.core.protocol import set_protocol
 from cline_hooks.state.track.skills import (
     is_session_end_skill,
     is_skill_called,
     is_wrap_up_skill,
     record_skill,
-    required_skill_for,
+    required_skills_for,
     reset,
 )
+from tests.conftest import CanonicalProtocol, write_skill_commands
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 _TASK = "task-1"
 
@@ -26,14 +33,14 @@ class TestRecordAndCheck:
     def test_multiple_skills_tracked_independently(self) -> None:
         record_skill(_TASK, "git-usage")
         assert is_skill_called(_TASK, "git-usage")
-        assert not is_skill_called(_TASK, "cr")
+        assert not is_skill_called(_TASK, "deploy")
 
     def test_reset_clears_skills_for_task(self) -> None:
         record_skill(_TASK, "git-usage")
-        record_skill(_TASK, "cr")
+        record_skill(_TASK, "deploy")
         reset(_TASK)
         assert not is_skill_called(_TASK, "git-usage")
-        assert not is_skill_called(_TASK, "cr")
+        assert not is_skill_called(_TASK, "deploy")
 
     def test_reset_does_not_affect_other_tasks(self) -> None:
         record_skill(_TASK, "git-usage")
@@ -107,22 +114,43 @@ class TestIsWrapUpSkill:
         assert not is_wrap_up_skill("execute_command", {"command": "echo hi"})
 
 
-class TestRequiredSkillFor:
+@pytest.mark.usefixtures("skill_commands")
+class TestRequiredSkillsFor:
     def test_git_command_requires_git_usage(self) -> None:
-        assert required_skill_for(["git"]) == "git-usage"
+        assert required_skills_for(["git"]) == {"git-usage": False}
 
-    def test_cr_command_requires_cr_skill(self) -> None:
-        assert required_skill_for(["cr"]) == "cr"
+    def test_blocking_command_requires_its_skill(self) -> None:
+        assert required_skills_for(["deploy"]) == {"deploy": True}
 
-    def test_unrelated_command_returns_none(self) -> None:
-        assert required_skill_for(["just"]) is None
+    def test_each_command_adds_its_skill_in_order(self) -> None:
+        assert list(required_skills_for(["deploy", "git"])) == ["deploy", "git-usage"]
 
-    def test_empty_command_returns_none(self) -> None:
-        assert required_skill_for([]) is None
+    def test_unrelated_command_requires_nothing(self) -> None:
+        assert required_skills_for(["just"]) == {}
 
-    def test_path_containing_git_is_not_matched(self) -> None:
-        assert required_skill_for(["pnpm"]) is None
+    def test_empty_command_requires_nothing(self) -> None:
+        assert required_skills_for([]) == {}
 
-    def test_all_requirements_covered(self) -> None:
-        for trigger, skill in module._SKILL_REQUIREMENTS.items():
-            assert required_skill_for([trigger]) == skill
+    def test_a_skill_blocks_where_any_of_its_commands_blocks(self, skill_commands: Path) -> None:
+        write_skill_commands(
+            skill_commands,
+            {"a": [{"skill": "shared", "block": False}], "b": [{"skill": "shared", "block": True}]},
+        )
+        assert required_skills_for(["a", "b"]) == {"shared": True}
+
+    @pytest.mark.parametrize(
+        "manifest",
+        ["not json", "[]", '{"deploy": "deploy"}', '{"deploy": [{"block": true}]}', '{"deploy": ["deploy"]}'],
+        ids=["invalid-json", "list", "string-entries", "entry-without-skill", "string-entry"],
+    )
+    def test_a_malformed_manifest_guards_nothing(self, skill_commands: Path, manifest: str) -> None:
+        (skill_commands / "skill-commands.json").write_text(manifest)
+        assert required_skills_for(["deploy"]) == {}
+
+    def test_a_missing_manifest_guards_nothing(self, skill_commands: Path) -> None:
+        (skill_commands / "skill-commands.json").unlink()
+        assert required_skills_for(["git"]) == {}
+
+    def test_no_skills_directory_guards_nothing(self) -> None:
+        set_protocol(CanonicalProtocol())
+        assert required_skills_for(["git"]) == {}

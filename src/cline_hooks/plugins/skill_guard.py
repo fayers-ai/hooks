@@ -17,11 +17,11 @@ from cline_hooks.handlers.commands import (
     parse_command,
 )
 from cline_hooks.state.track.skills import (
-    _SKILL_REQUIREMENTS,
+    command_skills,
     installed_skill_file,
     is_skill_called,
     record_skill,
-    required_skill_for,
+    required_skills_for,
 )
 
 if TYPE_CHECKING:
@@ -30,8 +30,6 @@ if TYPE_CHECKING:
 
 
 _SETUP_PART = "llm-prompts/setup.md"
-# Base skills whose command blocks until the skill is read.
-_BLOCKING_SKILLS = frozenset({"cr"})
 
 
 def _is_llm_prompts_setup(cmd: ParsedCommand) -> bool:
@@ -53,16 +51,15 @@ _EDIT_PART_REQUIREMENTS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"(?:^|/)prompts/[\w-]+/(?:rules|skills|workflows|agents)/"), "llm-prompts/edit.md"),
     (re.compile(r"(?:^|/)llm-prompts/config\.toml$"), _SETUP_PART),
 )
-_GUARDED_KEYS = frozenset({
-    *_SKILL_REQUIREMENTS.values(),
+_GUARDED_PARTS = frozenset({
     *(part for _, part in _SHELL_PART_REQUIREMENTS),
     *(part for _, part in _EDIT_PART_REQUIREMENTS),
 })
 
 
-def _missing(task_id: str, skill: str | None, parts: list[str]) -> list[str]:
-    """Return the required skill and installed parts not yet read, in order."""
-    keys = [*([skill] if skill else []), *(part for part in parts if installed_skill_file(part))]
+def _missing(task_id: str, skills: list[str], parts: list[str]) -> list[str]:
+    """Return the required skills and installed parts not yet read, in order."""
+    keys = [*skills, *(part for part in parts if installed_skill_file(part))]
     return [key for key in dict.fromkeys(keys) if not is_skill_called(task_id, key)]
 
 
@@ -74,37 +71,39 @@ def _block_message(keys: list[str], action: str) -> str:
     return f"{message} - read {' and '.join(files)} first" if files else message
 
 
-def _block_with_skill_text(task_id: str, keys: list[str], action: str) -> HookResult:
+def _block_with_skill_text(
+    task_id: str, keys: list[str], action: str, blocking: frozenset[str] = frozenset()
+) -> HookResult:
     """Return the block naming each missing skill, with the installed text of each.
 
     The text is delivered by the block, so each key is recorded as read and a retry passes.
-    Where every missing key is an installed base skill, not a part or a blocking skill,
+    Where every missing key is an installed skill, not a part or one of the ``blocking`` skills,
     the call runs with the text attached instead.
     """
     files = {key: file for key in keys if (file := installed_skill_file(key))}
     for key in files:
         record_skill(task_id, key)
     texts = {key: f"REQUIRED: the `{key}` skill:\n\n{file.read_text()}" for key, file in files.items()}
-    if len(files) == len(keys) and not any("/" in key or key in _BLOCKING_SKILLS for key in keys):
+    if len(files) == len(keys) and not any("/" in key or key in blocking for key in keys):
         return HookResult(skills=texts)
     return HookResult(block="\n\n".join([_block_message(keys, action), *texts.values()]))
 
 
-def _missing_for_command(command: str, task_id: str) -> list[str]:
-    """Return the skills and parts a shell command requires and the task has not read."""
+def _missing_for_command(command: str, task_id: str) -> tuple[list[str], frozenset[str]]:
+    """Return the skills and parts a shell command requires and the task has not read, and the skills that block."""
     if not command:
-        return []
+        return [], frozenset()
     import bashlex.errors  # ruff: ignore[import-outside-top-level]
 
     try:
         parsed = parse_command(command)
     except (bashlex.errors.ParsingError, NotImplementedError):
-        return []
+        return [], frozenset()
     commands = extract_commands(parsed)
 
-    skill = required_skill_for([cmd.name for cmd in commands if not is_read_only_git(cmd)])
+    skills = required_skills_for([cmd.name for cmd in commands if not is_read_only_git(cmd)])
     parts = [part for matches, part in _SHELL_PART_REQUIREMENTS for cmd in commands if matches(cmd)]
-    return _missing(task_id, skill, parts)
+    return _missing(task_id, list(skills), parts), frozenset(skill for skill, block in skills.items() if block)
 
 
 def _missing_for_edit(
@@ -119,7 +118,7 @@ def _missing_for_edit(
     base = workspace_roots[0] if workspace_roots else os.getcwd()  # ruff: ignore[os-getcwd]
     resolved = os.path.normpath(Path(base) / Path(path).expanduser())
     parts = [part for pattern, part in _EDIT_PART_REQUIREMENTS if pattern.search(resolved)]
-    return _missing(task_id, None, parts), path
+    return _missing(task_id, [], parts), path
 
 
 def _pre_shell_guard(logger: logging.Logger, **kwargs: object) -> HookResult | None:
@@ -132,11 +131,12 @@ def _pre_shell_guard(logger: logging.Logger, **kwargs: object) -> HookResult | N
     Returns:
         A HookResult with the missing skill text, blocking where a part is missing, or None.
     """
-    missing = _missing_for_command(cast("str", kwargs.get("command") or ""), cast("str", kwargs.get("task_id") or ""))
+    task_id = cast("str", kwargs.get("task_id") or "")
+    missing, blocking = _missing_for_command(cast("str", kwargs.get("command") or ""), task_id)
     if not missing:
         return None
     logger.debug("Delivering the skill or part a shell command requires")
-    return _block_with_skill_text(cast("str", kwargs.get("task_id") or ""), missing, "running this command")
+    return _block_with_skill_text(task_id, missing, "running this command", blocking)
 
 
 def _pre_edit_guard(logger: logging.Logger, **kwargs: object) -> HookResult | None:
@@ -168,7 +168,8 @@ def _task_resume_guard(logger: logging.Logger, **kwargs: object) -> HookResult |
         A HookResult carrying the re-nudge note, or None if nothing pends.
     """
     block_reasons = cast("list[str]", kwargs.get("block_reasons") or [])
-    pending_skills = {key for reason in block_reasons for key in _GUARDED_KEYS if f"`{key}`" in reason}
+    guarded = {*_GUARDED_PARTS, *(skill for skills in command_skills().values() for skill in skills)}
+    pending_skills = {key for reason in block_reasons for key in guarded if f"`{key}`" in reason}
     if not pending_skills:
         return None
     skills_list = ", ".join(f"`{s}`" for s in sorted(pending_skills))

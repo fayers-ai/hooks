@@ -468,11 +468,11 @@ class TestSkillDetectionViaShellCommand:
     def test_execute_command_skill_md_records_skill(self) -> None:
         hook = _make_hook(
             "execute_command",
-            parameters={"command": "less /deep/skills/cr/SKILL.md"},
+            parameters={"command": "less /deep/skills/deploy/SKILL.md"},
         )
         with patch("cline_hooks.plugins.tracking.record_skill") as mock_record:
             _run(hook)
-        mock_record.assert_called_once_with("task-1", "cr")
+        mock_record.assert_called_once_with("task-1", "deploy")
 
     def test_git_command_does_not_record_skill(self) -> None:
         hook = _make_hook("Bash", parameters={"command": "git -P status --short"})

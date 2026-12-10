@@ -39,10 +39,10 @@ from cline_hooks.state.track.finished import finished_keys, live_keys, mark_fini
 from cline_hooks.state.track.memory import has_memory_writes, record_memory_write
 from cline_hooks.state.track.skills import is_skill_called, record_skill
 from cline_hooks.state.track.workspace import record_workspace, should_note_workspace_change
-from tests.conftest import CanonicalProtocol
+from tests.conftest import CanonicalProtocol, write_skill_commands
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
 
 BASE = {
     "clineVersion": "1.0",
@@ -250,11 +250,11 @@ class TestHandleTaskStart:
 
     def test_subagent_start_keeps_the_parent_skills(self, tmp_path: Path) -> None:
         record_skill("task-1", "git-usage")
-        record_skill("task-1:agent-a", "cr")
+        record_skill("task-1:agent-a", "deploy")
         with patch("cline_hooks.plugins.session_context.get_git_context", return_value=None):
             self._run(_task_start([str(tmp_path)], source="startup", agent_type="writer", agent_id="agent-a"))
         assert is_skill_called("task-1", "git-usage")
-        assert not is_skill_called("task-1:agent-a", "cr")
+        assert not is_skill_called("task-1:agent-a", "deploy")
 
     def test_git_context_emitted_on_compact(self, tmp_path: Path) -> None:
         with patch(
@@ -443,7 +443,15 @@ class TestHandleSubagentStart:
 
 
 class TestHandleTaskResume:
-    def _run(self, hook: HookInputTaskResume, store: TaskStateStore | None = None) -> dict[str, object]:
+    @pytest.fixture
+    def guarded_skills(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+        monkeypatch.setenv("HOME", str(tmp_path))
+        write_skill_commands(tmp_path / ".kiro" / "skills")
+        set_protocol(KiroProtocol())
+        yield
+        set_protocol(CanonicalProtocol())
+
+    def _run_raw(self, hook: HookInputTaskResume, store: TaskStateStore | None = None) -> str:
         output: list[str] = []
         with (
             patch("builtins.print", side_effect=lambda s, **kw: output.append(s)),
@@ -454,7 +462,10 @@ class TestHandleTaskResume:
             pytest.raises(SystemExit),
         ):
             handle_task_resume(hook)
-        return cast("dict[str, object]", json.loads(output[0]))
+        return output[0]
+
+    def _run(self, hook: HookInputTaskResume, store: TaskStateStore | None = None) -> dict[str, object]:
+        return cast("dict[str, object]", json.loads(self._run_raw(hook, store)))
 
     def test_block_history_included_when_present(self, tmp_path: Path) -> None:
         store = TaskStateStore(tmp_path / "state.json")
@@ -486,6 +497,7 @@ class TestHandleTaskResume:
         assert should_note_workspace_change("task-1", [str(tmp_path)]) is False
         assert should_note_workspace_change("task-1", ["/other"]) is True
 
+    @pytest.mark.usefixtures("guarded_skills")
     def test_block_reason_naming_skill_re_nudges_that_skill(self, tmp_path: Path) -> None:
         store = TaskStateStore(tmp_path / "state.json")
         store.record_block(
@@ -494,8 +506,7 @@ class TestHandleTaskResume:
             "MUST use the `git-usage` skill before running this command",
         )
         with patch("cline_hooks.plugins.session_context.get_git_context", return_value=None):
-            result = self._run(_task_resume([str(tmp_path)]), store=store)
-        context = cast("str", result["contextModification"])
+            context = self._run_raw(_task_resume([str(tmp_path)]), store=store)
         assert "REQUIRED" in context
         assert "`git-usage`" in context
 
@@ -519,12 +530,13 @@ class TestHandleTaskResume:
             result = self._run(_task_resume([str(tmp_path)]), store=store)
         assert "REQUIRED" not in cast("str", result["contextModification"])
 
+    @pytest.mark.usefixtures("guarded_skills")
     def test_multiple_distinct_skills_are_listed_sorted_and_deduplicated(self, tmp_path: Path) -> None:
         store = TaskStateStore(tmp_path / "state.json")
         store.record_block(
             "task-1",
             "execute_command",
-            "MUST use the `cr` skill before running this command",
+            "MUST use the `deploy` skill before running this command",
         )
         store.record_block(
             "task-1",
@@ -534,12 +546,11 @@ class TestHandleTaskResume:
         store.record_block(
             "task-1",
             "execute_command",
-            "MUST use the `cr` skill before running this command",
+            "MUST use the `deploy` skill before running this command",
         )
         with patch("cline_hooks.plugins.session_context.get_git_context", return_value=None):
-            result = self._run(_task_resume([str(tmp_path)]), store=store)
-        context = cast("str", result["contextModification"])
-        assert "`cr`, `git-usage`" in context
+            context = self._run_raw(_task_resume([str(tmp_path)]), store=store)
+        assert "`deploy`, `git-usage`" in context
 
 
 class TestHandleTaskCancel:

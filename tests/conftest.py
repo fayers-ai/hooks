@@ -185,6 +185,30 @@ def pi_fork_inherits(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyP
     return inherits
 
 
+SKILL_COMMANDS = {"git": [{"skill": "git-usage", "block": False}], "deploy": [{"skill": "deploy", "block": True}]}
+
+
+def write_skill_commands(skills_dir: Path, commands: object = SKILL_COMMANDS) -> Path:
+    """Write the installed skills' command manifest into a skills directory."""
+    skills_dir.mkdir(parents=True, exist_ok=True)
+    manifest = skills_dir / "skill-commands.json"
+    manifest.write_text(json.dumps(commands))
+    return manifest
+
+
+@pytest.fixture
+def skill_commands(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Run the test as a pi session whose installed skills guard git and a blocking deploy command.
+
+    Returns:
+        The installed skills directory.
+    """
+    monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path))
+    set_protocol(PiProtocol())
+    write_skill_commands(tmp_path / "skills")
+    return tmp_path / "skills"
+
+
 FAKE_PLUGIN_PREFIX = "fakeep_"
 UNSUPPORTED_SYNTAX = ["ls $((1+2))", "case x in a) ls;; esac", "ls a'${b' x}"]
 
