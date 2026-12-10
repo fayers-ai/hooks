@@ -289,7 +289,12 @@ def _list_plugins() -> int:
             print(f"    {line}")  # ruff: ignore[print]
         print(f"  contributes to:  {', '.join(contributions) if contributions else 'none'}")  # ruff: ignore[print]
         print(f"  on_hook:         {'overridden' if overrides_on_hook else 'not overridden'}")  # ruff: ignore[print]
-        print(f"  applies here:    {'yes' if plugin.applies([str(Path.cwd())]) else 'no'}")  # ruff: ignore[print]
+        try:
+            applies = "yes" if plugin.applies([str(Path.cwd())]) else "no"
+        except Exception as error:
+            logger.exception("%s.applies raised", name)
+            applies = f"error: {type(error).__name__}: {error}"
+        print(f"  applies here:    {applies}")  # ruff: ignore[print]
         if name in disabled:
             entry = disabled[name]
             state = f"disabled: {entry['reason'] or 'no reason given'} (since {entry['at']})"
