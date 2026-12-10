@@ -116,7 +116,9 @@ class TestMain:
         monkeypatch.chdir(str(repo.working_tree_dir))
         write(repo, "src/new.py", LIMIT + 1)
         assert main([str(LIMIT)]) == 1
-        assert "src/new.py: file has" in capsys.readouterr().err
+        err = capsys.readouterr().err
+        assert "src/new.py: file has" in err
+        assert "consider splitting the file into several files, or making a new module folder" in err
 
     def test_main_passes_a_clean_change(self, repo: git.Repo, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv(BASE_ENV, repo.head.commit.hexsha)
