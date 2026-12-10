@@ -265,7 +265,7 @@ class PluginStateStore[StateT: "DataclassInstance"]:
         return {key: self._visible(key, entry) for key, entry in self._raw_entries().items()}
 
     def _parse(self, entry: dict[str, Any]) -> StateT:
-        """Build a state instance from a raw entry, falling back to defaults.
+        """Build a state instance from a raw entry, ignoring keys that are no longer fields.
 
         Args:
             entry: The task's raw state field dict.
@@ -273,8 +273,11 @@ class PluginStateStore[StateT: "DataclassInstance"]:
         Returns:
             The parsed state, or a default-constructed instance on a malformed entry.
         """
+        if not isinstance(entry, dict):
+            return self._state_type()
+        known = {f.name for f in dataclasses.fields(self._state_type)}
         try:
-            return self._state_type(**entry) if isinstance(entry, dict) else self._state_type()
+            return self._state_type(**{key: value for key, value in entry.items() if key in known})
         except TypeError:
             return self._state_type()
 

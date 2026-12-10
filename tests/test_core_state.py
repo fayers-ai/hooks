@@ -121,11 +121,11 @@ class TestPluginStateStore:
         store = PluginStateStore("sample.json", _SampleState, path)
         assert store.get("task-1") == _SampleState()
 
-    def test_unknown_entry_field_falls_back_to_default(self, tmp_path: Path) -> None:
+    def test_unknown_entry_field_is_ignored_and_known_fields_kept(self, tmp_path: Path) -> None:
         path = tmp_path / "sample.json"
-        path.write_text('{"task-1": {"unknown_field": 1}}')
+        path.write_text('{"task-1": {"count": 4, "removed_field": 1}}')
         store = PluginStateStore("sample.json", _SampleState, path)
-        assert store.get("task-1") == _SampleState()
+        assert store.get("task-1") == _SampleState(count=4)
 
     def test_update_writes_via_tmp_file_then_replace(self, tmp_path: Path) -> None:
         path = tmp_path / "sample.json"
