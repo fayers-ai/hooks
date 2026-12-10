@@ -21,6 +21,7 @@ Other environment variables:
 | `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` | Any non-empty value turns on the delegation nudges. |
 | `PI_CODING_AGENT_DIR` | Pi's agent directory for `install pi`. |
 | `PI_CONTEXT_WORKTREE` | Set by pi-context for a writer delegate. The pi frontend sends it as the payload's `cwd`. |
+| `PI_CONTEXT_CHILD`, `PI_CONTEXT_FORK_MODE` | Set by pi-context for a delegate. With both set and the mode `warm` or `from`, the session gets no git context note at start and no TIME note per prompt. |
 | `HERDR_PANE_ID` | The session's Herdr pane, read by the handoff acknowledgement plugin. |
 
 ## Commands

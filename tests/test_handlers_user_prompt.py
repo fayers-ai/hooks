@@ -811,3 +811,16 @@ class TestPluginMessageForwarding:
             handle_user_prompt_submit(hook)
         assert captured.get("task_id") == "task-1:agent-7"
         assert captured.get("agent_id") == "agent-7"
+
+
+def test_a_pi_fork_that_inherits_the_lead_prefix_gets_no_time_note(pi_fork_inherits: bool) -> None:
+    output: list[str] = []
+    with (
+        patch("cline_hooks.plugins.nudges.random.random", return_value=1.0),
+        patch("cline_hooks.plugins.nudges.local_now", return_value=_dt(12)),
+        patch("builtins.print", side_effect=lambda s, **kw: output.append(s)),
+        contextlib.suppress(SystemExit),
+    ):
+        handle_user_prompt_submit(_make_hook("neutral message"))
+
+    assert ("TIME:" in "".join(output)) is not pi_fork_inherits

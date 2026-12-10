@@ -7,6 +7,7 @@ from cline_hooks.core.hook.registry import hook_handler
 from cline_hooks.core.hook.response import allow
 from cline_hooks.core.host.timing import TIME_FORMAT, local_now
 from cline_hooks.core.plugin import collect_hook_results, load_plugins
+from cline_hooks.core.protocol import get_protocol
 from cline_hooks.core.vocabulary import CanonicalHook
 from cline_hooks.state.track.finished import mark_started
 from cline_hooks.state.track.skills import record_command
@@ -45,6 +46,7 @@ def handle_user_prompt_submit(hook: HookInputUserPromptSubmit) -> None:
 
     Agent-generated messages skip the TIME note and every plugin, except that
     cross-session peer messages still reach plugins with `handles_peer_messages`.
+    A delegate that inherits its parent's context also skips the TIME note.
 
     Args:
         hook: The hook input data.
@@ -61,7 +63,8 @@ def handle_user_prompt_submit(hook: HookInputUserPromptSubmit) -> None:
     if not is_peer:
         record_command(hook.stateKey, message)
     plugins = [plugin for plugin in load_plugins() if plugin.handles_peer_messages] if is_peer else load_plugins()
-    notes: list[str] = [] if is_peer else [f"TIME: {local_now().strftime(TIME_FORMAT)}."]
+    skip_time = is_peer or get_protocol().inherits_parent_context()
+    notes: list[str] = [] if skip_time else [f"TIME: {local_now().strftime(TIME_FORMAT)}."]
 
     result = collect_hook_results(
         plugins,
