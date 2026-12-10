@@ -29,7 +29,7 @@
 | src/cline\_hooks/core/payload.py                        |      151 |        2 |       38 |        2 |     98% |  169, 363 |
 | src/cline\_hooks/core/plugin.py                         |      250 |        4 |       58 |        1 |     98% |226-\>228, 518-521 |
 | src/cline\_hooks/core/protocol.py                       |       95 |        3 |        8 |        1 |     96% |196, 275-276 |
-| src/cline\_hooks/core/state.py                          |      196 |        1 |       52 |        1 |     99% |       195 |
+| src/cline\_hooks/core/state.py                          |      199 |        4 |       54 |        2 |     98% |195, 277, 281-282 |
 | src/cline\_hooks/core/user\_install.py                  |       25 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/core/vocabulary.py                     |       57 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/frontends/\_\_init\_\_.py              |        0 |        0 |        0 |        0 |    100% |           |
@@ -133,7 +133,7 @@
 | src/cline\_hooks/state/track/skills.py                  |      109 |        3 |       30 |        1 |     97% |181, 186-187 |
 | src/cline\_hooks/state/track/workspace.py               |       23 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       60 |        2 |       22 |        2 |     95% |    37, 88 |
-| **TOTAL**                                               | **7328** |  **587** | **1954** |  **115** | **91%** |           |
+| **TOTAL**                                               | **7331** |  **590** | **1956** |  **116** | **91%** |           |
 
 
 ## Setup coverage badge
