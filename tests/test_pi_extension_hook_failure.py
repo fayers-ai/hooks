@@ -28,3 +28,33 @@ def test_a_failed_hook_blocks_any_call_but_a_repair(tmp_path: Path) -> None:
     reason = f"{PROBLEM}It did not run. {harness.REINSTALL}"
     bash, codemode = ({"block": True, "reason": reason.format(tool)} for tool in ("bash", "codemode"))
     assert results == [bash, None, *[None] * 2 * len(REPAIRS), bash, None, codemode, None]
+
+
+def test_each_call_in_a_parallel_batch_gets_its_own_guard_decision(tmp_path: Path) -> None:
+    release = tmp_path / "release"
+    hold = f"while [ ! -e '{release}' ]; do sleep 0.01; done;"
+    tool = '*\'"hook_event_name":"tool_call","tool_name":"{}"\'*)'
+    cases = (
+        f"{tool.format('hung')} sleep {harness.HUNG_HOOK_SECONDS} & wait; exit 0;;"
+        f"{tool.format('failed')} {hold} echo 'AttributeError: boom' >&2; exit 1;;"
+        f"{tool.format('denied')} {hold} echo denied >&2; exit 2;;"
+        f"{tool.format('ok')} {hold} exit 0;;"
+    )
+    names = ["ok", "hung", "ok", "failed", "denied", "ok"]
+    steps = [{**harness._step("tool_call", f"c{i}", name), "defer": True} for i, name in enumerate(names)]
+    steps.append({"writeFile": str(release), "join": True})
+    (steps_file := Path(tmp_path, "steps.json")).write_text(json.dumps(steps), encoding="utf-8")
+    results = harness._run_harness(tmp_path, cases, {}, str(steps_file), hook_timeout_ms=harness.TEST_HOOK_TIMEOUT_MS)[
+        "results"
+    ]
+    seconds = harness.TEST_HOOK_TIMEOUT_MS / 1000
+    hung = f"cline-hook failed before this hung call (timed out after {seconds}s), so its guards did not check it. "
+    failed = PROBLEM.format("failed")
+    assert results == [
+        None,
+        {"block": True, "reason": f"{hung}It did not run. {harness.REINSTALL}"},
+        None,
+        {"block": True, "reason": f"{failed}It did not run. {harness.REINSTALL}"},
+        {"block": True, "reason": "denied"},
+        None,
+    ]
