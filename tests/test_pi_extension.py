@@ -275,6 +275,21 @@ def test_a_call_main_runs_for_a_fork_skips_the_tool_call_hooks(tmp_path: Path) -
     assert results[1]["block"] is True
 
 
+def test_a_result_main_gets_for_a_fork_skips_the_tool_result_hooks(tmp_path: Path) -> None:
+    args = {"name": "x"}
+    steps = [
+        {"forward": ["f1", "mcp_tool", args]},
+        _step("tool_result", "c1", "mcp_tool", "f1", input=args),
+        _step("tool_result", "c2", "mcp_tool", "f2", input=args),
+    ]
+    steps_file = tmp_path / "steps.json"
+    steps_file.write_text(json.dumps(steps), encoding="utf-8")
+    cases = '*\'"hook_event_name":"tool_result"\'*) printf REMINDER; exit 0;;'
+    results = _run_harness(tmp_path, cases, {}, str(steps_file))["results"]
+    assert results[0] is None
+    assert results[1]["content"][-1]["text"] == "REMINDER"
+
+
 def test_a_reminder_from_a_nested_call_is_delivered_on_the_outer_result(tmp_path: Path) -> None:
     steps = [
         _step("tool_call", "c1", "script"),
