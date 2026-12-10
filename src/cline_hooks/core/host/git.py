@@ -75,3 +75,9 @@ def primary_checkout(directory: str | Path) -> Path | None:
         return None
     common_dir = Path(lines[1])
     return common_dir.parent if common_dir.name == ".git" else None
+
+
+def has_linked_worktrees(directory: str | Path) -> bool:
+    """Return whether the repo holding a directory has more than one work tree."""
+    listing = run_git(directory, "worktree", "list", "--porcelain") or ""
+    return sum(line.startswith("worktree ") for line in listing.splitlines()) > 1

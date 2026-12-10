@@ -6,15 +6,22 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING, cast
 
-from cline_hooks.core.host.git import source_directories
+from cline_hooks.core.host.git import has_linked_worktrees, source_directories
 from cline_hooks.core.plugin import HookResult, HooksPlugin
 from cline_hooks.core.vocabulary import PluginScope
-from cline_hooks.handlers.commands import extract_commands, gh_post_body_sources, is_git_push, parse_command
+from cline_hooks.handlers.commands import (
+    extract_commands,
+    gh_post_body_sources,
+    is_git_push,
+    is_git_stash_write,
+    parse_command,
+)
 from cline_hooks.handlers.guards.herdr_guard import removed_worktree_paths, workspace_linking
 from cline_hooks.handlers.guards.push_guard import marker_above_repo
 from cline_hooks.handlers.search_scope import (
     MAX_SCAN_ENTRIES,
     MAX_SCAN_SECONDS,
+    effective_cwd,
     exceeds_scan_budget,
     find_oversized_search,
     scope_oversized_searches,
@@ -78,16 +85,33 @@ def _passing_subdirectories(scope: SearchScope, session_cwd: str) -> list[str]:
     return found
 
 
+def _shared_stash(commands: list[ParsedCommand], session_cwd: str) -> bool:
+    """Check for a stash-writing `git stash` that runs in a repo with linked worktrees.
+
+    Returns:
+        bool: True if such a command is present.
+    """
+    for index, cmd in enumerate(commands):
+        if not is_git_stash_write(cmd):
+            continue
+        directory = effective_cwd(commands, index, session_cwd)
+        if "-C" in cmd.words:
+            directory = os.path.join(directory, cmd.words[cmd.words.index("-C") + 1])  # ruff: ignore[os-path-join]
+        if has_linked_worktrees(directory):
+            return True
+    return False
+
+
 def _pre_shell_guard(logger: logging.Logger, **kwargs: object) -> HookResult | None:
-    """Block a git push in a managed workspace, a linked worktree removal, a truncated gh post, or an oversized search.
+    """Block a git push, a shared git stash, a worktree removal, a truncated gh post, or an oversized search.
 
     Args:
         logger: This plugin's hook-scoped child logger.
         **kwargs: The PreShell dispatch kwargs (command, workspace_roots).
 
     Returns:
-        A blocking HookResult for a blocked push, a linked worktree removal, a truncated gh post or an oversized search,
-        or None.
+        A blocking HookResult for a blocked push, a git stash, a linked worktree removal, a truncated gh post or an
+        oversized search, or None.
     """
     command = cast("str", kwargs.get("command") or "")
     workspace_roots = cast("list[str]", kwargs.get("workspace_roots") or [])
@@ -114,6 +138,14 @@ def _pre_shell_guard(logger: logging.Logger, **kwargs: object) -> HookResult | N
             )
 
     session_cwd = workspace_roots[0] if workspace_roots else os.getcwd()  # ruff: ignore[os-getcwd]
+    if _shared_stash(commands, session_cwd):
+        logger.debug("Blocked git stash: the repo has linked worktrees")
+        return HookResult(
+            block=(
+                "git stash is blocked: every worktree of the repo shares one stash list. "
+                "Make a WIP commit or use git diff > file instead."
+            )
+        )
     truncation_marker = _truncation_marker(commands, session_cwd)
     if truncation_marker:
         logger.debug("Blocked gh post: its body holds a truncation marker")
