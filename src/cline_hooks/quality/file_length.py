@@ -21,6 +21,7 @@ from cline_hooks.plugins.file_structure import MAX_FILE_LINES
 SOURCE_SUFFIXES = (".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts")
 TEST_PATH = re.compile(r"(^|/)(tests?|__tests__)/|(^|/)test_[^/]*\.py$|_test\.py$|\.(test|spec)\.[cm]?[jt]sx?$")
 GROWTH_ALLOWANCE = 0.1
+CHANGE_ALLOWANCE = 10
 BASE_ENV = "FILE_LENGTH_BASE"
 SLOW_GIT_TIMEOUT_SECONDS = 120
 USAGE = "usage: python -m cline_hooks.quality.file_length [limit]"
@@ -81,17 +82,37 @@ SPLIT_HINT = "file-length: consider splitting the file into several files, or ma
 
 
 def long_files(root: Path, paths: list[str], base: str, limit: int = MAX_FILE_LINES) -> list[str]:
-    """Flag each new non-test file over ``limit``, and each existing one the change grew past ``grown_limit``.
+    """Flag each new non-test file over ``limit``, and each existing one the change grew too far.
 
+    An existing file may grow to ``grown_limit``. Past that, one change may add ``CHANGE_ALLOWANCE`` more.
     Python files grow by non-import statements, other files by lines. Generated files are skipped.
 
     Returns:
         One message per long file.
     """
+    return _measure(root, paths, base, limit)[0]
+
+
+def growth_warnings(root: Path, paths: list[str], base: str, limit: int = MAX_FILE_LINES) -> list[str]:
+    """Warn about each existing non-test file over ``limit`` that the change grew, blocked or not.
+
+    Returns:
+        One message per grown long file.
+    """
+    return _measure(root, paths, base, limit)[1]
+
+
+def _measure(root: Path, paths: list[str], base: str, limit: int) -> tuple[list[str], list[str]]:
+    """Measure each changed file against ``base``.
+
+    Returns:
+        The blocking messages, then the growth warnings.
+    """
     old: dict[str, str] | None = None
     candidates = [name for name in paths if not TEST_PATH.search(name)]
     skipped = _generated(root, candidates)
-    found = []
+    found: list[str] = []
+    warned: list[str] = []
     for name in candidates:
         if name in skipped or not (root / name).is_file():
             continue
@@ -107,12 +128,18 @@ def long_files(root: Path, paths: list[str], base: str, limit: int = MAX_FILE_LI
             continue
         was = _size(name, shown)[0]
         now, unit = _size(name, source)
-        if length > grown_limit(limit) and now > was:
+        if now <= was:
+            continue
+        grew = f"the change grew it from {was} to {now} {unit}"
+        if length > grown_limit(limit) and now - was > CHANGE_ALLOWANCE:
             found.append(
                 f"{name}: file has {length} lines, over {grown_limit(limit)}, the limit of {limit}"
-                f" plus {GROWTH_ALLOWANCE:.0%} for an existing file, and the change grew it from {was} to {now} {unit}"
+                f" plus {GROWTH_ALLOWANCE:.0%} for an existing file, and {grew},"
+                f" more than the {CHANGE_ALLOWANCE} a change may add"
             )
-    return found
+        else:
+            warned.append(f"{name}: file has {length} lines, over the limit of {limit}, and {grew}")
+    return found, warned
 
 
 def _git(root: Path, *args: str, stdin: str | None = None, env: dict[str, str] | None = None) -> str | None:
@@ -190,10 +217,10 @@ def main(argv: list[str] | None = None) -> int:
     if (base := find_base(root)) is None:
         print("file-length: cannot find the merge base with origin/main, skipping.", file=sys.stderr)
         return 0
-    found = long_files(root, changed_sources(root, base), base, limit)
-    for line in found:
+    found, warned = _measure(root, changed_sources(root, base), base, limit)
+    for line in found + warned:
         print(f"file-length: {line}", file=sys.stderr)
-    if found:
+    if found or warned:
         print(SPLIT_HINT, file=sys.stderr)
     return 1 if found else 0
 
