@@ -73,6 +73,18 @@ class TestSkillPathInBlock:
         assert result.skills == {"git-usage": "REQUIRED: the `git-usage` skill:\n\nuse git carefully"}
         assert _pre_shell("git commit -m x") is None
 
+    def test_cr_blocks_with_the_skill_text_once(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        skill = tmp_path / "skills" / "cr" / "SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("never pass -r")
+        monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path))
+        set_protocol(PiProtocol())
+        result = _pre_shell("cr --all")
+        assert result is not None
+        assert result.block is not None
+        assert "never pass -r" in result.block
+        assert _pre_shell("cr --all") is None
+
     def test_a_fork_reads_the_skill_for_itself(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         skill = tmp_path / "skills" / "git-usage" / "SKILL.md"
         skill.parent.mkdir(parents=True)
