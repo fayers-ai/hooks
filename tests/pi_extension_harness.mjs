@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url'
 // With steps.json (a list of { event, payload }), it instead fires those events in order and prints { queued, results } with each handler's return value.
 // A step may set `defer` (do not wait for the handler until a later { join: true } step), `writeFile` (create that file, releasing a hook that waits for it)
 // `render` ({ content, expanded, width, outputPad }: renders that custom message and records its lines, or null for pi's default), `session` ({ leafId, entries }: the session leaf and projected entries later events see) or `shell` (a command run in the cwd).
+// A step may also set `forward` ([parentToolCallId, toolName, input]): pi-context's forwarded map then holds that call, as when main runs a fork's call.
 // HARNESS_CWD sets the cwd the handlers see. The extension's cline-hooks/server.ts is the template, unless the test wrote one.
 const [script, inputFile, stepsFile] = process.argv.slice(2)
 const client = join(dirname(script), 'cline-hooks', 'server.ts')
@@ -40,7 +41,8 @@ module.default(pi)
 if (stepsFile) {
   const results = []
   const deferred = []
-  for (const { event, payload, defer, join, writeFile, shell, render, session: next } of JSON.parse(readFileSync(stepsFile, 'utf8'))) {
+  for (const { event, payload, defer, join, writeFile, shell, render, forward, session: next } of JSON.parse(readFileSync(stepsFile, 'utf8'))) {
+    if (forward) (globalThis[Symbol.for('llm-prompts.pi-context.forwarded')] ??= new Map()).set(JSON.stringify(forward), 1)
     if (writeFile) writeFileSync(writeFile, '')
     if (next) session = next
     if (shell) execSync(shell, { cwd: ctx.cwd })

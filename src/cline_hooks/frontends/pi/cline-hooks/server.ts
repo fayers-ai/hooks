@@ -17,6 +17,15 @@ const TRUE_VALUES = new Set(["1", "true", "yes", "on"]);
 const MAX_FAILURE_CHARS = 200;
 const BLOCK_EXIT_CODE = 2;
 
+const FORWARDED = Symbol.for("llm-prompts.pi-context.forwarded");
+
+/** Whether main runs this call for a fork: pi-context counts each one by [parentToolCallId, toolName, input]. */
+export function isForwarded(call: { parentToolCallId?: string; toolName: string; input: unknown }): boolean {
+  const calls = (globalThis as { [FORWARDED]?: Map<string, number> })[FORWARDED];
+  if (!calls || call.parentToolCallId === undefined) return false;
+  return (calls.get(JSON.stringify([call.parentToolCallId, call.toolName, call.input ?? {}])) ?? 0) > 0;
+}
+
 export interface HookOutcome {
   blocked: boolean;
   message: string;
