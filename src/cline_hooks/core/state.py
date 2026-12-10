@@ -197,14 +197,6 @@ def _written(
     return {_LAYERS: [*layers, {"anchor": anchor, **change}] if change else layers}
 
 
-def _snapshot(entry: object) -> str | None:
-    """Return a comparable text form of a raw entry, or None when it has no JSON form."""
-    try:
-        return json.dumps(entry, sort_keys=True)
-    except (TypeError, ValueError):
-        return None
-
-
 class PluginStateStore[StateT: "DataclassInstance"]:
     """Reads/writes one plugin's per-task-keyed JSON state file."""
 
@@ -249,13 +241,13 @@ class PluginStateStore[StateT: "DataclassInstance"]:
         with updated_json(self._path, cast("dict[str, Any]", {})) as raw:
             envelope = _envelope(raw)
             entries, touched = envelope["entries"], envelope["touched"]
-            before = {key: _snapshot(entry) for key, entry in entries.items()}
+            before = json.loads(json.dumps(entries))
             yield entries  # ruff: ignore[fallible-context-manager]
             for key in [key for key, entry in entries.items() if entry in (self._default, {_LAYERS: []})]:
                 del entries[key]
             now = time.time()
             for key, entry in entries.items():
-                if key not in touched or (snapshot := _snapshot(entry)) is None or before.get(key) != snapshot:
+                if key not in touched or key not in before or before[key] != entry:
                     touched[key] = now
             for key in [key for key in entries if touched[key] < now - STATE_TTL_SECONDS]:
                 del entries[key]

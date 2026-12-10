@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import fcntl
 import json
 from pathlib import Path
 import subprocess
 import sys
 import threading
 
+import pytest
+
+from cline_hooks.state.files import jsonfile
 from cline_hooks.state.files.jsonfile import discard_prefix, read_json, updated_json
 
 
@@ -80,6 +84,20 @@ class TestUpdatedJson:
             assert process.wait() == 0
 
         assert read_json(path, {"count": -1}) == {"count": process_count}
+
+    def test_times_out_naming_the_lock_file_while_another_holder_keeps_it(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(jsonfile, "LOCK_TIMEOUT_SECONDS", 0.2)
+        path = tmp_path / "state.json"
+        path.write_text('{"count": 1}', encoding="utf-8")
+        lock_path = tmp_path / "state.json.lock"
+        with lock_path.open("w") as holder:
+            fcntl.flock(holder, fcntl.LOCK_EX)
+            with pytest.raises(TimeoutError, match=str(lock_path)), updated_json(path, {"count": 0}) as data:
+                data["count"] += 1
+
+        assert read_json(path, {"count": -1}) == {"count": 1}
 
 
 class TestDiscardPrefix:

@@ -5,11 +5,38 @@ from __future__ import annotations
 from contextlib import contextmanager
 import fcntl
 import json
-from typing import TYPE_CHECKING, cast
+import time
+from typing import IO, TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from collections.abc import Generator
     from pathlib import Path
+
+LOCK_TIMEOUT_SECONDS = 5.0
+_LOCK_RETRY_SECONDS = 0.01
+
+
+def _lock(lock_file: IO[str], lock_path: Path) -> None:
+    """Take an exclusive lock on an open lock file, waiting at most `LOCK_TIMEOUT_SECONDS`.
+
+    Args:
+        lock_file: The open lock file.
+        lock_path: The lock file's path, named in the timeout error.
+
+    Raises:
+        TimeoutError: Another holder kept the lock past the deadline.
+    """
+    deadline = time.monotonic() + LOCK_TIMEOUT_SECONDS
+    while True:
+        try:
+            fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                msg = f"Timed out after {LOCK_TIMEOUT_SECONDS}s waiting for the lock on {lock_path}"
+                raise TimeoutError(msg) from None
+            time.sleep(_LOCK_RETRY_SECONDS)
+        else:
+            return
 
 
 def read_json[StateT](path: Path, default: StateT) -> StateT:
@@ -42,11 +69,14 @@ def updated_json[StateT](path: Path, default: StateT) -> Generator[StateT, None,
 
     Yields:
         The parsed file contents, mutated in place by the caller.
+
+    Raises:
+        TimeoutError: Another holder kept the lock past `LOCK_TIMEOUT_SECONDS`.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     lock_path = path.with_suffix(path.suffix + ".lock")
     with lock_path.open("w") as lock_file:
-        fcntl.flock(lock_file, fcntl.LOCK_EX)
+        _lock(lock_file, lock_path)
         data = read_json(path, default)
         yield data
         tmp = path.with_suffix(path.suffix + ".tmp")
