@@ -103,7 +103,7 @@
 | src/cline\_hooks/plugins/research.py                    |      101 |        6 |       28 |        2 |     94% |136, 165-167, 226, 276 |
 | src/cline\_hooks/plugins/session\_context.py            |       21 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/plugins/shell\_guards.py               |       67 |        2 |       18 |        0 |     98% |     73-74 |
-| src/cline\_hooks/plugins/skill\_guard.py                |       88 |        3 |       22 |        1 |     96% |96, 101-102 |
+| src/cline\_hooks/plugins/skill\_guard.py                |       89 |        3 |       22 |        1 |     96% |95, 100-101 |
 | src/cline\_hooks/plugins/startup\_blocks.py             |       81 |        1 |       20 |        0 |     99% |       145 |
 | src/cline\_hooks/plugins/tool\_guards.py                |      102 |        3 |       40 |        1 |     97% |128-129, 171 |
 | src/cline\_hooks/plugins/tool\_usage.py                 |       67 |        1 |       14 |        0 |     99% |        42 |
@@ -130,10 +130,10 @@
 | src/cline\_hooks/state/track/finished.py                |       33 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/state/track/memory.py                  |       33 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/state/track/retrospective.py           |       30 |        0 |        4 |        0 |    100% |           |
-| src/cline\_hooks/state/track/skills.py                  |       94 |        3 |       28 |        1 |     97% |150, 155-156 |
+| src/cline\_hooks/state/track/skills.py                  |      109 |        3 |       30 |        1 |     97% |181, 186-187 |
 | src/cline\_hooks/state/track/workspace.py               |       23 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       60 |        2 |       22 |        2 |     95% |    37, 88 |
-| **TOTAL**                                               | **7312** |  **587** | **1952** |  **115** | **91%** |           |
+| **TOTAL**                                               | **7328** |  **587** | **1954** |  **115** | **91%** |           |
 
 
 ## Setup coverage badge
