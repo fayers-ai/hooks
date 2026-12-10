@@ -5,22 +5,40 @@
 
 ### Features
 
-* **quality:** let a small fix grow an over-limit file ([#538](https://github.com/fayers-ai/hooks/issues/538)) ([e0c97d5](https://github.com/fayers-ai/hooks/commit/e0c97d5ff555dc2564b45841f2ffc4fe22313cce))
-* **quality:** suggest splitting a long file into several files or a module folder ([#536](https://github.com/fayers-ai/hooks/issues/536)) ([3e46c02](https://github.com/fayers-ai/hooks/commit/3e46c025ada754d6d49b0593ef08b37ffffdf0f8))
-* **skill-guard:** read each command's skills from the installed skills manifest ([#524](https://github.com/fayers-ai/hooks/issues/524)) ([75a173e](https://github.com/fayers-ai/hooks/commit/75a173e8436e70a1008a2af8ab5777f251a0a69f))
+#### quality
+
+* let a small fix grow an over-limit file ([#538](https://github.com/fayers-ai/hooks/issues/538)) ([e0c97d5](https://github.com/fayers-ai/hooks/commit/e0c97d5ff555dc2564b45841f2ffc4fe22313cce))
+* suggest splitting a long file into several files or a module folder ([#536](https://github.com/fayers-ai/hooks/issues/536)) ([3e46c02](https://github.com/fayers-ai/hooks/commit/3e46c025ada754d6d49b0593ef08b37ffffdf0f8))
+
+#### skill-guard
+
+* read each command's skills from the installed skills manifest ([#524](https://github.com/fayers-ai/hooks/issues/524)) ([75a173e](https://github.com/fayers-ai/hooks/commit/75a173e8436e70a1008a2af8ab5777f251a0a69f))
 
 
 ### Bug Fixes
 
-* **git:** compare with the remote's default branch, not main ([#531](https://github.com/fayers-ai/hooks/issues/531)) ([4b3a06c](https://github.com/fayers-ai/hooks/commit/4b3a06cfcbdfb550f9ba0dcb95e19a777cc17a1f))
-* **pi:** skip tool_result hooks for a call main runs for a fork ([#534](https://github.com/fayers-ai/hooks/issues/534)) ([3fa8cdf](https://github.com/fayers-ai/hooks/commit/3fa8cdf51ed4a3ad1b4cb0c2f29c3ce8cf8c0345))
-* **skill-guard:** block a command until its skill is read ([e55e494](https://github.com/fayers-ai/hooks/commit/e55e494a2f2955e04813a4f612323ea70e3a57fa))
-* **state:** ignore stored keys that are no longer state fields ([#529](https://github.com/fayers-ai/hooks/issues/529)) ([e1e23df](https://github.com/fayers-ai/hooks/commit/e1e23df1b7d634132df546d81ba924c92727fec6))
+#### git
+
+* compare with the remote's default branch, not main ([#531](https://github.com/fayers-ai/hooks/issues/531)) ([4b3a06c](https://github.com/fayers-ai/hooks/commit/4b3a06cfcbdfb550f9ba0dcb95e19a777cc17a1f))
+
+#### pi
+
+* skip tool_result hooks for a call main runs for a fork ([#534](https://github.com/fayers-ai/hooks/issues/534)) ([3fa8cdf](https://github.com/fayers-ai/hooks/commit/3fa8cdf51ed4a3ad1b4cb0c2f29c3ce8cf8c0345))
+
+#### skill-guard
+
+* block a command until its skill is read ([e55e494](https://github.com/fayers-ai/hooks/commit/e55e494a2f2955e04813a4f612323ea70e3a57fa))
+
+#### state
+
+* ignore stored keys that are no longer state fields ([#529](https://github.com/fayers-ai/hooks/issues/529)) ([e1e23df](https://github.com/fayers-ai/hooks/commit/e1e23df1b7d634132df546d81ba924c92727fec6))
 
 
 ### Miscellaneous Chores
 
-* **deps:** update all non-major dependencies ([#541](https://github.com/fayers-ai/hooks/issues/541)) ([cd17189](https://github.com/fayers-ai/hooks/commit/cd171891bbd3c6557a5c6999a419bbf5be608ac6))
+#### deps
+
+* update all non-major dependencies ([#541](https://github.com/fayers-ai/hooks/issues/541)) ([cd17189](https://github.com/fayers-ai/hooks/commit/cd171891bbd3c6557a5c6999a419bbf5be608ac6))
 
 ## [0.15.1](https://github.com/fayers-ai/hooks/compare/v0.15.0...v0.15.1) (2026-12-10)
 
