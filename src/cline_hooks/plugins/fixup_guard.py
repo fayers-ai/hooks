@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING, cast
 
-from cline_hooks.core.host.git import run_git
+from cline_hooks.core.host.git import default_branch, run_git
 from cline_hooks.core.plugin import HookResult, HooksPlugin
 from cline_hooks.core.vocabulary import PluginScope
 from cline_hooks.handlers.commands import extract_commands, parse_command
@@ -17,7 +17,6 @@ if TYPE_CHECKING:
 OPT_OUT = "# new-feature"
 _FOLDING_FLAGS = ("--fixup", "--squash", "--amend")
 _COMMIT_ALL = re.compile(r"--all|-[a-z]*a[a-z]*")
-_BASES = ("@{u}", "origin/main")
 _IN_PROGRESS = ("rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD")
 _COMMIT_MARK = "\x01"
 
@@ -25,10 +24,12 @@ _COMMIT_MARK = "\x01"
 def _repo_state(directory: str, include_unstaged: bool) -> tuple[list[list[str]], set[str]]:
     """Return the unpushed commits as [<sha> <subject>, *files] and the files the next commit changes.
 
-    The commits are empty where there is no repo, upstream or origin/main, or a rebase, merge or cherry-pick runs.
+    The commits are empty where there is no repo, upstream or origin default branch,
+    or a rebase, merge or cherry-pick runs.
     """
     git_dir = run_git(directory, "rev-parse", "--absolute-git-dir")
-    base = next((ref for ref in _BASES if run_git(directory, "rev-parse", "--verify", "--quiet", ref)), None)
+    bases = ("@{u}", f"origin/{default_branch(directory)}")
+    base = next((ref for ref in bases if run_git(directory, "rev-parse", "--verify", "--quiet", ref)), None)
     if git_dir is None or base is None or any((Path(git_dir.strip()) / marker).exists() for marker in _IN_PROGRESS):
         return [], set()
     diff = run_git(directory, "diff", "HEAD" if include_unstaged else "--cached", "--name-only")

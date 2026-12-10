@@ -3,11 +3,10 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from cline_hooks.core.host.git import is_repo_root, run_git
+from cline_hooks.core.host.git import default_branch, is_repo_root, run_git
 
 logger = logging.getLogger("hooks.git_context")
 
-MAIN_BRANCH = "main"
 MAX_UNMERGED_BRANCHES = 5
 
 
@@ -28,15 +27,15 @@ def _dirty_count(root: str) -> int | None:
 
 
 def _unmerged_branches_line(root: str) -> str | None:
-    """List the local branches not merged into main, capped with a count of the rest.
+    """List the local branches not merged into the default branch, capped with a count of the rest.
 
     Args:
         root: The repo to inspect.
 
     Returns:
-        The summary line, or None where there is no main branch or no unmerged branch.
+        The summary line, or None where there is no local default branch or no unmerged branch.
     """
-    no_merged = f"--no-merged=refs/heads/{MAIN_BRANCH}"
+    no_merged = f"--no-merged=refs/heads/{default_branch(root)}"
     names = (run_git(root, "for-each-ref", no_merged, "--format=%(refname:short)", "refs/heads") or "").splitlines()
     if len(names) > MAX_UNMERGED_BRANCHES:
         names = [*names[:MAX_UNMERGED_BRANCHES], f"+{len(names) - MAX_UNMERGED_BRANCHES} more"]
