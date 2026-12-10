@@ -98,6 +98,14 @@ class Settings(BaseSettings):
         default=(),
         description="File or directory names. `git push` is blocked in a repo with one of them at or above its root.",
     )
+    command_skills: dict[str, str] = Field(
+        default_factory=dict,
+        description="Command names mapped to the skill each needs. The command waits until the skill is read.",
+    )
+    blocking_skills: tuple[str, ...] = Field(
+        default=(),
+        description="Skills whose command blocks until the skill is read, instead of running with its text attached.",
+    )
     max_memory_mb: PositiveInt = Field(
         default=_DEFAULT_MAX_MEMORY_MB,
         description="Data-segment cap in MB for one hook process and its git commands.",

@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any, cast
 
+from cline_hooks.config import get_blocking_skills
 from cline_hooks.core.hook.hook_kwargs import PreToolUseKwargs
 from cline_hooks.core.parameters import FileEditParameters
 from cline_hooks.core.plugin import HookResult, HooksPlugin
@@ -17,11 +18,11 @@ from cline_hooks.handlers.commands import (
     parse_command,
 )
 from cline_hooks.state.track.skills import (
-    _SKILL_REQUIREMENTS,
     installed_skill_file,
     is_skill_called,
     record_skill,
     required_skill_for,
+    skill_requirements,
 )
 
 if TYPE_CHECKING:
@@ -30,8 +31,6 @@ if TYPE_CHECKING:
 
 
 _SETUP_PART = "llm-prompts/setup.md"
-# Base skills whose command blocks until the skill is read.
-_BLOCKING_SKILLS = frozenset({"cr"})
 
 
 def _is_llm_prompts_setup(cmd: ParsedCommand) -> bool:
@@ -53,8 +52,7 @@ _EDIT_PART_REQUIREMENTS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"(?:^|/)prompts/[\w-]+/(?:rules|skills|workflows|agents)/"), "llm-prompts/edit.md"),
     (re.compile(r"(?:^|/)llm-prompts/config\.toml$"), _SETUP_PART),
 )
-_GUARDED_KEYS = frozenset({
-    *_SKILL_REQUIREMENTS.values(),
+_PART_KEYS = frozenset({
     *(part for _, part in _SHELL_PART_REQUIREMENTS),
     *(part for _, part in _EDIT_PART_REQUIREMENTS),
 })
@@ -85,7 +83,8 @@ def _block_with_skill_text(task_id: str, keys: list[str], action: str) -> HookRe
     for key in files:
         record_skill(task_id, key)
     texts = {key: f"REQUIRED: the `{key}` skill:\n\n{file.read_text()}" for key, file in files.items()}
-    if len(files) == len(keys) and not any("/" in key or key in _BLOCKING_SKILLS for key in keys):
+    blocking = get_blocking_skills()
+    if len(files) == len(keys) and not any("/" in key or key in blocking for key in keys):
         return HookResult(skills=texts)
     return HookResult(block="\n\n".join([_block_message(keys, action), *texts.values()]))
 
@@ -168,7 +167,8 @@ def _task_resume_guard(logger: logging.Logger, **kwargs: object) -> HookResult |
         A HookResult carrying the re-nudge note, or None if nothing pends.
     """
     block_reasons = cast("list[str]", kwargs.get("block_reasons") or [])
-    pending_skills = {key for reason in block_reasons for key in _GUARDED_KEYS if f"`{key}`" in reason}
+    guarded = {*skill_requirements().values(), *_PART_KEYS}
+    pending_skills = {key for reason in block_reasons for key in guarded if f"`{key}`" in reason}
     if not pending_skills:
         return None
     skills_list = ", ".join(f"`{s}`" for s in sorted(pending_skills))

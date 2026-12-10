@@ -17,6 +17,7 @@ from cline_hooks.state.track.skills import record_skill
 from tests.conftest import UNSUPPORTED_SYNTAX
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from cline_hooks.core.plugin import HookResult
@@ -73,17 +74,20 @@ class TestSkillPathInBlock:
         assert result.skills == {"git-usage": "REQUIRED: the `git-usage` skill:\n\nuse git carefully"}
         assert _pre_shell("git commit -m x") is None
 
-    def test_cr_blocks_with_the_skill_text_once(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-        skill = tmp_path / "skills" / "cr" / "SKILL.md"
+    def test_a_configured_blocking_skill_blocks_with_the_skill_text_once(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, write_config: Callable[[str], None]
+    ) -> None:
+        write_config('blocking_skills = ["ship-guide"]\n[command_skills]\nship = "ship-guide"\n')
+        skill = tmp_path / "skills" / "ship-guide" / "SKILL.md"
         skill.parent.mkdir(parents=True)
-        skill.write_text("never pass -r")
+        skill.write_text("never pass --force")
         monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path))
         set_protocol(PiProtocol())
-        result = _pre_shell("cr --all")
+        result = _pre_shell("ship --all")
         assert result is not None
         assert result.block is not None
-        assert "never pass -r" in result.block
-        assert _pre_shell("cr --all") is None
+        assert "never pass --force" in result.block
+        assert _pre_shell("ship --all") is None
 
     def test_a_fork_reads_the_skill_for_itself(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         skill = tmp_path / "skills" / "git-usage" / "SKILL.md"

@@ -6,6 +6,7 @@ from pathlib import Path, PurePosixPath
 import re
 from typing import TYPE_CHECKING, Any
 
+from cline_hooks.config import get_command_skills
 from cline_hooks.core.names import NameStore
 from cline_hooks.core.parameters import ReadParameters, ShellParameters, SkillParameters
 from cline_hooks.core.protocol import get_protocol
@@ -21,7 +22,6 @@ logger = logging.getLogger("hooks.state.skills")
 
 _SKILL_REQUIREMENTS: dict[str, str] = {
     "git": "git-usage",
-    "cr": "cr",
 }
 
 _FILE_READERS = frozenset({"cat", "sed", "head", "tail", "less", "more", "bat", "nl", "tac", "awk"})
@@ -111,10 +111,16 @@ def required_skill_for(command_names: list[str]) -> str | None:
     Returns:
         The required skill name, or None if no requirement applies.
     """
+    requirements = skill_requirements()
     for name in command_names:
-        if name in _SKILL_REQUIREMENTS:
-            return _SKILL_REQUIREMENTS[name]
+        if name in requirements:
+            return requirements[name]
     return None
+
+
+def skill_requirements() -> dict[str, str]:
+    """Return each command name mapped to the skill it needs, the built-in ones plus `command_skills` in config."""
+    return {**_SKILL_REQUIREMENTS, **get_command_skills()}
 
 
 def _file_inputs(cmd: ParsedCommand) -> list[str]:

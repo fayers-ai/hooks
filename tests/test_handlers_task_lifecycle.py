@@ -250,11 +250,11 @@ class TestHandleTaskStart:
 
     def test_subagent_start_keeps_the_parent_skills(self, tmp_path: Path) -> None:
         record_skill("task-1", "git-usage")
-        record_skill("task-1:agent-a", "cr")
+        record_skill("task-1:agent-a", "ship-guide")
         with patch("cline_hooks.plugins.session_context.get_git_context", return_value=None):
             self._run(_task_start([str(tmp_path)], source="startup", agent_type="writer", agent_id="agent-a"))
         assert is_skill_called("task-1", "git-usage")
-        assert not is_skill_called("task-1:agent-a", "cr")
+        assert not is_skill_called("task-1:agent-a", "ship-guide")
 
     def test_git_context_emitted_on_compact(self, tmp_path: Path) -> None:
         with patch(
@@ -519,12 +519,15 @@ class TestHandleTaskResume:
             result = self._run(_task_resume([str(tmp_path)]), store=store)
         assert "REQUIRED" not in cast("str", result["contextModification"])
 
-    def test_multiple_distinct_skills_are_listed_sorted_and_deduplicated(self, tmp_path: Path) -> None:
+    def test_multiple_distinct_skills_are_listed_sorted_and_deduplicated(
+        self, tmp_path: Path, write_config: Callable[[str], None]
+    ) -> None:
+        write_config('[command_skills]\nship = "ship-guide"\n')
         store = TaskStateStore(tmp_path / "state.json")
         store.record_block(
             "task-1",
             "execute_command",
-            "MUST use the `cr` skill before running this command",
+            "MUST use the `ship-guide` skill before running this command",
         )
         store.record_block(
             "task-1",
@@ -534,12 +537,12 @@ class TestHandleTaskResume:
         store.record_block(
             "task-1",
             "execute_command",
-            "MUST use the `cr` skill before running this command",
+            "MUST use the `ship-guide` skill before running this command",
         )
         with patch("cline_hooks.plugins.session_context.get_git_context", return_value=None):
             result = self._run(_task_resume([str(tmp_path)]), store=store)
         context = cast("str", result["contextModification"])
-        assert "`cr`, `git-usage`" in context
+        assert "`git-usage`, `ship-guide`" in context
 
 
 class TestHandleTaskCancel:

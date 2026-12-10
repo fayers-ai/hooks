@@ -21,6 +21,20 @@ def get_push_block_markers() -> tuple[str, ...]:
     return tuple(marker.strip() for marker in load_settings().push_block_markers if marker.strip())
 
 
+def get_command_skills() -> dict[str, str]:
+    """Return the configured command names mapped to the skill each needs, empty unless configured."""
+    from cline_hooks.settings import load_settings  # ruff: ignore[import-outside-top-level]
+
+    return dict(load_settings().command_skills)
+
+
+def get_blocking_skills() -> frozenset[str]:
+    """Return the skills whose command blocks until the skill is read, empty unless configured."""
+    from cline_hooks.settings import load_settings  # ruff: ignore[import-outside-top-level]
+
+    return frozenset(load_settings().blocking_skills)
+
+
 def get_max_memory_mb() -> int:
     """Return the data-segment (private writable memory) cap for one hook process, in megabytes."""
     from cline_hooks.settings import load_settings  # ruff: ignore[import-outside-top-level]

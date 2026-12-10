@@ -26,14 +26,14 @@ class TestRecordAndCheck:
     def test_multiple_skills_tracked_independently(self) -> None:
         record_skill(_TASK, "git-usage")
         assert is_skill_called(_TASK, "git-usage")
-        assert not is_skill_called(_TASK, "cr")
+        assert not is_skill_called(_TASK, "ship-guide")
 
     def test_reset_clears_skills_for_task(self) -> None:
         record_skill(_TASK, "git-usage")
-        record_skill(_TASK, "cr")
+        record_skill(_TASK, "ship-guide")
         reset(_TASK)
         assert not is_skill_called(_TASK, "git-usage")
-        assert not is_skill_called(_TASK, "cr")
+        assert not is_skill_called(_TASK, "ship-guide")
 
     def test_reset_does_not_affect_other_tasks(self) -> None:
         record_skill(_TASK, "git-usage")
@@ -111,9 +111,6 @@ class TestRequiredSkillFor:
     def test_git_command_requires_git_usage(self) -> None:
         assert required_skill_for(["git"]) == "git-usage"
 
-    def test_cr_command_requires_cr_skill(self) -> None:
-        assert required_skill_for(["cr"]) == "cr"
-
     def test_unrelated_command_returns_none(self) -> None:
         assert required_skill_for(["just"]) is None
 
@@ -124,5 +121,5 @@ class TestRequiredSkillFor:
         assert required_skill_for(["pnpm"]) is None
 
     def test_all_requirements_covered(self) -> None:
-        for trigger, skill in module._SKILL_REQUIREMENTS.items():
+        for trigger, skill in module.skill_requirements().items():
             assert required_skill_for([trigger]) == skill

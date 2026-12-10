@@ -648,7 +648,7 @@ class TestDelegationNudgeIntegration:
 class TestLargeFileReadGuard:
     def test_long_scratch_file_is_allowed(self, scratch_dir: Path) -> None:
         scratch_dir.mkdir()
-        file_path = scratch_dir / "cr-guide-1.md"
+        file_path = scratch_dir / "ship-guide-1.md"
         file_path.write_text("\n" * 1001)
         assert _run("read_file", {"path": str(file_path)}) is None
 

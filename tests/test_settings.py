@@ -179,7 +179,16 @@ def test_the_settings_export_names_the_config_file_and_its_described_schema() ->
     assert Path(export["config_file"]).is_absolute()
     assert export["schema"] == Settings.model_json_schema()
     properties = export["schema"]["properties"]
-    assert set(properties) == {"push_block_markers", "max_memory_mb", "frontend", "data_dir", "dev_bin_dir", "server"}
+    assert set(properties) == {
+        "push_block_markers",
+        "command_skills",
+        "blocking_skills",
+        "max_memory_mb",
+        "frontend",
+        "data_dir",
+        "dev_bin_dir",
+        "server",
+    }
     assert all(field.get("description") for field in properties.values())
 
 
