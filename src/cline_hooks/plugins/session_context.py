@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 from cline_hooks.core.plugin import HookResult, HooksPlugin
+from cline_hooks.core.protocol import get_protocol
 from cline_hooks.core.vocabulary import CanonicalHook
 from cline_hooks.handlers.context.git_context import get_git_context
 from cline_hooks.handlers.guards.other_agents import get_other_agents
@@ -22,7 +23,8 @@ def _session_context_notes(**kwargs: object) -> HookResult | None:
     """
     workspace_roots = cast("list[str]", kwargs.get("workspace_roots") or [])
     session = str(kwargs.get("task_id") or "").removesuffix(f":{kwargs.get('agent_id')}")
-    notes = [note for note in (get_git_context(workspace_roots), get_other_agents(session)) if note is not None]
+    git_context = None if get_protocol().inherits_parent_context() else get_git_context(workspace_roots)
+    notes = [note for note in (git_context, get_other_agents(session)) if note is not None]
     return HookResult(notes=notes) if notes else None
 
 

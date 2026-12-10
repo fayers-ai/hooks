@@ -87,3 +87,11 @@ def test_a_frontend_without_an_agent_listing_adds_no_section(
     agents_cli(json.dumps([agent(1)]))
 
     assert "Other agents" not in start_notes(use_plugins)
+
+
+def test_a_pi_fork_that_inherits_the_lead_prefix_gets_no_git_context(
+    use_plugins: Callable[..., None], monkeypatch: pytest.MonkeyPatch, pi_fork_inherits: bool
+) -> None:
+    monkeypatch.setattr("cline_hooks.plugins.session_context.get_git_context", lambda _roots: "Branch: main")
+
+    assert ("Branch: main" in start_notes(use_plugins)) is not pi_fork_inherits

@@ -21,6 +21,7 @@ from cline_hooks.core.plugin import HooksPlugin, _plugin_cache, hookspec, plugin
 from cline_hooks.core.protocol import HookRegistration, Protocol, RawPayload, get_protocol, set_protocol
 import cline_hooks.core.state as core_state_module
 from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool
+from cline_hooks.frontends.pi import PiProtocol
 from cline_hooks.plugins import tool_guards
 from cline_hooks.settings import DEPRECATED_ENV, load_settings
 from cline_hooks.state.files.config_file import config_file, env_name
@@ -154,6 +155,34 @@ def use_plugins() -> Iterator[Callable[..., None]]:
             stack.enter_context(plugins_override(plugins))
 
         yield install
+
+
+@pytest.fixture(
+    params=[
+        ({"PI_CONTEXT_CHILD": "h", "PI_CONTEXT_FORK_MODE": "warm"}, True),
+        ({"PI_CONTEXT_CHILD": "h", "PI_CONTEXT_FORK_MODE": "from"}, True),
+        ({"PI_CONTEXT_CHILD": "h", "PI_CONTEXT_FORK_MODE": "cold"}, False),
+        ({"PI_CONTEXT_CHILD": "h", "PI_CONTEXT_FORK_MODE": "resume"}, False),
+        ({"PI_CONTEXT_FORK_MODE": "warm"}, False),
+        ({}, False),
+    ],
+    ids=["warm", "from", "cold", "resume", "mode-without-child", "no-fork"],
+)
+def pi_fork_inherits(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> bool:
+    """Run the test as a pi session, once per pi-context fork mode.
+
+    Returns:
+        Whether the session starts with its lead's context.
+    """
+    env: dict[str, str]
+    inherits: bool
+    env, inherits = request.param
+    set_protocol(PiProtocol())
+    monkeypatch.delenv("PI_CONTEXT_CHILD", raising=False)
+    monkeypatch.delenv("PI_CONTEXT_FORK_MODE", raising=False)
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+    return inherits
 
 
 FAKE_PLUGIN_PREFIX = "fakeep_"

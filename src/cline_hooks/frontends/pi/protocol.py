@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from typing import TYPE_CHECKING, Any, ClassVar, NoReturn
 
 from cline_hooks.core.frontend import EXACT_MATCH, frontend
@@ -31,6 +32,10 @@ if TYPE_CHECKING:
     from cline_hooks.core.hook.models import HookFields
     from cline_hooks.core.host.transcript import TranscriptReader
     from cline_hooks.core.protocol import RawPayload
+
+
+# pi-context fork modes whose child starts with the lead's context.
+_INHERITING_MODES = frozenset({"warm", "from"})
 
 
 def _skills_dir() -> Path:
@@ -122,6 +127,14 @@ class PiProtocol(StandardPayloadProtocol):
             True, since the bridge relays it to `ctx.ui.notify`.
         """
         return True
+
+    def inherits_parent_context(self) -> bool:
+        """Report whether this session is a pi-context fork that starts with its lead's context.
+
+        Returns:
+            True for a `warm` or `from` fork, which already holds the lead's session notes.
+        """
+        return bool(os.environ.get("PI_CONTEXT_CHILD")) and os.environ.get("PI_CONTEXT_FORK_MODE") in _INHERITING_MODES
 
     def allow(self, message: str | None = None, *, system_message: str | None = None) -> NoReturn:
         """Allow via exit 0, context on stdout, or JSON when there is a user message."""

@@ -219,6 +219,14 @@ class Protocol(ABC):
         """
         return False
 
+    def inherits_parent_context(self) -> bool:
+        """Whether this session is a delegate that starts with its parent's context.
+
+        Returns:
+            False by default; overridden by protocols whose delegates can inherit it.
+        """
+        return False
+
     @abstractmethod
     def block(self, message: str) -> NoReturn:
         """Block the operation with an error message."""
