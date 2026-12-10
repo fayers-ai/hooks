@@ -77,6 +77,9 @@ def _generated(root: Path, paths: list[str]) -> set[str]:
     return {path for path, value in zip(fields[0::3], fields[2::3], strict=False) if value in {"set", "true"}}
 
 
+SPLIT_HINT = "file-length: consider splitting the file into several files, or making a new module folder."
+
+
 def long_files(root: Path, paths: list[str], base: str, limit: int = MAX_FILE_LINES) -> list[str]:
     """Flag each new non-test file over ``limit``, and each existing one the change grew past ``grown_limit``.
 
@@ -190,6 +193,8 @@ def main(argv: list[str] | None = None) -> int:
     found = long_files(root, changed_sources(root, base), base, limit)
     for line in found:
         print(f"file-length: {line}", file=sys.stderr)
+    if found:
+        print(SPLIT_HINT, file=sys.stderr)
     return 1 if found else 0
 
 
