@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 import os
 from pathlib import Path, PurePosixPath
@@ -19,10 +20,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger("hooks.state.skills")
 
-_SKILL_REQUIREMENTS: dict[str, str] = {
-    "git": "git-usage",
-    "cr": "cr",
-}
+_COMMAND_SKILLS_FILE = "skill-commands.json"
 
 _FILE_READERS = frozenset({"cat", "sed", "head", "tail", "less", "more", "bat", "nl", "tac", "awk"})
 
@@ -72,13 +70,44 @@ def is_skill_called(task_id: str, skill_name: str) -> bool:
     return skill_name in _store.names(task_id)
 
 
+def _skills_dir() -> Path | None:
+    """Return the frontend's installed skills directory, or None where it has none."""
+    spec = get_protocol().frontend_spec
+    return None if spec is None or spec.skills_dir is None else spec.skills_dir()
+
+
 def installed_skill_file(key: str) -> Path | None:
     """Return the installed file for a skill name or `<skill>/<part>.md` key, or None where it is not installed."""
-    spec = get_protocol().frontend_spec
-    if spec is None or spec.skills_dir is None:
+    skills_dir = _skills_dir()
+    if skills_dir is None:
         return None
-    path = spec.skills_dir() / (key if "/" in key else f"{key}/SKILL.md")
+    path = skills_dir / (key if "/" in key else f"{key}/SKILL.md")
     return path if path.is_file() else None
+
+
+def command_skills() -> dict[str, dict[str, bool]]:
+    """Return each guarded command's skills, each mapped to whether the command blocks until the skill is read.
+
+    The map comes from the `skill-commands.json` manifest in the installed skills directory,
+    shaped `{"<command>": [{"skill": "<name>", "block": <bool>}]}`.
+    A missing or malformed manifest guards no command, and a malformed entry guards nothing.
+    """
+    skills_dir = _skills_dir()
+    try:
+        manifest = json.loads((skills_dir / _COMMAND_SKILLS_FILE).read_text(encoding="utf-8")) if skills_dir else {}
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(manifest, dict):
+        return {}
+    return {
+        command: {
+            entry["skill"]: entry.get("block") is True
+            for entry in entries
+            if isinstance(entry, dict) and isinstance(entry.get("skill"), str)
+        }
+        for command, entries in manifest.items()
+        if isinstance(entries, list)
+    }
 
 
 def skill_key(path: str, cwd: str = ".") -> str | None:
@@ -102,19 +131,21 @@ def skill_key(path: str, cwd: str = ".") -> str | None:
     return key if read == installed.resolve() else None
 
 
-def required_skill_for(command_names: list[str]) -> str | None:
-    """Return the required skill name for a list of command names, if any.
+def required_skills_for(command_names: list[str]) -> dict[str, bool]:
+    """Return the skills a list of command names requires.
 
     Args:
         command_names: The names of commands extracted from the shell input.
 
     Returns:
-        The required skill name, or None if no requirement applies.
+        Each required skill name, in command order, mapped to whether any of its commands blocks until it is read.
     """
+    guarded = command_skills()
+    required: dict[str, bool] = {}
     for name in command_names:
-        if name in _SKILL_REQUIREMENTS:
-            return _SKILL_REQUIREMENTS[name]
-    return None
+        for skill, block in guarded.get(name, {}).items():
+            required[skill] = required.get(skill, False) or block
+    return required
 
 
 def _file_inputs(cmd: ParsedCommand) -> list[str]:

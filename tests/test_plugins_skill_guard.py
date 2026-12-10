@@ -14,7 +14,7 @@ from cline_hooks.frontends.kiro.protocol import KiroProtocol
 from cline_hooks.frontends.pi.protocol import PiProtocol
 from cline_hooks.plugins.skill_guard import SkillGuardPlugin
 from cline_hooks.state.track.skills import record_skill
-from tests.conftest import UNSUPPORTED_SYNTAX
+from tests.conftest import UNSUPPORTED_SYNTAX, write_skill_commands
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -38,6 +38,7 @@ def test_allows_a_command_bashlex_cannot_parse(command: str) -> None:
     assert _pre_shell(command) is None
 
 
+@pytest.mark.usefixtures("skill_commands")
 class TestSkillGuard:
     @pytest.mark.parametrize("agent_id", [None, "a1"])
     @pytest.mark.parametrize("command", ["git status", "git -P log --oneline", "git diff && git rev-parse HEAD"])
@@ -57,54 +58,48 @@ class TestSkillGuard:
         record_skill(f"t:{agent_id}" if agent_id else "t", "git-usage")
         assert _pre_shell("git commit -m x", agent_id=agent_id) is None
 
+    def test_allows_a_command_without_installed_skill_commands(self, skill_commands: Path) -> None:
+        (skill_commands / "skill-commands.json").unlink()
+        assert _pre_shell("git commit -m x") is None
+
 
 class TestSkillPathInBlock:
-    def test_pi_runs_the_command_with_the_installed_skill_text_once(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        skill = tmp_path / "skills" / "git-usage" / "SKILL.md"
+    def test_pi_runs_the_command_with_the_installed_skill_text_once(self, skill_commands: Path) -> None:
+        skill = skill_commands / "git-usage" / "SKILL.md"
         skill.parent.mkdir(parents=True)
         skill.write_text("use git carefully")
-        monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path))
-        set_protocol(PiProtocol())
         result = _pre_shell("git commit -m x")
         assert result is not None
         assert result.block is None
         assert result.skills == {"git-usage": "REQUIRED: the `git-usage` skill:\n\nuse git carefully"}
         assert _pre_shell("git commit -m x") is None
 
-    def test_cr_blocks_with_the_skill_text_once(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-        skill = tmp_path / "skills" / "cr" / "SKILL.md"
+    def test_a_blocking_skill_blocks_with_the_skill_text_once(self, skill_commands: Path) -> None:
+        skill = skill_commands / "deploy" / "SKILL.md"
         skill.parent.mkdir(parents=True)
         skill.write_text("never pass -r")
-        monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path))
-        set_protocol(PiProtocol())
-        result = _pre_shell("cr --all")
+        result = _pre_shell("deploy --all")
         assert result is not None
         assert result.block is not None
         assert "never pass -r" in result.block
-        assert _pre_shell("cr --all") is None
+        assert _pre_shell("deploy --all") is None
 
-    def test_a_fork_reads_the_skill_for_itself(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-        skill = tmp_path / "skills" / "git-usage" / "SKILL.md"
+    def test_a_fork_reads_the_skill_for_itself(self, skill_commands: Path) -> None:
+        skill = skill_commands / "git-usage" / "SKILL.md"
         skill.parent.mkdir(parents=True)
         skill.write_text("x")
-        monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path))
-        set_protocol(PiProtocol())
         assert _pre_shell("git commit -m x") is not None
         assert _pre_shell("git commit -m x", agent_id="a1") is not None
 
-    def test_pi_block_without_the_skill_file_keeps_the_plain_text(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path))
-        set_protocol(PiProtocol())
+    @pytest.mark.usefixtures("skill_commands")
+    def test_pi_block_without_the_skill_file_keeps_the_plain_text(self) -> None:
         result = _pre_shell("git commit -m x")
         assert result is not None
         assert result.block == "MUST use the `git-usage` skill before running this command"
 
     def test_claude_attaches_the_home_skill_text(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("HOME", str(tmp_path))
+        write_skill_commands(tmp_path / ".claude" / "skills")
         skill = tmp_path / ".claude" / "skills" / "git-usage" / "SKILL.md"
         skill.parent.mkdir(parents=True)
         skill.write_text("claude skill text")
@@ -125,6 +120,7 @@ class TestSkillPathInBlock:
         self, protocol: type[Protocol], skills: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setenv("HOME", str(tmp_path))
+        write_skill_commands(tmp_path / skills)
         skill = tmp_path / skills / "git-usage" / "SKILL.md"
         skill.parent.mkdir(parents=True)
         skill.write_text("home skill text")
@@ -148,7 +144,7 @@ def pi_skills(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         skill_file = tmp_path / "skills" / relative
         skill_file.parent.mkdir(parents=True, exist_ok=True)
         skill_file.write_text("x")
-    return tmp_path / "skills"
+    return write_skill_commands(tmp_path / "skills").parent
 
 
 def _pre_edit(path: object, workspace_roots: list[str] | None = None) -> HookResult | None:

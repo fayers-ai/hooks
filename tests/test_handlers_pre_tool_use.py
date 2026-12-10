@@ -648,7 +648,7 @@ class TestDelegationNudgeIntegration:
 class TestLargeFileReadGuard:
     def test_long_scratch_file_is_allowed(self, scratch_dir: Path) -> None:
         scratch_dir.mkdir()
-        file_path = scratch_dir / "cr-guide-1.md"
+        file_path = scratch_dir / "deploy-guide-1.md"
         file_path.write_text("\n" * 1001)
         assert _run("read_file", {"path": str(file_path)}) is None
 
@@ -699,25 +699,22 @@ class TestRequiredSkillGuardIntegration:
     def outside_a_repo(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.chdir(tmp_path)
 
+    @pytest.mark.usefixtures("skill_commands")
     def test_command_without_recorded_skill_is_blocked(self) -> None:
-        result = _run("execute_command", {"command": "git commit -m x"})
-        assert result is not None
-        error = cast("str", result.get("errorMessage", ""))
-        assert "git-usage" in error
-        assert "skill" in error.lower()
+        message = _run_pi("bash", {"command": "git commit -m x"})
+        assert message is not None
+        assert "MUST use the `git-usage` skill" in message
 
+    @pytest.mark.usefixtures("skill_commands")
     def test_command_with_recorded_skill_is_allowed(self) -> None:
-        record_skill("task-1", "git-usage")
-        result = _run("execute_command", {"command": "git commit -m x"})
-        assert result is None
+        record_skill("t", "git-usage")
+        assert _run_pi("bash", {"command": "git commit -m x"}) is None
 
     @pytest.fixture
-    def pi_git_skill(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-        skill = tmp_path / "skills" / "git-usage" / "SKILL.md"
+    def pi_git_skill(self, skill_commands: Path) -> None:
+        skill = skill_commands / "git-usage" / "SKILL.md"
         skill.parent.mkdir(parents=True)
         skill.write_text("git-usage skill text")
-        monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path))
-        set_protocol(PiProtocol())
 
     @pytest.mark.parametrize("command", ["git commit -m x", "git push origin main"])
     def test_pi_runs_a_write_command_with_its_skill_text_once(self, command: str, pi_git_skill: None) -> None:
