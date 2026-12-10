@@ -409,7 +409,7 @@ function registerToolHooks(pi: ExtensionAPI, notes: Notes, changes: Changes) {
     notes.deliveryFor(event.toolCallId, event.parentToolCallId);
   });
   pi.on("tool_call", async (event, ctx) => (isForwarded(event) ? undefined : onToolCall(notes, changes, event, ctx)));
-  pi.on("tool_result", (event, ctx) => onToolResult(notes, changes, event, ctx));
+  pi.on("tool_result", (event, ctx) => (isForwarded(event) ? undefined : onToolResult(notes, changes, event, ctx)));
   pi.on("tool_execution_end", async (event) => notes.end(event.toolCallId));
 }
 
