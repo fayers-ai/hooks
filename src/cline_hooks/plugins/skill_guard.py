@@ -5,21 +5,22 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any, cast
 
-from cline_hooks.core.hook.hook_kwargs import PreToolUseKwargs
-from cline_hooks.core.parameters import FileEditParameters
-from cline_hooks.core.plugin import HookResult, HooksPlugin
-from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool, PluginScope
-from cline_hooks.handlers.commands import (
+from cline_hooks.plugin_api import (
+    CanonicalHook,
+    CanonicalTool,
+    FileEditParameters,
+    HookResult,
+    HooksPlugin,
     ParsedCommand,
+    PluginScope,
+    PreToolUseKwargs,
+    command_skills,
     extract_commands,
+    installed_skill_file,
     is_read_only_git,
+    is_skill_called,
     is_tidy_rebase,
     parse_command,
-)
-from cline_hooks.state.track.skills import (
-    command_skills,
-    installed_skill_file,
-    is_skill_called,
     record_skill,
     required_skills_for,
 )

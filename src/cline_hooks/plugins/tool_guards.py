@@ -5,17 +5,23 @@ from pathlib import Path
 import tempfile
 from typing import TYPE_CHECKING, Any, cast
 
-from cline_hooks.core.parameters import (
+from cline_hooks.plugin_api import (
+    CanonicalHook,
+    CanonicalTool,
     FileEditParameters,
+    HookResult,
+    HooksPlugin,
     PlanModeRespondParameters,
+    PluginScope,
     ReadParameters,
+    ai_tell_message,
+    contains_comment,
+    extract_replacement_blocks,
+    find_ai_tells,
+    get_dirty_count,
+    get_protocol,
+    is_subagent,
 )
-from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent
-from cline_hooks.core.protocol import get_protocol
-from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool, PluginScope
-from cline_hooks.handlers.commands import contains_comment, extract_replacement_blocks
-from cline_hooks.handlers.context.git_context import get_dirty_count
-from cline_hooks.handlers.guards.ai_tells import ai_tell_message, find_ai_tells
 
 if TYPE_CHECKING:
     import logging

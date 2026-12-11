@@ -5,13 +5,19 @@ import time
 import tomllib
 from typing import TYPE_CHECKING
 
-from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent
-from cline_hooks.core.protocol import get_protocol
-from cline_hooks.core.state import PluginStateStore
-from cline_hooks.core.vocabulary import CanonicalHook, TaskSource
-from cline_hooks.handlers.context.context_nudge import is_pi, with_team_clause
-from cline_hooks.state.tool_paths import tool_dir
-from cline_hooks.state.track.memory import memory_clause
+from cline_hooks.plugin_api import (
+    CanonicalHook,
+    HookResult,
+    HooksPlugin,
+    PluginStateStore,
+    TaskSource,
+    get_protocol,
+    is_pi,
+    is_subagent,
+    memory_clause,
+    tool_dir,
+    with_team_clause,
+)
 
 if TYPE_CHECKING:
     import logging

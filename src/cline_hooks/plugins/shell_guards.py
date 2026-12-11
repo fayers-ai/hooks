@@ -5,17 +5,23 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING, cast
 
-from cline_hooks.core.host.git import source_directories
-from cline_hooks.core.plugin import HookResult, HooksPlugin
-from cline_hooks.core.vocabulary import PluginScope
-from cline_hooks.handlers.commands import extract_commands, gh_post_body_sources, is_git_push, parse_command
-from cline_hooks.handlers.guards.herdr_guard import removed_worktree_paths, workspace_linking
-from cline_hooks.handlers.guards.push_guard import marker_above_repo
-from cline_hooks.handlers.search_scope import (
+from cline_hooks.plugin_api import (
     MAX_SCAN_ENTRIES,
     MAX_SCAN_SECONDS,
+    HookResult,
+    HooksPlugin,
+    ParsedCommand,
+    PluginScope,
+    extract_commands,
     find_oversized_search,
+    gh_post_body_sources,
+    is_git_push,
+    marker_above_repo,
+    parse_command,
+    removed_worktree_paths,
     scope_oversized_searches,
+    source_directories,
+    workspace_linking,
 )
 
 if TYPE_CHECKING:
@@ -23,7 +29,6 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from cline_hooks.handlers.commands import ParsedCommand
 
 _TRUNCATION_MARKERS = {
     "[more: offset": re.compile(r"^\[more: offset \d+\]$", re.MULTILINE),

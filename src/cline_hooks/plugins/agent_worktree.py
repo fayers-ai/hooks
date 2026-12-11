@@ -3,11 +3,15 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from cline_hooks.core.hook.hook_kwargs import PreToolUseKwargs
-from cline_hooks.core.host.git import run_git
-from cline_hooks.core.plugin import HookResult, HooksPlugin
-from cline_hooks.core.protocol import get_protocol
-from cline_hooks.core.vocabulary import FILE_EDIT_TOOLS, CanonicalHook
+from cline_hooks.plugin_api import (
+    FILE_EDIT_TOOLS,
+    CanonicalHook,
+    HookResult,
+    HooksPlugin,
+    PreToolUseKwargs,
+    get_protocol,
+    run_git,
+)
 
 if TYPE_CHECKING:
     import logging

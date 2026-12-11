@@ -3,10 +3,16 @@ from __future__ import annotations
 import contextlib
 from typing import TYPE_CHECKING
 
-from cline_hooks.core.hook.hook_kwargs import PreShellKwargs
-from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent
-from cline_hooks.core.vocabulary import SHELL_TOOLS, PluginScope
-from cline_hooks.handlers.commands import extract_commands, parse_command
+from cline_hooks.plugin_api import (
+    SHELL_TOOLS,
+    HookResult,
+    HooksPlugin,
+    PluginScope,
+    PreShellKwargs,
+    extract_commands,
+    is_subagent,
+    parse_command,
+)
 
 if TYPE_CHECKING:
     import logging

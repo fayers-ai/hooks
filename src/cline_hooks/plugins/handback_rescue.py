@@ -2,9 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from cline_hooks.core.plugin import HookResult, HooksPlugin
-from cline_hooks.core.protocol import get_protocol
-from cline_hooks.core.vocabulary import CanonicalHook, PluginScope
+from cline_hooks.plugin_api import CanonicalHook, HookResult, HooksPlugin, PluginScope, get_protocol
 
 if TYPE_CHECKING:
     import logging

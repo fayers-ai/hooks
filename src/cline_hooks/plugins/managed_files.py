@@ -4,9 +4,7 @@ import contextlib
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
-from cline_hooks.core.parameters import FileEditParameters
-from cline_hooks.core.plugin import HookResult, HooksPlugin
-from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool
+from cline_hooks.plugin_api import CanonicalHook, CanonicalTool, FileEditParameters, HookResult, HooksPlugin
 
 if TYPE_CHECKING:
     import logging

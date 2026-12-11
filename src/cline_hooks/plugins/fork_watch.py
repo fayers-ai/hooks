@@ -5,10 +5,7 @@ import re
 import shlex
 from typing import TYPE_CHECKING
 
-from cline_hooks.core.hook.hook_kwargs import PreShellKwargs
-from cline_hooks.core.plugin import HookResult, HooksPlugin
-from cline_hooks.core.protocol import get_protocol
-from cline_hooks.core.vocabulary import SHELL_TOOLS, PluginScope
+from cline_hooks.plugin_api import SHELL_TOOLS, HookResult, HooksPlugin, PluginScope, PreShellKwargs, get_protocol
 
 if TYPE_CHECKING:
     import logging

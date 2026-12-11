@@ -2,11 +2,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from cline_hooks.core.plugin import HookResult, HooksPlugin
-from cline_hooks.core.protocol import get_protocol
-from cline_hooks.core.vocabulary import CanonicalHook
-from cline_hooks.handlers.context.git_context import get_git_context
-from cline_hooks.handlers.guards.other_agents import get_other_agents
+from cline_hooks.plugin_api import (
+    CanonicalHook,
+    HookResult,
+    HooksPlugin,
+    get_git_context,
+    get_other_agents,
+    get_protocol,
+)
 
 if TYPE_CHECKING:
     import logging

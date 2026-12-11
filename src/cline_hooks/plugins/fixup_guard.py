@@ -5,11 +5,16 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING, cast
 
-from cline_hooks.core.host.git import default_branch, run_git
-from cline_hooks.core.plugin import HookResult, HooksPlugin
-from cline_hooks.core.vocabulary import PluginScope
-from cline_hooks.handlers.commands import extract_commands, parse_command
-from cline_hooks.handlers.search_scope import effective_cwd
+from cline_hooks.plugin_api import (
+    HookResult,
+    HooksPlugin,
+    PluginScope,
+    default_branch,
+    effective_cwd,
+    extract_commands,
+    parse_command,
+    run_git,
+)
 
 if TYPE_CHECKING:
     import logging
