@@ -443,11 +443,31 @@ def _external_load_failure(ep: importlib.metadata.EntryPoint) -> str:
     return f"External plugin {ep.name} from {dist} failed to load and is ignored. {fix} to repair it."
 
 
+def replace_by_class_name(bundled: Sequence[HooksPlugin], external: Sequence[HooksPlugin]) -> list[HooksPlugin]:
+    """Merge external plugins into the bundled ones, an external plugin replacing the bundled one with its class name.
+
+    This is the only place that decides which plugin wins a name. A replacement takes the bundled plugin's
+    place in the order, and an external plugin with no bundled namesake comes after them all.
+    `plugins_override` bypasses it, as it installs the final set of plugins as given.
+
+    Args:
+        bundled: The plugins bundled with this package.
+        external: The plugins entry points contribute.
+
+    Returns:
+        The merged plugins.
+    """
+    replacements = {type(plugin).__name__: plugin for plugin in external}
+    merged = [replacements.pop(type(plugin).__name__, plugin) for plugin in bundled]
+    return [*merged, *(plugin for plugin in external if type(plugin).__name__ in replacements)]
+
+
 def load_plugins() -> list[HooksPlugin]:
     """Load all plugins: bundled from cline_hooks.plugins, then external entry points.
 
     Entry points may name a plugin class, a module or a package, and load in
-    (name, value) order. Results are cached for the lifetime of the process.
+    (name, value) order. An external plugin replaces the bundled plugin with the same
+    class name (see `replace_by_class_name`). Results are cached for the lifetime of the process.
 
     Returns:
         List of loaded HooksPlugin instances.
@@ -469,7 +489,7 @@ def load_plugins() -> list[HooksPlugin]:
 
     logger.debug("Bundled plugins: %s", ",".join([plugin.__class__.__name__ for plugin in loaded_bundled]))
     logger.debug("External plugins: %s", ",".join([plugin.__class__.__name__ for plugin in loaded_external]))
-    loaded = [*loaded_bundled, *loaded_external]
+    loaded = replace_by_class_name(loaded_bundled, loaded_external)
     for plugin in loaded:
         for method in REMOVED_PLUGIN_METHODS:
             if hasattr(plugin, method):
@@ -539,6 +559,8 @@ def get_plugin_manager() -> pluggy.PluginManager:
 @contextmanager
 def plugins_override(plugins: Sequence[HooksPlugin]) -> Generator[None, None, None]:
     """Make load_plugins() and get_plugin_manager() see exactly these plugins, restoring the previous state on exit.
+
+    The plugins are the final set: nothing is loaded or merged, so `replace_by_class_name` does not apply.
 
     Args:
         plugins: The plugins to install.
