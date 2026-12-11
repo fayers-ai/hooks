@@ -5,19 +5,38 @@
 
 ### Features
 
-* **pi:** skip the start message on a warm fork's first prompt ([#542](https://github.com/fayers-ai/hooks/issues/542)) ([7bde3bb](https://github.com/fayers-ai/hooks/commit/7bde3bb59bd13848df1e566d420d446ad786176f))
-* **pi:** tell hooks whether the session is headless ([#554](https://github.com/fayers-ai/hooks/issues/554)) ([e28ca14](https://github.com/fayers-ai/hooks/commit/e28ca14eed8a81245017990da04b8543ef786106))
-* **plugins:** let an entry point plugin replace a bundled one of the same name ([#544](https://github.com/fayers-ai/hooks/issues/544)) ([722e220](https://github.com/fayers-ai/hooks/commit/722e220b4f250b0b840aba6864c8435402a1aa3d))
-* **plugins:** suggest a narrower path in the large-tree search block ([#553](https://github.com/fayers-ai/hooks/issues/553)) ([71e24b4](https://github.com/fayers-ai/hooks/commit/71e24b4bacd4c76e0f08d0eddd5c96152e4c39b2))
+#### pi
+
+* skip the start message on a warm fork's first prompt ([#542](https://github.com/fayers-ai/hooks/issues/542)) ([7bde3bb](https://github.com/fayers-ai/hooks/commit/7bde3bb59bd13848df1e566d420d446ad786176f))
+* tell hooks whether the session is headless ([#554](https://github.com/fayers-ai/hooks/issues/554)) ([e28ca14](https://github.com/fayers-ai/hooks/commit/e28ca14eed8a81245017990da04b8543ef786106))
+
+#### plugins
+
+* let an entry point plugin replace a bundled one of the same name ([#544](https://github.com/fayers-ai/hooks/issues/544)) ([722e220](https://github.com/fayers-ai/hooks/commit/722e220b4f250b0b840aba6864c8435402a1aa3d))
+* suggest a narrower path in the large-tree search block ([#553](https://github.com/fayers-ai/hooks/issues/553)) ([71e24b4](https://github.com/fayers-ai/hooks/commit/71e24b4bacd4c76e0f08d0eddd5c96152e4c39b2))
 
 
 ### Bug Fixes
 
-* **build-guard:** run a filter that reads a build log from the same call with a note ([#556](https://github.com/fayers-ai/hooks/issues/556)) ([0577841](https://github.com/fayers-ai/hooks/commit/05778413d5801a57828a027538997445494e7944))
-* **persistence:** stop repeating the error in the failure note ([#549](https://github.com/fayers-ai/hooks/issues/549)) ([f2f5dc9](https://github.com/fayers-ai/hooks/commit/f2f5dc938705facc764bcfa8d31ca955c6945492))
-* **research:** show the pi main-session research trace without a new turn ([#555](https://github.com/fayers-ai/hooks/issues/555)) ([047f9b4](https://github.com/fayers-ai/hooks/commit/047f9b40a7c334d95a011baeaa8663f11457cfa2))
-* **server:** use each request's TMPDIR for temp files ([#551](https://github.com/fayers-ai/hooks/issues/551)) ([7188b58](https://github.com/fayers-ai/hooks/commit/7188b584bd3e62716800f79dbf0f506d73422c6d))
-* **skill-guard:** run a call that needs a skill part and attach its text ([#552](https://github.com/fayers-ai/hooks/issues/552)) ([d2a4bb2](https://github.com/fayers-ai/hooks/commit/d2a4bb2fc57fa9b35b3bea332ef77bcd279b164b))
+#### build-guard
+
+* run a filter that reads a build log from the same call with a note ([#556](https://github.com/fayers-ai/hooks/issues/556)) ([0577841](https://github.com/fayers-ai/hooks/commit/05778413d5801a57828a027538997445494e7944))
+
+#### persistence
+
+* stop repeating the error in the failure note ([#549](https://github.com/fayers-ai/hooks/issues/549)) ([f2f5dc9](https://github.com/fayers-ai/hooks/commit/f2f5dc938705facc764bcfa8d31ca955c6945492))
+
+#### research
+
+* show the pi main-session research trace without a new turn ([#555](https://github.com/fayers-ai/hooks/issues/555)) ([047f9b4](https://github.com/fayers-ai/hooks/commit/047f9b40a7c334d95a011baeaa8663f11457cfa2))
+
+#### server
+
+* use each request's TMPDIR for temp files ([#551](https://github.com/fayers-ai/hooks/issues/551)) ([7188b58](https://github.com/fayers-ai/hooks/commit/7188b584bd3e62716800f79dbf0f506d73422c6d))
+
+#### skill-guard
+
+* run a call that needs a skill part and attach its text ([#552](https://github.com/fayers-ai/hooks/issues/552)) ([d2a4bb2](https://github.com/fayers-ai/hooks/commit/d2a4bb2fc57fa9b35b3bea332ef77bcd279b164b))
 
 ## [0.16.0](https://github.com/fayers-ai/hooks/compare/v0.15.1...v0.16.0) (2026-12-10)
 
