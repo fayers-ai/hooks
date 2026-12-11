@@ -179,3 +179,13 @@ class TestIsTeammate:
         with patch("cline_hooks.core.hook.models.get_protocol") as get_protocol:
             get_protocol.return_value.transcript.is_teammate.return_value = True
             assert result.isTeammate is True
+
+
+class TestHeadless:
+    def test_defaults_to_false(self) -> None:
+        assert parse_data(_make_json(hookName="TaskStart")).headless is False
+
+    def test_is_read_from_the_payload_and_reaches_plugin_kwargs(self) -> None:
+        result = parse_data(_make_json(hookName="TaskStart", headless=True))
+        assert result.headless is True
+        assert result.agent_kwargs()["headless"] is True

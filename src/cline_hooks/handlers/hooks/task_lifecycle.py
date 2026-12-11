@@ -73,6 +73,7 @@ def handle_task_start(hook: HookInputTaskStart) -> None:
         task_id=hook.stateKey,
         workspace_roots=hook.workspaceRoots,
         source=source,
+        headless=hook.headless,
         agent_type=hook.agentType,
         agent_id=hook.agentId,
         is_teammate=hook.isTeammate,
@@ -106,6 +107,7 @@ def handle_subagent_start(hook: HookInputSubagentStart) -> None:
         CanonicalHook.SUBAGENT_START,
         task_id=hook.stateKey,
         workspace_roots=hook.workspaceRoots,
+        headless=hook.headless,
         agent_type=hook.agentType,
         agent_id=hook.agentId,
         is_teammate=hook.isTeammate,
@@ -150,6 +152,7 @@ def handle_task_resume(hook: HookInputTaskResume) -> None:
         "TaskResume",
         task_id=hook.stateKey,
         workspace_roots=hook.workspaceRoots,
+        headless=hook.headless,
         agent_type=hook.agentType,
         block_reasons=[block.reason for block in blocks],
         agent_id=hook.agentId,
@@ -179,6 +182,7 @@ def handle_task_cancel(hook: HookInputTaskCancel) -> None:
         task_id=hook.stateKey,
         agent_id=hook.agentId,
         is_teammate=hook.isTeammate,
+        headless=hook.headless,
     )
     parts.extend(result.notes)
 
@@ -203,5 +207,6 @@ def handle_task_complete(hook: HookInputTaskComplete) -> None:
         task_id=hook.stateKey,
         agent_id=hook.agentId,
         is_teammate=hook.isTeammate,
+        headless=hook.headless,
     )
     allow()

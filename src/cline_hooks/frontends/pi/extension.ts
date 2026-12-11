@@ -81,6 +81,7 @@ async function runHook(ctx: ExtensionContext, payload: Record<string, unknown>):
     agent_id: process.env.PI_HERDSMAN_RUN_ID ?? process.env.PI_CONTEXT_RUN_ID ?? "",
     context_window: usage?.contextWindow,
     context_tokens: usage?.tokens,
+    headless: !ctx.hasUI || process.env.PI_CONTEXT_HEADLESS === "1",
     anchor_id: ctx.sessionManager.getLeafId(),
     context_anchors: contextAnchors(ctx),
     ...payload,

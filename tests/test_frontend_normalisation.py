@@ -31,6 +31,7 @@ _CLAUDE_CODE_ENVELOPE: dict[str, Any] = {
     "transcriptPath": "/home/user/.claude/projects/fixture/transcript.jsonl",
     "agentType": "",
     "agentId": None,
+    "headless": False,
     "anchorId": None,
     "contextAnchors": None,
 }
@@ -40,6 +41,7 @@ _KIRO_ENVELOPE: dict[str, Any] = {
     "transcriptPath": "",
     "agentType": "",
     "agentId": None,
+    "headless": False,
     "anchorId": None,
     "contextAnchors": None,
 }
@@ -51,6 +53,7 @@ _ANTIGRAVITY_ENVELOPE: dict[str, Any] = {
     ),
     "agentType": "gemini-3.6-flash-medium",
     "agentId": None,
+    "headless": False,
     "anchorId": None,
     "contextAnchors": None,
 }
@@ -60,6 +63,7 @@ _PI_ENVELOPE: dict[str, Any] = {
     "transcriptPath": "/home/user/.pi/agent/sessions/fixture/session.jsonl",
     "agentType": "",
     "agentId": None,
+    "headless": False,
     "anchorId": None,
     "contextAnchors": None,
 }
@@ -70,6 +74,7 @@ _OPENCODE_ENVELOPE: dict[str, Any] = {
     "transcriptPath": "",
     "agentType": "",
     "agentId": None,
+    "headless": False,
     "anchorId": None,
     "contextAnchors": None,
 }

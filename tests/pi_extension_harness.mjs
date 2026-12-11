@@ -25,6 +25,7 @@ let renderer
 const pi = { registerMessageRenderer: (_type, render) => (renderer = render), on: (event, handler) => (handlers[event] = handler), sendMessage: (message) => queued.push(message.content) }
 const ctx = {
   cwd: process.env.HARNESS_CWD ?? '/work/project',
+  hasUI: !process.env.HARNESS_NO_UI,
   ui: { notify: (message) => notified.push(message) },
   getContextUsage: () => undefined,
   sessionManager: {
