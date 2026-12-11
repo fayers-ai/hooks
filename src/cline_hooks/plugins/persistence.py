@@ -12,15 +12,15 @@ if TYPE_CHECKING:
     import logging
 
 _FAILURE_PERSIST_NOTE = (
-    "Failed tool call `{tool}`: {error}. If your own mistake caused it, fix it, then persist the mistake and the fix "
+    "Failed tool call `{tool}`. If your own mistake caused it, fix it, then persist the mistake and the fix "
     "to memory in your next call (and propose a rule/skill change where it shows a missing process step)."
 )
-_ERROR_PREVIEW_CHARS = 200
 # Error lines of a guard or hook that stopped the call on purpose.
 _GUARD_STOP_MARKERS = (
     "ran inline since the last fork or checkpoint",
     "WRONG SCOPE",
     "Tool execution was blocked",
+    "costs more than it saves",
 )
 
 
@@ -28,13 +28,12 @@ def _failure_note(tool_name: object, raw_tool_name: object, tool_result: object)
     """Return the persist-to-memory note for a failed call, or None where a guard stopped it on purpose."""
     result = tool_result if isinstance(tool_result, str) else ""
     lines = [line.strip() for line in result.splitlines() if line.strip()]
-    first_line = lines[0] if lines else "no error text"
+    first_line = lines[0] if lines else ""
     if any(marker in first_line for marker in _GUARD_STOP_MARKERS):
         return None
     is_shell = tool_name in SHELL_TOOLS
-    error = lines[-1] if is_shell and lines else first_line
     tool = raw_tool_name if is_shell and raw_tool_name else tool_name
-    return _FAILURE_PERSIST_NOTE.format(tool=tool, error=error[:_ERROR_PREVIEW_CHARS].rstrip("."))
+    return _FAILURE_PERSIST_NOTE.format(tool=tool)
 
 
 _MEMORY_WARNING = (

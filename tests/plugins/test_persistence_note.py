@@ -12,8 +12,9 @@ from cline_hooks.state.track.memory import record_mcp_call
 @pytest.mark.parametrize(
     ("tool", "raw_tool", "result", "note"),
     [
-        ("execute_command", "bash", "a.txt\n\nexit 1", "Failed tool call `bash`: exit 1."),
-        ("read_file", "Read", "no such file", "Failed tool call `read_file`: no such file."),
+        ("execute_command", "bash", "a.txt\n\nexit 1", "Failed tool call `bash`. If"),
+        ("read_file", "Read", "no such file", "Failed tool call `read_file`. If"),
+        ("checkpoint", "checkpoint", "Rewind costs more than it saves", None),
         ("execute_command", "bash", "Tool execution was blocked\n\nexit 1", None),
     ],
 )

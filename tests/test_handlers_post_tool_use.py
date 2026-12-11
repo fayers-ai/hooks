@@ -139,7 +139,8 @@ class TestHandlePostToolUse:
     def test_failure_note_names_the_tool_and_its_error(self) -> None:
         result = _run(_make_hook("bash", success=False, result="ls: cannot access 'x'\nmore detail"))
         context = str((result or {}).get("contextModification", ""))
-        assert "Failed tool call `bash`: ls: cannot access 'x'" in context
+        assert "Failed tool call `bash`." in context
+        assert "cannot access" not in context
         assert "next call" in context
 
     @pytest.mark.parametrize(
