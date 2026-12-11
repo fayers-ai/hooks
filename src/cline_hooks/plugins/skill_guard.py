@@ -77,14 +77,14 @@ def _block_with_skill_text(
     """Return the block naming each missing skill, with the installed text of each.
 
     The text is delivered by the block, so each key is recorded as read and a retry passes.
-    Where every missing key is an installed skill, not a part or one of the ``blocking`` skills,
+    Where every missing key is installed and none is one of the ``blocking`` skills,
     the call runs with the text attached instead.
     """
     files = {key: file for key in keys if (file := installed_skill_file(key))}
     for key in files:
         record_skill(task_id, key)
     texts = {key: f"REQUIRED: the `{key}` skill:\n\n{file.read_text()}" for key, file in files.items()}
-    if len(files) == len(keys) and not any("/" in key or key in blocking for key in keys):
+    if len(files) == len(keys) and blocking.isdisjoint(keys):
         return HookResult(skills=texts)
     return HookResult(block="\n\n".join([_block_message(keys, action), *texts.values()]))
 
@@ -122,14 +122,14 @@ def _missing_for_edit(
 
 
 def _pre_shell_guard(logger: logging.Logger, **kwargs: object) -> HookResult | None:
-    """Deliver the text of a skill or skill part a shell command requires, blocking until a part is read.
+    """Deliver the text of a skill or skill part a shell command requires, blocking where a skill blocks.
 
     Args:
         logger: This plugin's hook-scoped child logger.
         **kwargs: The PreShell dispatch kwargs (command, task_id).
 
     Returns:
-        A HookResult with the missing skill text, blocking where a part is missing, or None.
+        A HookResult with the missing skill text, blocking where a missing skill blocks, or None.
     """
     task_id = cast("str", kwargs.get("task_id") or "")
     missing, blocking = _missing_for_command(cast("str", kwargs.get("command") or ""), task_id)
@@ -140,20 +140,20 @@ def _pre_shell_guard(logger: logging.Logger, **kwargs: object) -> HookResult | N
 
 
 def _pre_edit_guard(logger: logging.Logger, **kwargs: object) -> HookResult | None:
-    """Block an edit or write to a prompt source or llm-prompts config until its skill part is read.
+    """Deliver the skill part text an edit or write to a prompt source or llm-prompts config requires.
 
     Args:
         logger: This plugin's hook-scoped child logger.
         **kwargs: The PreToolUse dispatch kwargs (tool_name, parameters, task_id, workspace_roots).
 
     Returns:
-        A HookResult blocking with the missing skill part text, or None.
+        A HookResult with the missing skill part text, or None.
     """
     kw = PreToolUseKwargs.build(kwargs)
     missing, path = _missing_for_edit(kw.tool_name, kw.parameters, kw.workspace_roots, kw.task_id)
     if not missing:
         return None
-    logger.debug("Blocking edit until its required skill part is read")
+    logger.debug("Delivering the skill part an edit requires")
     return _block_with_skill_text(kw.task_id, missing, f"editing {path}")
 
 
@@ -178,7 +178,7 @@ def _task_resume_guard(logger: logging.Logger, **kwargs: object) -> HookResult |
 
 
 class SkillGuardPlugin(HooksPlugin):
-    """Bundled plugin blocking a command or edit until its skill or skill part is read, and delivering its text."""
+    """Bundled plugin delivering the skill or skill part text a command or edit needs, blocking where a skill blocks."""
 
     def on_hook(self, hook_name: str, *, logger: logging.Logger, **kwargs: object) -> HookResult | None:
         """Dispatch PreShell, PreToolUse and TaskResume events to the skill guards.

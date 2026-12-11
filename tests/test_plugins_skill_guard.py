@@ -162,21 +162,19 @@ TIDY_REBASE = "GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash main"
 
 
 class TestSkillPartGuard:
-    def test_tidy_rebase_blocks_with_the_part_text_once(self, pi_skills: Path) -> None:
+    def test_tidy_rebase_runs_with_the_part_text_once(self, pi_skills: Path) -> None:
         record_skill("t", "git-usage")
         result = _pre_shell(TIDY_REBASE)
         assert result is not None
-        assert result.block is not None
-        assert "REQUIRED: the `git-usage/tidy.md` skill:" in result.block
-        assert "REQUIRED: the `git-usage` skill:" not in result.block
+        assert result.block is None
+        assert result.skills == {"git-usage/tidy.md": "REQUIRED: the `git-usage/tidy.md` skill:\n\nx"}
         assert _pre_shell(TIDY_REBASE) is None
 
-    def test_blocks_with_every_missing_requirement(self, pi_skills: Path) -> None:
+    def test_runs_with_every_missing_requirement(self, pi_skills: Path) -> None:
         result = _pre_shell(TIDY_REBASE)
         assert result is not None
-        assert result.block is not None
-        assert "REQUIRED: the `git-usage` skill:" in result.block
-        assert "REQUIRED: the `git-usage/tidy.md` skill:" in result.block
+        assert result.block is None
+        assert list(result.skills) == ["git-usage", "git-usage/tidy.md"]
         assert _pre_shell(TIDY_REBASE) is None
 
     def test_blocks_when_one_missing_requirement_is_not_installed(self, pi_skills: Path) -> None:
@@ -206,11 +204,11 @@ class TestSkillPartGuard:
             ("llm-prompts contribute sync", "contribute.md"),
         ],
     )
-    def test_llm_prompts_commands_block_with_their_part(self, pi_skills: Path, command: str, part: str) -> None:
+    def test_llm_prompts_commands_run_with_their_part(self, pi_skills: Path, command: str, part: str) -> None:
         result = _pre_shell(command)
         assert result is not None
-        assert result.block is not None
-        assert f"REQUIRED: the `llm-prompts/{part}` skill:" in result.block
+        assert result.block is None
+        assert f"llm-prompts/{part}" in result.skills
 
     @pytest.mark.parametrize("command", ["llm-prompts update", "llm-prompts contribute list"])
     def test_routine_llm_prompts_commands_are_allowed(self, pi_skills: Path, command: str) -> None:
@@ -223,11 +221,11 @@ class TestSkillPartGuard:
             ("/h/.config/llm-prompts/config.toml", "setup.md"),
         ],
     )
-    def test_prompt_source_and_config_edits_block_with_their_part(self, pi_skills: Path, path: str, part: str) -> None:
+    def test_prompt_source_and_config_edits_run_with_their_part(self, pi_skills: Path, path: str, part: str) -> None:
         result = _pre_edit(path)
         assert result is not None
-        assert result.block is not None
-        assert f"REQUIRED: the `llm-prompts/{part}` skill:\n\nx" in result.block
+        assert result.block is None
+        assert result.skills == {f"llm-prompts/{part}": f"REQUIRED: the `llm-prompts/{part}` skill:\n\nx"}
         assert _pre_edit(path) is None
 
     @pytest.mark.parametrize(
@@ -243,8 +241,7 @@ class TestSkillPartGuard:
     ) -> None:
         result = _pre_edit(path, [cwd])
         assert result is not None
-        assert result.block is not None
-        assert f"`llm-prompts/{part}`" in result.block
+        assert f"llm-prompts/{part}" in result.skills
 
     def test_relative_edit_elsewhere_is_allowed(self, pi_skills: Path) -> None:
         assert _pre_edit("config.toml", ["/work/app"]) is None
