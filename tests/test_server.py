@@ -568,3 +568,16 @@ def test_the_server_spawns_plainly_where_systemd_run_cannot_start_a_scope(tmp_pa
     if installed:
         _fake_systemd_run(tmp_path / "bin", tmp_path / "calls", 1)
     assert in_user_scope(["serve"], {"PATH": str(tmp_path / "bin")}) == ["serve"]
+
+
+def test_each_request_uses_its_own_tmpdir(server: Server, tmp_path: Path) -> None:
+    server.start(
+        prelude="import tempfile\ntempfile.gettempdir()\n"
+        + _patch_hook("import tempfile\nprint(tempfile.gettempdir())\n")
+    )
+    for name in ("one", "two"):
+        tmpdir = tmp_path / name
+        tmpdir.mkdir()
+        _, reply = request(server.socket_path, _allow_stdin(), {**server.env, "TMPDIR": str(tmpdir)}, tmp_path)
+        assert reply is not None
+        assert reply["stdout"].strip() == str(tmpdir)
