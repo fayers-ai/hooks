@@ -12,7 +12,7 @@ from cline_hooks.core.plugin import HookResult, HooksPlugin
 from cline_hooks.core.protocol import get_protocol
 from cline_hooks.core.vocabulary import PluginScope
 from cline_hooks.handlers.commands import _iter_nodes, extract_commands, parse_command
-from cline_hooks.plugins.command_rules import reads_piped_build_output
+from cline_hooks.plugins.command_rules import build_logs_read, read_instead, reads_piped_build_output
 
 if TYPE_CHECKING:
     import logging
@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     import bashlex.ast
 
 FILTER_NOTE = "MUST NOT filter build output through a pipe - MUST redirect it to a log file and read the log."
+LOG_NOTE = "MUST read the whole log with {} where the filtered lines miss the cause."
 MANUAL_REDIRECT = "MUST run the build as `<build command> > <log file> 2>&1`, then read the log."
 
 
@@ -72,6 +73,12 @@ def _filtered_pipelines(command: str) -> list[bashlex.ast.node]:
     return [pipeline for pipeline in pipelines if _filters_build(pipeline)]
 
 
+def _filtered_build_logs(command: str) -> list[str]:
+    """Return each build log that a grep, head or tail in the same command reads."""
+    commands = extract_commands(parse_command(command))
+    return list(dict.fromkeys(log for cmd in commands for log in build_logs_read(cmd, commands)))
+
+
 def redirect_filtered_builds(command: str, filtered: list[bashlex.ast.node], log_dir: Path) -> str:
     """Rewrite each `<build> | <filter>` to write a log in `log_dir` that its filter reads.
 
@@ -94,7 +101,10 @@ def redirect_filtered_builds(command: str, filtered: list[bashlex.ast.node], log
 
 
 class BuildRedirectPlugin(HooksPlugin):
-    """Bundled plugin that redirects a build piped into grep, head or tail to a log the filter reads."""
+    """Bundled plugin that redirects a build piped into grep, head or tail to a log the filter reads.
+
+    A grep, head or tail that reads a log a build wrote in the same command runs with a note naming the log.
+    """
 
     def on_hook(self, hook_name: str, *, logger: logging.Logger, **kwargs: object) -> HookResult | None:
         """Rewrite a shell command that filters build output through a pipe.
@@ -109,17 +119,19 @@ class BuildRedirectPlugin(HooksPlugin):
         call = PreShellKwargs.build(kwargs)
         try:
             filtered = _filtered_pipelines(call.command)
+            read_logs = _filtered_build_logs(call.command)
         except (bashlex.errors.ParsingError, NotImplementedError):
             logger.debug("Could not rewrite command: %s", call.command)
             return None
+        log_notes = [f"{LOG_NOTE.format(read_instead())} Full output: {', '.join(read_logs)}"] if read_logs else []
         if not filtered:
-            return None
+            return HookResult(notes=log_notes) if log_notes else None
         if not (get_protocol().supports_updated_input() and all(map(_is_plain_build_into_filter, filtered))):
-            return HookResult(block=f"{FILTER_NOTE} {MANUAL_REDIRECT}")
+            return HookResult(block=" ".join([FILTER_NOTE, MANUAL_REDIRECT, *log_notes]))
         _sweep_stale_log_dirs(Path(tempfile.gettempdir()))
         log_dir = Path(tempfile.mkdtemp(prefix=_LOG_DIR_PREFIX))
         logs = [log_dir / f"build-{number}.log" for number in range(len(filtered))]
         return HookResult(
-            notes=[f"{FILTER_NOTE} Full output: {', '.join(map(str, logs))}"],
+            notes=[f"{FILTER_NOTE} Full output: {', '.join(map(str, logs))}", *log_notes],
             updated_input={**call.parameters, "command": redirect_filtered_builds(call.command, filtered, log_dir)},
         )

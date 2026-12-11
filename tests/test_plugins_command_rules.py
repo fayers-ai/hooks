@@ -13,7 +13,7 @@ from cline_hooks.frontends.opencode.protocol import OpencodeProtocol
 from cline_hooks.frontends.pi.protocol import PiProtocol
 from cline_hooks.handlers.commands import CommandRule, check_rules, extract_commands, parse_command
 from cline_hooks.plugins.build_tools import BuildToolsPlugin
-from cline_hooks.plugins.command_rules import CommandRulesPlugin, CommandRulesSpec
+from cline_hooks.plugins.command_rules import CommandRulesPlugin, CommandRulesSpec, read_instead
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -35,9 +35,9 @@ def rules(use_plugins: Callable[..., None]) -> list[CommandRule]:
 
 
 class TestCommandRulesPluginCommandRules:
-    def test_includes_grep_rule(self, rules: list[CommandRule]) -> None:
+    def test_includes_rm_rule(self, rules: list[CommandRule]) -> None:
         commands = [r.command for r in rules]
-        assert "grep" in commands
+        assert "rm" in commands
 
 
 class TestCommandRulesPluginGitCommitMessageRule:
@@ -260,12 +260,10 @@ class TestBlockMessagesNameAnAlternative:
     @pytest.mark.parametrize(
         ("command", "expected"),
         [
-            ("just build > b.log; grep x b.log", "the Read tool"),
             ("git commit -m 'a\nb'", 'git commit -m "<one line>"'),
             ("git commit -F m.txt", 'git commit -m "<one line>"'),
             ("git commit -m 'fix: all tests pass'", 'git commit -m "<one line>"'),
             ("git commit -m 'fix: test_foo'", 'git commit -m "<one line>"'),
-            ("just build > b.log; tail b.log", "the Read tool"),
         ],
     )
     def test_message_names_the_frontend_tool_or_command(
@@ -288,12 +286,6 @@ class TestBlockMessagesNameAnAlternative:
             (OpencodeProtocol, "read"),
         ],
     )
-    def test_read_message_uses_the_native_tool_name(
-        self, use_plugins: Callable[..., None], protocol: type[Protocol], tool_name: str
-    ) -> None:
+    def test_read_message_uses_the_native_tool_name(self, protocol: type[Protocol], tool_name: str) -> None:
         set_protocol(protocol())
-        use_plugins(CommandRulesPlugin(), BuildToolsPlugin())
-        rules = [rule for rules in collect_contributions(CommandRulesSpec.command_rules, list) for rule in rules]
-        violated = _violated(rules, "just build > b.log; tail b.log")
-        assert violated is not None
-        assert f"the {tool_name} tool" in violated.message
+        assert f"the {tool_name} tool" in read_instead()
