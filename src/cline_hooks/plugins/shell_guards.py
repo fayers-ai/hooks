@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import os
 from pathlib import Path
 import re
@@ -14,6 +15,7 @@ from cline_hooks.handlers.guards.push_guard import marker_above_repo
 from cline_hooks.handlers.search_scope import (
     MAX_SCAN_ENTRIES,
     MAX_SCAN_SECONDS,
+    exceeds_scan_budget,
     find_oversized_search,
     scope_oversized_searches,
 )
@@ -24,6 +26,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from cline_hooks.handlers.commands import ParsedCommand
+    from cline_hooks.handlers.search_scope import SearchScope
 
 _TRUNCATION_MARKERS = {
     "[more: offset": re.compile(r"^\[more: offset \d+\]$", re.MULTILINE),
@@ -50,6 +53,29 @@ def _truncation_marker(commands: list[ParsedCommand], cwd: str) -> str | None:
     return next(
         (marker for marker, pattern in _TRUNCATION_MARKERS.items() for body in bodies if pattern.search(body)), None
     )
+
+
+_MAX_HINTED_DIRECTORIES = 5
+_MAX_CHECKED_DIRECTORIES = 10
+
+
+def _passing_subdirectories(scope: SearchScope, session_cwd: str) -> list[str]:
+    """Return a few non-hidden subdirectories of the search root that are small enough to search."""
+    root = Path(scope.roots[0] if scope.roots else session_cwd)
+    if not root.is_absolute():
+        root = Path(session_cwd) / root
+    try:
+        children = sorted(child for child in root.iterdir() if not child.name.startswith(".") and child.is_dir())
+    except OSError:
+        return []
+    found: list[str] = []
+    for child in children[:_MAX_CHECKED_DIRECTORIES]:
+        candidate = dataclasses.replace(scope, roots=(str(child),))
+        if not exceeds_scan_budget(candidate, MAX_SCAN_ENTRIES, MAX_SCAN_SECONDS):
+            found.append(str(child))
+            if len(found) == _MAX_HINTED_DIRECTORIES:
+                break
+    return found
 
 
 def _pre_shell_guard(logger: logging.Logger, **kwargs: object) -> HookResult | None:
@@ -122,6 +148,8 @@ def _pre_shell_guard(logger: logging.Logger, **kwargs: object) -> HookResult | N
             "fdfind": "fdfind <pattern> <directory>",
         }.get(scope.tool, "rg <pattern> <directory>")
         sources = ", ".join(f"`{directory}`" for directory in source_directories(session_cwd))
+        small = [] if sources else _passing_subdirectories(scope, session_cwd)
+        fallback = ", ".join(f"`{directory}`" for directory in small)
         return HookResult(
             block=(
                 f"`{scope.tool}` would recursively search `{', '.join(scope.roots)}`, which is the "
@@ -130,6 +158,7 @@ def _pre_shell_guard(logger: logging.Logger, **kwargs: object) -> HookResult | N
                 f"package directory you need, or bound the depth (e.g. `find -maxdepth 2`, "
                 f"`rg --max-depth 2`). MUST run `{search_instead}`."
                 f"{f' The repo has these source directories: {sources}.' if sources else ''}"
+                f"{f' These directories are small enough to search: {fallback}.' if fallback else ''}"
             )
         )
     return None

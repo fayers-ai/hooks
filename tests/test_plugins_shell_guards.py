@@ -10,6 +10,7 @@ import pytest
 from cline_hooks.core.vocabulary import PluginScope
 from cline_hooks.handlers import search_scope as search_scope_module
 from cline_hooks.handlers.search_scope import MAX_SCAN_ENTRIES
+from cline_hooks.plugins import shell_guards as shell_guards_module
 from cline_hooks.plugins.shell_guards import ShellGuardsPlugin
 from tests.conftest import UNSUPPORTED_SYNTAX
 
@@ -120,6 +121,21 @@ class TestOversizedSearchGuard:
         assert result is not None
         assert result.block is not None
         assert f"source directories: `{tmp_path / 'src'}`, `{tmp_path / 'tests'}`." in result.block
+
+    def test_block_lists_small_subdirectories_when_there_is_no_repo(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        for index in range(3):
+            (tmp_path / "big").mkdir(exist_ok=True)
+            (tmp_path / "big" / f"f{index}.txt").touch()
+        (tmp_path / "small").mkdir()
+        (tmp_path / "small" / "a.txt").touch()
+        monkeypatch.setattr(search_scope_module, "MAX_SCAN_ENTRIES", 3)
+        monkeypatch.setattr(shell_guards_module, "MAX_SCAN_ENTRIES", 3)
+        result = _pre_shell("rg foo", [str(tmp_path)])
+        assert result is not None
+        assert result.block is not None
+        assert f"small enough to search: `{tmp_path / 'small'}`." in result.block
 
     @pytest.mark.parametrize("start_directory", ["ignored", ".hidden"])
     def test_blocks_a_search_whose_workspace_root_would_skip_the_starting_directory(
