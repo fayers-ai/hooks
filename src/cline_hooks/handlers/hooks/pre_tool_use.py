@@ -20,8 +20,8 @@ from cline_hooks.core.vocabulary import (
     CanonicalTool,
     PluginScope,
 )
+from cline_hooks.handlers.build_commands import CommandRulesSpec
 from cline_hooks.handlers.commands import check_rules, extract_commands, parse_command
-from cline_hooks.plugins.command_rules import CommandRulesSpec
 from cline_hooks.state.store import TaskStateStore
 
 if TYPE_CHECKING:

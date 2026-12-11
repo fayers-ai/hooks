@@ -1,49 +1,42 @@
 from __future__ import annotations
 
 import contextlib
-from dataclasses import dataclass
 from pathlib import Path
 import random
 import re
 from typing import TYPE_CHECKING
 
-from cline_hooks.core.host.git import is_repo_root, run_git
-from cline_hooks.core.host.timing import local_now
-from cline_hooks.core.parameters import ShellParameters
-from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent, reset_on_lifecycle
-from cline_hooks.core.protocol import get_protocol
-from cline_hooks.core.state import PluginStateStore, counter
-from cline_hooks.core.vocabulary import (
+from cline_hooks.plugin_api import (
     FILE_EDIT_TOOLS,
     SHELL_TOOLS,
     CanonicalHook,
     CanonicalTool,
+    HookResult,
+    HooksPlugin,
     PluginScope,
+    ShellParameters,
+    TurnsState as _TurnsState,
+    agent_use_count,
+    ai_tell_message,
+    find_ai_tells,
+    get_protocol,
+    is_read_only_command,
+    is_repo_root,
+    is_subagent,
+    is_wrap_up_skill,
+    live_keys,
+    local_now,
+    memory_available,
+    memory_clause,
+    record_session,
+    reset_on_lifecycle,
+    run_git,
+    turns_store as _store,
 )
-from cline_hooks.handlers.guards.ai_tells import ai_tell_message, find_ai_tells
-from cline_hooks.plugins.delegation import is_read_only_command
-from cline_hooks.state.track.agents import agent_use_count
-from cline_hooks.state.track.finished import live_keys
-from cline_hooks.state.track.memory import memory_available, memory_clause
-from cline_hooks.state.track.retrospective import record_session
-from cline_hooks.state.track.skills import is_wrap_up_skill
 
 if TYPE_CHECKING:
     import logging
 
-
-@dataclass
-class _TurnsState:
-    """Per-session turn count, edit and ask flags, and whether subagents ran at the last Stop."""
-
-    count: int = counter()
-    edited: bool = False
-    title_unreadable_noted: bool = False
-    asked: bool = False
-    awaiting_delegates: bool = False
-
-
-_store: PluginStateStore[_TurnsState] = PluginStateStore("turns-state.json", _TurnsState)
 
 _AGENT_NUDGE_THRESHOLD = 50
 
@@ -95,18 +88,6 @@ def mark_edited(task_id: str) -> None:
         state.edited = True
 
     _store.update(task_id, mark)
-
-
-def has_edited(task_id: str) -> bool:
-    """Check whether a session has made a file edit.
-
-    Args:
-        task_id: The session or task identifier.
-
-    Returns:
-        True if the session has edited a file.
-    """
-    return _store.get(task_id).edited
 
 
 def _set_asked(task_id: str, *, asked: bool) -> None:

@@ -22,14 +22,13 @@ from cline_hooks.plugins.nudges import _contains_dismissal_signal
 from cline_hooks.plugins.research import (
     RESEARCH_TRACE_CAP,
     format_research_trace,
-    get_research,
-    record_research,
     research_trace_header,
 )
 from cline_hooks.state.store import TaskStateStore
 from cline_hooks.state.track.agents import has_agent_use, record_agent_use
 from cline_hooks.state.track.finished import finished_keys, live_keys, mark_started
 from cline_hooks.state.track.memory import has_memory_writes, record_mcp_call, record_memory_write
+from cline_hooks.state.track.research import get_research, record_research
 from cline_hooks.state.track.skills import is_skill_called, record_skill
 from cline_hooks.state.track.workspace import record_workspace, should_note_workspace_change
 from tests.conftest import CanonicalProtocol

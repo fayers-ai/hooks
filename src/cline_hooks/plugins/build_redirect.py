@@ -7,12 +7,17 @@ import tempfile
 import time
 from typing import TYPE_CHECKING
 
-from cline_hooks.core.hook.hook_kwargs import PreShellKwargs
-from cline_hooks.core.plugin import HookResult, HooksPlugin
-from cline_hooks.core.protocol import get_protocol
-from cline_hooks.core.vocabulary import PluginScope
-from cline_hooks.handlers.commands import _iter_nodes, extract_commands, parse_command
-from cline_hooks.plugins.command_rules import reads_piped_build_output
+from cline_hooks.plugin_api import (
+    HookResult,
+    HooksPlugin,
+    PluginScope,
+    PreShellKwargs,
+    extract_commands,
+    get_protocol,
+    iter_nodes as _iter_nodes,
+    parse_command,
+    reads_piped_build_output,
+)
 
 if TYPE_CHECKING:
     import logging

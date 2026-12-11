@@ -361,13 +361,13 @@ def main() -> NoReturn:  # ruff: ignore[complex-structure]
         sys.exit(0)
 
     if args.command == "handoff-ack":
-        from cline_hooks.plugins import handoff_ack  # ruff: ignore[import-outside-top-level]
+        from cline_hooks.state.track import handoff_ack  # ruff: ignore[import-outside-top-level]
 
         handoff_ack.clear_acks()
         sys.exit(0)
 
     if args.command == "unlock":
-        from cline_hooks.plugins.checkout_lock import release  # ruff: ignore[import-outside-top-level]
+        from cline_hooks.state.locks import release  # ruff: ignore[import-outside-top-level]
 
         release(args.session, args.path)
         sys.exit(0)

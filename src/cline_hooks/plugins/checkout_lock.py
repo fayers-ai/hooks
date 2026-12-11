@@ -4,26 +4,34 @@ import os
 from pathlib import Path
 import shlex
 import time
-from typing import TYPE_CHECKING, TypedDict, cast
+from typing import TYPE_CHECKING, cast
 
-from cline_hooks.core.hook.hook_kwargs import PreShellKwargs, PreToolUseKwargs
-from cline_hooks.core.host.git import run_git
-from cline_hooks.core.host.install import binary_names
-from cline_hooks.core.parameters import FileEditParameters, parameters_for
-from cline_hooks.core.plugin import HookResult, HooksPlugin
-from cline_hooks.core.protocol import get_protocol
-from cline_hooks.core.vocabulary import FILE_EDIT_TOOLS, CanonicalHook, PluginScope
-from cline_hooks.handlers.commands import (
+from cline_hooks.plugin_api import (
+    FILE_EDIT_TOOLS,
+    TREE as _TREE,
+    CanonicalHook,
+    FileEditParameters,
+    HookResult,
+    HooksPlugin,
+    Lock as _Lock,
+    PluginScope,
+    PreShellKwargs,
+    PreToolUseKwargs,
+    agent_pid,
+    binary_names,
+    effective_cwd,
     extract_commands,
+    get_protocol,
     is_read_only_git,
+    locks_path as _locks_path,
+    parameters_for,
     parse_command,
+    release,
     resolve_target,
+    run_git,
+    updated_json,
     written_paths,
 )
-from cline_hooks.handlers.search_scope import effective_cwd
-from cline_hooks.server import agent_pid
-from cline_hooks.state.files.jsonfile import updated_json
-from cline_hooks.state.paths import get_data_dir
 
 if TYPE_CHECKING:
     import logging
@@ -33,21 +41,7 @@ UNLOCK_COMMAND = "cline-hook unlock"
 TREE_NEUTRAL_GIT = frozenset({"push", "fetch", "worktree", "remote", "config", "clone", "init"})
 
 
-def _locks_path() -> Path:
-    return get_data_dir() / "checkout-locks.json"
-
-
-_TREE = ""
 _clock = time.time
-_OPERATION_MARKERS = ("rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD", "BISECT_LOG")
-
-
-class _Lock(TypedDict):
-    git_dir: str
-    name: str  # a file's resolved path, or _TREE for the whole working tree
-    session: str
-    at: float
-    pid: int | None
 
 
 def _base(workspace_roots: list[str]) -> str:
@@ -104,19 +98,6 @@ def _claim(paths: list[str | None], session: str, *, tree: bool = False) -> str 
 def _conflicts(lock: _Lock, git_dir: str, name: str, session: str) -> bool:
     same_name = lock["name"] == name or _TREE in {lock["name"], name}
     return lock["git_dir"] == git_dir and lock["session"] != session and same_name
-
-
-def _mid_operation(lock: _Lock) -> bool:
-    return lock["name"] == _TREE and any((Path(lock["git_dir"]) / marker).exists() for marker in _OPERATION_MARKERS)
-
-
-def release(session: str, path: str | None = None, *, idle: bool = False) -> None:
-    """Drop the session's locks, or only the one on `path`; `idle` keeps a tree lock while a git operation runs."""
-    with updated_json(_locks_path(), list[_Lock]()) as locks:
-        if path is None:
-            locks[:] = [lock for lock in locks if lock["session"] != session or (idle and _mid_operation(lock))]
-        else:
-            locks[:] = [lock for lock in locks if lock["name"] != str(Path(path).resolve())]
 
 
 def _git_target(words: list[str], base: str) -> tuple[str | None, str | None]:

@@ -8,7 +8,8 @@ from unittest.mock import MagicMock
 import pytest
 
 from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool, PluginScope
-from cline_hooks.plugins.handoff_ack import HandoffAckPlugin, clear_acks
+from cline_hooks.plugins.handoff_ack import HandoffAckPlugin
+from cline_hooks.state.track.handoff_ack import clear_acks
 from tests.conftest import UNSUPPORTED_SYNTAX
 
 if TYPE_CHECKING:

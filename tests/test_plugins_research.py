@@ -7,7 +7,8 @@ from cline_hooks.core.hook.models import HookInput, HookInputPostToolUse
 from cline_hooks.core.plugin import HooksPlugin, hookimpl
 from cline_hooks.core.protocol import RawPayload
 from cline_hooks.handlers.hooks.post_tool_use import handle_post_tool_use
-from cline_hooks.plugins.research import ResearchPlugin, get_research
+from cline_hooks.plugins.research import ResearchPlugin
+from cline_hooks.state.track.research import get_research
 from tests.conftest import CanonicalProtocol
 
 if TYPE_CHECKING:

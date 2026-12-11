@@ -5,27 +5,19 @@ from pathlib import Path
 import shutil
 from typing import TYPE_CHECKING, cast
 
-from cline_hooks.core.plugin import HookResult, HooksPlugin, collect_contributions, hookspec
-from cline_hooks.core.vocabulary import CanonicalHook
-from cline_hooks.state.track.workspace import record_workspace, should_note_workspace_change
+from cline_hooks.plugin_api import (
+    CanonicalHook,
+    HookResult,
+    HooksPlugin,
+    ToolingNote,
+    collect_contributions,
+    hookspec,
+    record_workspace,
+    should_note_workspace_change,
+)
 
 if TYPE_CHECKING:
     import logging
-
-
-@dataclass
-class ToolingNote:
-    """A plugin-supplied ecosystem tooling note.
-
-    Attributes:
-        note: The guidance text to show.
-        replaces_generic: If True, suppress the generic ecosystem tooling
-            note in favour of this one. If False, this note is shown
-            alongside the generic note (or lack thereof).
-    """
-
-    note: str
-    replaces_generic: bool = True
 
 
 class EcosystemSpec:

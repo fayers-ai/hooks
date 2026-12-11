@@ -3,16 +3,20 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from cline_hooks.core.hook.hook_kwargs import PreToolUseKwargs
-from cline_hooks.core.parameters import FileEditParameters
-from cline_hooks.core.plugin import HookResult, HooksPlugin
-from cline_hooks.core.vocabulary import FILE_EDIT_TOOLS, CanonicalHook
+from cline_hooks.plugin_api import (
+    FILE_EDIT_TOOLS,
+    MAX_FILE_LINES as MAX_FILE_LINES,  # llm-prompts imports it from here
+    CanonicalHook,
+    FileEditParameters,
+    HookResult,
+    HooksPlugin,
+    PreToolUseKwargs,
+)
 
 if TYPE_CHECKING:
     import logging
 
 MAX_FILES_PER_FOLDER = 8
-MAX_FILE_LINES = 400
 
 
 def _file_count(folder: Path) -> int:

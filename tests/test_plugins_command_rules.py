@@ -11,9 +11,10 @@ from cline_hooks.frontends.claude_code.protocol import ClaudeCodeProtocol
 from cline_hooks.frontends.kiro.protocol import KiroProtocol
 from cline_hooks.frontends.opencode.protocol import OpencodeProtocol
 from cline_hooks.frontends.pi.protocol import PiProtocol
+from cline_hooks.handlers.build_commands import CommandRulesSpec
 from cline_hooks.handlers.commands import CommandRule, check_rules, extract_commands, parse_command
 from cline_hooks.plugins.build_tools import BuildToolsPlugin
-from cline_hooks.plugins.command_rules import CommandRulesPlugin, CommandRulesSpec
+from cline_hooks.plugins.command_rules import CommandRulesPlugin
 
 if TYPE_CHECKING:
     from collections.abc import Callable

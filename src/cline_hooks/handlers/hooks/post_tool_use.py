@@ -11,7 +11,7 @@ from cline_hooks.core.plugin import collect_hook_results, load_plugins
 from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool, PluginScope
 from cline_hooks.handlers.context.changed_paths import changed_paths
 from cline_hooks.handlers.hooks.pre_tool_use import notify_tool_allowed
-from cline_hooks.plugins.research import record_research_use
+from cline_hooks.state.track.research import record_research_use
 
 if TYPE_CHECKING:
     from cline_hooks.core.hook.models import HookInputPostToolUse

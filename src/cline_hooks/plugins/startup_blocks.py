@@ -1,43 +1,26 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
-from cline_hooks.core.plugin import HookResult, HooksPlugin, collect_contributions, hookspec, is_subagent
-from cline_hooks.core.protocol import get_protocol
-from cline_hooks.core.vocabulary import NO_RESET_TASK_START_SOURCES, CanonicalHook
-from cline_hooks.state.track.skills import record_skill
+from cline_hooks.plugin_api import (
+    NO_RESET_TASK_START_SOURCES,
+    CanonicalHook,
+    HookResult,
+    HooksPlugin,
+    StartupBlock,
+    collect_contributions,
+    get_protocol,
+    hookspec,
+    is_subagent,
+    record_skill,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     import logging
     from pathlib import Path
 
 RESERVE_CHARS = 3_000
 NOTE_SEPARATOR = "\n\n"
-
-
-@dataclass(frozen=True)
-class StartupBlock:
-    """Text injected at session start in place of a step the model would otherwise do.
-
-    Attributes:
-        title: What the block is, shown in its header.
-        replaces: The step the block makes unnecessary.
-        body: Builds the block text from the characters left, or None where there is no cap.
-        skill: Skill name recorded as loaded when the block is injected, or empty.
-        subagents: Whether the block is also injected in subagents.
-        on_resume: Whether the block is also injected on resume and compaction.
-        order: Lower values are injected first.
-    """
-
-    title: str
-    replaces: str
-    body: Callable[[int | None], str]
-    skill: str = ""
-    subagents: bool = False
-    on_resume: bool = False
-    order: int = 100
 
 
 def budget() -> int | None:

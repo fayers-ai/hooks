@@ -3,13 +3,9 @@ from __future__ import annotations
 import logging
 
 from cline_hooks.core.vocabulary import CanonicalHook
-from cline_hooks.plugins.research import (
-    ResearchPlugin,
-    get_research,
-    record_research,
-    reset,
-)
+from cline_hooks.plugins.research import ResearchPlugin
 from cline_hooks.state.track.finished import mark_finished
+from cline_hooks.state.track.research import get_research, record_research, reset
 
 _TASK = "task-1"
 

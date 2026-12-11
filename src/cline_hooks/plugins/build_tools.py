@@ -3,45 +3,26 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from cline_hooks.core.parameters import ShellParameters
-from cline_hooks.core.plugin import HookResult, HooksPlugin, collect_contributions, hookimpl, hookspec
-from cline_hooks.core.vocabulary import SHELL_TOOLS, CanonicalHook, PluginScope
-from cline_hooks.handlers.commands import extract_commands, parse_command
+from cline_hooks.plugin_api import (
+    NON_BUILD_FLAGS as _NON_BUILD_FLAGS,
+    SHELL_TOOLS,
+    BuildToolsSpec,
+    CanonicalHook,
+    HookResult,
+    HooksPlugin,
+    PluginScope,
+    ShellParameters,
+    all_build_commands,
+    extract_commands,
+    hookimpl,
+    parse_command,
+)
 
 if TYPE_CHECKING:
     import logging
 
-    from cline_hooks.handlers.commands import ParsedCommand
 
 DEFAULT_BUILD_COMMANDS = frozenset({"just", "pnpm", "npm", "pytest", "flutter", "dart"})
-_NON_BUILD_FLAGS = frozenset({"--help", "--version"})
-
-
-class BuildToolsSpec:
-    """Extension point for contributing build tool command names."""
-
-    @hookspec
-    def build_commands(self) -> frozenset[str]:
-        """Return command names that are considered build tools.
-
-        Returns:
-            frozenset of command name strings.
-        """
-        raise NotImplementedError
-
-
-def all_build_commands() -> frozenset[str]:
-    """Return the union of the build commands every plugin contributes.
-
-    Returns:
-        frozenset of command name strings; empty if nothing contributes.
-    """
-    return frozenset().union(*collect_contributions(BuildToolsSpec.build_commands, frozenset))
-
-
-def is_build_invocation(cmd: ParsedCommand | None) -> bool:
-    """Return True when the command runs a build tool and is not a help or version query."""
-    return cmd is not None and cmd.name in all_build_commands() and _NON_BUILD_FLAGS.isdisjoint(cmd.flags)
 
 
 def _names_a_build(command: str) -> bool:

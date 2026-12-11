@@ -1,7 +1,8 @@
-"""The stable import path for external plugins."""
+"""The stable import path for external plugins: the only module a plugin may import from `cline_hooks`."""
 
 from __future__ import annotations
 
+from cline_hooks.config import agent_teams_enabled
 from cline_hooks.core.hook.hook_kwargs import (
     HookKwargs,
     PreShellKwargs,
@@ -9,30 +10,286 @@ from cline_hooks.core.hook.hook_kwargs import (
     ToolFailedKwargs,
     TrackToolUseKwargs,
 )
-from cline_hooks.core.plugin import HookResult, HooksPlugin, UserFacingNote, collect_contributions, hookimpl, hookspec
-from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool, PluginScope
-from cline_hooks.handlers.commands import CommandRule, ParsedCommand, extract_commands
-from cline_hooks.plugins.ecosystem import ToolingNote
-from cline_hooks.plugins.startup_blocks import StartupBlock
+from cline_hooks.core.host.git import default_branch, is_repo_root, run_git, source_directories
+from cline_hooks.core.host.install import binary_names
+from cline_hooks.core.host.timing import local_now
+from cline_hooks.core.notes import StartupBlock, ToolingNote
+from cline_hooks.core.parameters import (
+    FileEditParameters,
+    McpToolUse,
+    PlanModeRespondParameters,
+    ReadParameters,
+    SendMessageParameters,
+    ShellParameters,
+    SkillParameters,
+    SpawnAgentParameters,
+    WebResearchParameters,
+    parameters_for,
+)
+from cline_hooks.core.payload import StandardPayloadProtocol
+from cline_hooks.core.plugin import (
+    HookResult,
+    HooksPlugin,
+    UserFacingNote,
+    collect_contributions,
+    hookimpl,
+    hookspec,
+    is_subagent,
+    reset_on_lifecycle,
+)
+from cline_hooks.core.protocol import get_protocol
+from cline_hooks.core.state import PluginStateStore, counter
+from cline_hooks.core.vocabulary import (
+    AGENT_SPAWN_TOOLS,
+    FILE_EDIT_TOOLS,
+    MESSAGE_TOOLS,
+    NO_RESET_TASK_START_SOURCES,
+    PLAN_EXIT_TOOLS,
+    SHELL_TOOLS,
+    CanonicalHook,
+    CanonicalTool,
+    PluginScope,
+    TaskSource,
+)
+from cline_hooks.handlers.build_commands import (
+    NON_BUILD_FLAGS,
+    VALUE_SHORT_OPTIONS,
+    BuildToolsSpec,
+    CommandRulesSpec,
+    all_build_commands,
+    file_inputs,
+    is_build_invocation,
+    reads_piped_build_output,
+)
+from cline_hooks.handlers.commands import (
+    CommandRule,
+    ParsedCommand,
+    _iter_nodes as iter_nodes,
+    _split_git_words as split_git_words,
+    contains_comment,
+    extract_commands,
+    extract_replacement_blocks,
+    gh_post_body_sources,
+    is_git_push,
+    is_print_only_sed,
+    is_read_only_gh,
+    is_read_only_git,
+    is_tidy_rebase,
+    parse_command,
+    resolve_target,
+    written_paths,
+)
+from cline_hooks.handlers.context.context_nudge import is_pi, with_team_clause
+from cline_hooks.handlers.context.git_context import get_dirty_count, get_git_context
+from cline_hooks.handlers.guards.ai_tells import ai_tell_message, find_ai_tells
+from cline_hooks.handlers.guards.herdr_guard import (
+    ack_marker,
+    ack_marker_ids,
+    agent_prompts,
+    handoff_prompt_marker_id,
+    is_ack_only,
+    is_tab_close,
+    removed_worktree_paths,
+    resolve_agent_pane,
+    sent_handoff_marker_id,
+    unwrap_peer_message,
+    workspace_linking,
+)
+from cline_hooks.handlers.guards.other_agents import get_other_agents
+from cline_hooks.handlers.guards.push_guard import marker_above_repo
+from cline_hooks.handlers.read_only import is_read_only_command
+from cline_hooks.handlers.search_scope import (
+    MAX_SCAN_ENTRIES,
+    MAX_SCAN_SECONDS,
+    effective_cwd,
+    find_oversized_search,
+    scope_oversized_searches,
+)
+from cline_hooks.quality.file_length import MAX_FILE_LINES
+from cline_hooks.server import agent_pid
+from cline_hooks.state.files.jsonfile import updated_json
+from cline_hooks.state.files.tool_usage import record_tool_use, top_tools
+from cline_hooks.state.locks import OPERATION_MARKERS, TREE, Lock, locks_path, mid_operation, release
+from cline_hooks.state.paths import get_data_dir
+from cline_hooks.state.tool_paths import tool_dir
+from cline_hooks.state.track.agents import agent_use_count, has_agent_use, is_agent_tool, record_agent_use
+from cline_hooks.state.track.finished import live_keys
+from cline_hooks.state.track.handoff_ack import AckState, ack_store, clear_acks
+from cline_hooks.state.track.memory import (
+    has_memory_writes,
+    is_memory_write,
+    memory_available,
+    memory_clause,
+    record_mcp_call,
+    record_memory_write,
+)
+from cline_hooks.state.track.research import (
+    ResearchSpec,
+    ResearchState,
+    drain_research,
+    get_research,
+    record_research,
+    research_store,
+    reset,
+)
+from cline_hooks.state.track.retrospective import record_session
+from cline_hooks.state.track.skills import (
+    command_skills,
+    installed_skill_file,
+    is_session_end_skill,
+    is_skill_called,
+    is_wrap_up_skill,
+    record_skill,
+    required_skills_for,
+    skill_key,
+    skills_in_command,
+)
+from cline_hooks.state.track.turns import TurnsState, has_edited, turns_store
+from cline_hooks.state.track.workspace import record_workspace, should_note_workspace_change
 
 __all__ = [
+    "AGENT_SPAWN_TOOLS",
+    "FILE_EDIT_TOOLS",
+    "MAX_FILE_LINES",
+    "MAX_SCAN_ENTRIES",
+    "MAX_SCAN_SECONDS",
+    "MESSAGE_TOOLS",
+    "NON_BUILD_FLAGS",
+    "NO_RESET_TASK_START_SOURCES",
+    "OPERATION_MARKERS",
+    "PLAN_EXIT_TOOLS",
+    "SHELL_TOOLS",
+    "TREE",
+    "VALUE_SHORT_OPTIONS",
+    "AckState",
+    "BuildToolsSpec",
     "CanonicalHook",
     "CanonicalTool",
     "CommandRule",
+    "CommandRulesSpec",
+    "FileEditParameters",
     "HookKwargs",
     "HookResult",
     "HooksPlugin",
+    "Lock",
+    "McpToolUse",
     "ParsedCommand",
+    "PlanModeRespondParameters",
     "PluginScope",
+    "PluginStateStore",
     "PreShellKwargs",
     "PreToolUseKwargs",
+    "ReadParameters",
+    "ResearchSpec",
+    "ResearchState",
+    "SendMessageParameters",
+    "ShellParameters",
+    "SkillParameters",
+    "SpawnAgentParameters",
+    "StandardPayloadProtocol",
     "StartupBlock",
+    "TaskSource",
     "ToolFailedKwargs",
     "ToolingNote",
     "TrackToolUseKwargs",
+    "TurnsState",
     "UserFacingNote",
+    "WebResearchParameters",
+    "ack_marker",
+    "ack_marker_ids",
+    "ack_store",
+    "agent_pid",
+    "agent_prompts",
+    "agent_teams_enabled",
+    "agent_use_count",
+    "ai_tell_message",
+    "all_build_commands",
+    "binary_names",
+    "clear_acks",
     "collect_contributions",
+    "command_skills",
+    "contains_comment",
+    "counter",
+    "default_branch",
+    "drain_research",
+    "effective_cwd",
     "extract_commands",
+    "extract_replacement_blocks",
+    "file_inputs",
+    "find_ai_tells",
+    "find_oversized_search",
+    "get_data_dir",
+    "get_dirty_count",
+    "get_git_context",
+    "get_other_agents",
+    "get_protocol",
+    "get_research",
+    "gh_post_body_sources",
+    "handoff_prompt_marker_id",
+    "has_agent_use",
+    "has_edited",
+    "has_memory_writes",
     "hookimpl",
     "hookspec",
+    "installed_skill_file",
+    "is_ack_only",
+    "is_agent_tool",
+    "is_build_invocation",
+    "is_git_push",
+    "is_memory_write",
+    "is_pi",
+    "is_print_only_sed",
+    "is_read_only_command",
+    "is_read_only_gh",
+    "is_read_only_git",
+    "is_repo_root",
+    "is_session_end_skill",
+    "is_skill_called",
+    "is_subagent",
+    "is_tab_close",
+    "is_tidy_rebase",
+    "is_wrap_up_skill",
+    "iter_nodes",
+    "live_keys",
+    "local_now",
+    "locks_path",
+    "marker_above_repo",
+    "memory_available",
+    "memory_clause",
+    "mid_operation",
+    "parameters_for",
+    "parse_command",
+    "reads_piped_build_output",
+    "record_agent_use",
+    "record_mcp_call",
+    "record_memory_write",
+    "record_research",
+    "record_session",
+    "record_skill",
+    "record_tool_use",
+    "record_workspace",
+    "release",
+    "removed_worktree_paths",
+    "required_skills_for",
+    "research_store",
+    "reset",
+    "reset_on_lifecycle",
+    "resolve_agent_pane",
+    "resolve_target",
+    "run_git",
+    "scope_oversized_searches",
+    "sent_handoff_marker_id",
+    "should_note_workspace_change",
+    "skill_key",
+    "skills_in_command",
+    "source_directories",
+    "split_git_words",
+    "tool_dir",
+    "top_tools",
+    "turns_store",
+    "unwrap_peer_message",
+    "updated_json",
+    "with_team_clause",
+    "workspace_linking",
+    "written_paths",
 ]

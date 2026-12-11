@@ -14,12 +14,13 @@ from cline_hooks.core.hook.models import (
     TaskStartFields,
 )
 from cline_hooks.core.hook.response import emit
+from cline_hooks.core.notes import ToolingNote
 from cline_hooks.core.plugin import HookResult, HooksPlugin, hookimpl
 from cline_hooks.core.protocol import RawPayload
 from cline_hooks.core.vocabulary import CanonicalHook
 from cline_hooks.handlers.hooks.post_tool_use import handle_post_tool_use
 from cline_hooks.handlers.hooks.task_lifecycle import handle_task_resume, handle_task_start
-from cline_hooks.plugins.ecosystem import EcosystemPlugin, ToolingNote
+from cline_hooks.plugins.ecosystem import EcosystemPlugin
 from cline_hooks.state.track.workspace import record_workspace
 from tests.conftest import CanonicalProtocol
 

@@ -7,12 +7,12 @@ from unittest.mock import Mock
 import pytest
 
 from cline_hooks.core.host.frontends import FRONTENDS_BY_NAME
+from cline_hooks.core.notes import StartupBlock
 from cline_hooks.core.plugin import HooksPlugin, collect_hook_results, hookimpl, load_plugins
 from cline_hooks.core.protocol import get_protocol
 from cline_hooks.plugins.startup_blocks import (
     NOTE_SEPARATOR,
     RESERVE_CHARS,
-    StartupBlock,
     StartupBlocksPlugin,
     block_header,
     block_text,

@@ -7,7 +7,8 @@ import pytest
 
 from cline_hooks.core.plugin import HookResult, HooksPlugin, hookimpl
 from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool, PluginScope
-from cline_hooks.plugins.build_tools import BuildToolsPlugin, all_build_commands
+from cline_hooks.handlers.build_commands import all_build_commands
+from cline_hooks.plugins.build_tools import BuildToolsPlugin
 
 if TYPE_CHECKING:
     from collections.abc import Callable

@@ -9,10 +9,11 @@ from cline_hooks.plugins.build_tools import BuildToolsPlugin
 from cline_hooks.plugins.delegation import DelegationPlugin
 from cline_hooks.plugins.ecosystem import EcosystemPlugin
 from cline_hooks.plugins.handback_rescue import HandbackRescuePlugin
-from cline_hooks.plugins.nudges import _RETRO_THRESHOLD, NudgesPlugin, _store, mark_edited
+from cline_hooks.plugins.nudges import _RETRO_THRESHOLD, NudgesPlugin, mark_edited
 from cline_hooks.plugins.persistence import PersistencePlugin
 from cline_hooks.state.track.memory import record_mcp_call
 from cline_hooks.state.track.retrospective import get_count, record_session
+from cline_hooks.state.track.turns import turns_store as _store
 from cline_hooks.state.track.workspace import record_workspace
 
 if TYPE_CHECKING:

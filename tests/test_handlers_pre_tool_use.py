@@ -15,10 +15,10 @@ from cline_hooks.core.protocol import RawPayload, set_protocol
 from cline_hooks.core.vocabulary import CanonicalHook, PluginScope
 from cline_hooks.frontends.claude_code.protocol import ClaudeCodeProtocol
 from cline_hooks.frontends.pi import PiProtocol
+from cline_hooks.handlers.build_commands import BuildToolsSpec
 from cline_hooks.handlers.commands import CommandRule
 from cline_hooks.handlers.hooks.pre_tool_use import handle_pre_tool_use
 from cline_hooks.plugins.build_redirect import BuildRedirectPlugin
-from cline_hooks.plugins.build_tools import BuildToolsSpec
 from cline_hooks.plugins.command_rules import CommandRulesPlugin
 from cline_hooks.plugins.managed_files import _is_managed_path
 from cline_hooks.plugins.skill_guard import SkillGuardPlugin

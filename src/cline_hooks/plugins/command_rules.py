@@ -3,17 +3,20 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 import re
-from typing import TYPE_CHECKING
 
-from cline_hooks.core.plugin import HooksPlugin, hookimpl, hookspec
-from cline_hooks.core.protocol import get_protocol
-from cline_hooks.core.vocabulary import CanonicalTool
-from cline_hooks.handlers.commands import CommandRule, _split_git_words
-from cline_hooks.handlers.guards.ai_tells import find_ai_tells
-from cline_hooks.plugins.build_tools import is_build_invocation
-
-if TYPE_CHECKING:
-    from cline_hooks.handlers.commands import ParsedCommand
+from cline_hooks.plugin_api import (
+    CanonicalTool,
+    CommandRule,
+    CommandRulesSpec,
+    HooksPlugin,
+    ParsedCommand,
+    file_inputs as _file_inputs,
+    find_ai_tells,
+    get_protocol,
+    hookimpl,
+    is_build_invocation,
+    split_git_words as _split_git_words,
+)
 
 
 def validate_git_commit_message(cmd: ParsedCommand, _all: list[ParsedCommand]) -> bool:
@@ -127,63 +130,6 @@ def validate_git_commit_file_message(cmd: ParsedCommand, _all: list[ParsedComman
         elif word == "--file" or word.startswith("--file=") or _FILE_MESSAGE_FLAG.match(word):
             return True
     return False
-
-
-_VALUE_SHORT_OPTIONS = {"grep": frozenset("efmABCdD"), "head": frozenset("nc"), "tail": frozenset("ncs")}
-_PATTERN_OPTIONS = frozenset({"e", "f", "--regexp", "--file"})
-_VALUE_LONG_OPTIONS = frozenset({
-    "--regexp",
-    "--file",
-    "--max-count",
-    "--after-context",
-    "--before-context",
-    "--context",
-    "--directories",
-    "--devices",
-    "--lines",
-    "--bytes",
-    "--sleep-interval",
-    "--pid",
-})
-
-
-def _operands(cmd: ParsedCommand) -> list[str]:
-    """Return the command's non-option words, less grep's pattern operand unless -e/-f supplied it."""
-    value_options = _VALUE_SHORT_OPTIONS.get(cmd.name, frozenset())
-    operands: list[str] = []
-    has_pattern_option = False
-    pending_value = False
-    options_ended = False
-    for word in cmd.words:
-        if pending_value:
-            pending_value = False
-        elif options_ended or not word.startswith("-") or word == "-":
-            operands.append(word)
-        elif word == "--":
-            options_ended = True
-        elif word.startswith("--"):
-            name = word.split("=", 1)[0]
-            has_pattern_option |= name in _PATTERN_OPTIONS
-            pending_value = name in _VALUE_LONG_OPTIONS and "=" not in word
-        else:
-            for index, char in enumerate(word[1:], start=1):
-                if char in value_options:
-                    has_pattern_option |= char in _PATTERN_OPTIONS
-                    pending_value = index == len(word) - 1
-                    break
-    return operands[1:] if cmd.name == "grep" and not has_pattern_option else operands
-
-
-def _file_inputs(cmd: ParsedCommand) -> list[str]:
-    """Return the files a command reads: its operands and stdin redirects."""
-    return [*_operands(cmd), *cmd.redirect_inputs]
-
-
-def reads_piped_build_output(cmd: ParsedCommand) -> bool:
-    """Return True when a grep, head or tail command reads a build command's output from stdin."""
-    file_inputs = _file_inputs(cmd)
-    reads_stdin = not file_inputs or "-" in file_inputs
-    return cmd.name in _VALUE_SHORT_OPTIONS and is_build_invocation(cmd.piped_from) and reads_stdin
 
 
 def _filters_build_output(cmd: ParsedCommand, all_commands: list[ParsedCommand]) -> bool:
@@ -407,19 +353,6 @@ def _is_standalone(_cmd: ParsedCommand, all_commands: list[ParsedCommand]) -> bo
 def _is_standalone_print(cmd: ParsedCommand, all_commands: list[ParsedCommand]) -> bool:
     """Return True when the command is the only one and prints to the terminal, not into a file."""
     return len(all_commands) == 1 and not cmd.redirect_outputs
-
-
-class CommandRulesSpec:
-    """Extension point for contributing shell command rules."""
-
-    @hookspec
-    def command_rules(self) -> list[CommandRule]:
-        """Return CommandRule instances this plugin wants to enforce.
-
-        Returns:
-            List of CommandRule objects.
-        """
-        raise NotImplementedError
 
 
 def _read_instead() -> str:

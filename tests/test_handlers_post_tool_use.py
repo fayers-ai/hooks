@@ -21,7 +21,7 @@ from cline_hooks.plugins.context_usage import context_note
 from cline_hooks.plugins.nudges import _RETRO_THRESHOLD, NudgesPlugin, mark_edited
 from cline_hooks.plugins.persistence import PersistencePlugin
 from cline_hooks.plugins.plan_handoff import consume_plan_nudge, record_plan_exit
-from cline_hooks.plugins.research import ResearchPlugin, get_research
+from cline_hooks.plugins.research import ResearchPlugin
 from cline_hooks.plugins.tracking import TrackingPlugin
 from cline_hooks.state.store import flush_counts, session_counts
 from cline_hooks.state.track.agents import agent_use_count, record_agent_start, record_agent_use
@@ -30,6 +30,7 @@ from cline_hooks.state.track.memory import (
     record_memory_write,
     reset as reset_memory,
 )
+from cline_hooks.state.track.research import get_research
 from cline_hooks.state.track.retrospective import get_count, record_session
 from tests.conftest import CanonicalProtocol
 
