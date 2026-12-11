@@ -124,6 +124,23 @@ def _run_payload(payload: dict[str, object]) -> str:
     return "".join(output)
 
 
+def _run_payload_with_exit(payload: dict[str, object]) -> tuple[object, str]:
+    """Feed one native payload through the hook entry point.
+
+    Returns:
+        The exit code and everything the hook printed, joined.
+    """
+    output: list[str] = []
+    with (
+        patch("sys.stdin", io.StringIO(json.dumps(payload))),
+        patch("builtins.print", side_effect=lambda s, **kw: output.append(str(s))),
+        patch.dict("os.environ", {}, clear=True),
+        pytest.raises(SystemExit) as exc,
+    ):
+        _run_hook()
+    return exc.value.code, "".join(output)
+
+
 def _seed_state(key: str) -> None:
     record_skill(key, "some-skill")
     record_memory_write(key, "create_entities")
@@ -378,11 +395,19 @@ class TestResearchTraceByAgent:
         assert "https://example.com/docs" in output
         assert "FULL" not in output
 
-    def test_pi_main_session_gets_no_trace_so_it_is_not_prompted_for_another_turn(self) -> None:
+    def test_pi_main_session_gets_the_trace_as_a_note_that_does_not_continue_the_turn(self) -> None:
         record_research("native-1", "WebFetch", "https://example.com/docs")
-        output = _run_payload(_NATIVE_STOP["pi"])
-        assert "RESEARCH TRACE" not in output
+        code, output = _run_payload_with_exit(_NATIVE_STOP["pi"])
+        assert code == 0
+        assert "RESEARCH TRACE" in output
+        assert "https://example.com/docs" in output
+        assert "FULL" not in output
         assert get_research("native-1") == []
+
+    def test_pi_subagent_trace_still_continues_the_turn(self) -> None:
+        record_research("native-1:1a2b3c4d", "WebFetch", "https://example.com/docs")
+        code, _ = _run_payload_with_exit({**_NATIVE_STOP["pi"], "session_name": "worker#1a2b3c4d"})
+        assert code == 2
 
     def test_pi_subagent_is_told_to_repeat_its_report(self) -> None:
         record_research("native-1:1a2b3c4d", "WebFetch", "https://example.com/docs")

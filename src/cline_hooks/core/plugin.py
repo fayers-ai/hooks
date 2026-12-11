@@ -55,6 +55,8 @@ class HookResult:
         fallback_notes: Context strings shown only on frontends that cannot
             apply `updated_input`.
         skills: The note carrying each required skill's text, by skill key.
+        passive_notes: Notes for a Stop that need no reply. A frontend that can
+            show them without a new turn does, and the rest treat them as notes.
     """
 
     notes: list[str] = field(default_factory=list)
@@ -63,6 +65,7 @@ class HookResult:
     updated_input: dict[str, Any] | None = None
     fallback_notes: list[str] = field(default_factory=list)
     skills: dict[str, str] = field(default_factory=dict)
+    passive_notes: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -227,6 +230,7 @@ def collect_hook_results(plugins: list[HooksPlugin], hook_name: str, **kwargs: o
             plugin_logger.info("Produced a hook result")
         merged.notes.extend(note for note in [*result.notes, *result.skills.values()] if note.strip())
         merged.skills = {**result.skills, **merged.skills}
+        merged.passive_notes.extend(note for note in result.passive_notes if note.strip())
         merged.user_notes.extend(result.user_notes)
         merged.fallback_notes.extend(note for note in result.fallback_notes if note.strip())
         if result.updated_input is not None:

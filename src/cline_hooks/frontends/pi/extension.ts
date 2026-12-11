@@ -486,7 +486,11 @@ function registerTurnHooks(pi: ExtensionAPI) {
           ? closing.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n")
           : "",
     });
-    if (!outcome.blocked || !outcome.message) return;
+    if (!outcome.message) return;
+    if (!outcome.blocked) {
+      pi.sendMessage({ customType: CUSTOM_TYPE, content: outcome.message, display: false }, { deliverAs: "nextTurn" });
+      return;
+    }
     stopHookActive = true;
     pi.sendMessage(
       { customType: CUSTOM_TYPE, content: outcome.message, display: true },
