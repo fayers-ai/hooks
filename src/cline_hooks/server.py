@@ -283,6 +283,7 @@ def _answer(conn: socket.socket, server: _Server) -> None:
         return
     os.environ.clear()
     os.environ.update(request["env"])
+    tempfile.tempdir = None
     _served_agent_pid.append(request["ppid"])
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
         os.dup2(out.fileno(), 1)
