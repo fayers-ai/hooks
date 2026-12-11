@@ -59,9 +59,9 @@ class TestStopTrace:
         mark_finished(f"{_TASK}:agent-a")
         result = ResearchPlugin().on_hook(CanonicalHook.STOP, logger=logging.getLogger("test"), task_id=_TASK)
         assert result is not None
-        assert "https://example.com" in result.notes[0]
-        assert '- web_search via Explore/agent-a: "query"' in result.notes[0]
-        assert "pending" not in result.notes[0]
+        assert "https://example.com" in result.passive_notes[0]
+        assert '- web_search via Explore/agent-a: "query"' in result.passive_notes[0]
+        assert "pending" not in result.passive_notes[0]
         assert get_research(_TASK) == []
         assert get_research(f"{_TASK}:agent-a") == []
         assert get_research(f"{_TASK}:agent-b") == [

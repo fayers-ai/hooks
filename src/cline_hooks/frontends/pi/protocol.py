@@ -136,6 +136,8 @@ class PiProtocol(StandardPayloadProtocol):
         """
         return bool(os.environ.get("PI_CONTEXT_CHILD")) and os.environ.get("PI_CONTEXT_FORK_MODE") in _INHERITING_MODES
 
+    shows_passive_stop_notes: ClassVar[bool] = True
+
     def allow(self, message: str | None = None, *, system_message: str | None = None) -> NoReturn:
         """Allow via exit 0, context on stdout, or JSON when there is a user message."""
         if system_message is None:

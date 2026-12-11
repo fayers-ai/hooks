@@ -75,6 +75,12 @@ def _dispatch_stop(hook: HookInput, canonical_hook: CanonicalHook, stop_fields: 
     notes = list(result.notes)
     if result.block:
         notes.append(result.block)
+    if notes or not get_protocol().shows_passive_stop_notes:
+        notes.extend(result.passive_notes)
+    elif result.passive_notes:
+        if discards_agent_state:
+            _discard_agent_state(hook.stateKey)
+        allow("\n\n".join(result.passive_notes))
 
     if not notes:
         if discards_agent_state:
