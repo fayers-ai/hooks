@@ -290,6 +290,19 @@ def test_a_result_main_gets_for_a_fork_skips_the_tool_result_hooks(tmp_path: Pat
     assert results[1]["content"][-1]["text"] == "REMINDER"
 
 
+def test_a_warm_fork_drops_the_message_of_its_first_before_agent_start_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PI_CONTEXT_FORK_MODE", "warm")
+    step = {"event": "before_agent_start", "payload": {"messageType": "user", "prompt": "go"}}
+    steps_file = tmp_path / "steps.json"
+    steps_file.write_text(json.dumps([step, step]), encoding="utf-8")
+    cases = '*\'"hook_event_name":"before_agent_start"\'*) printf START;;'
+    results = _run_harness(tmp_path, cases, {}, str(steps_file))["results"]
+    assert results[0] is None
+    assert results[1]["message"]["content"] == "START"
+
+
 def test_a_reminder_from_a_nested_call_is_delivered_on_the_outer_result(tmp_path: Path) -> None:
     steps = [
         _step("tool_call", "c1", "script"),
