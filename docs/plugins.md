@@ -71,6 +71,8 @@ class MyPlugin(HooksPlugin):
 
    `cline_hooks.plugin_api` is the stable import path for plugins. Import everything a plugin uses from it, not from the modules behind it. It also exports `HookKwargs`, `PreShellKwargs`, `ToolFailedKwargs` and `TrackToolUseKwargs`. Build one from `kwargs` with its `build` method, after checking `hook_name`. It also exports `CanonicalHook`, `CanonicalTool`, `PluginScope`, `UserFacingNote`, `StartupBlock`, `ParsedCommand` and `extract_commands`.
 
+   `on_hook` kwargs also carry `headless`, a bool. It is true when the session has no UI, such as a pi session started with `-p` or with `PI_CONTEXT_HEADLESS=1`. It is false on frontends that do not report it. A plugin that writes for a person to read, such as a startup block, can skip a headless session.
+
    Implement only the methods you need. A method may take a subset of the extension point's parameters. `@hookimpl(tryfirst=True)` runs first. `@hookimpl(optionalhook=True)` is ignored when the owner is not installed.
 
    A plugin that only fits some repos overrides `applies(self, workspace_roots: list[str]) -> bool`, which returns `True` by default. When it returns `False` for a hook's workspace roots, the plugin gets no `on_hook` call for that hook and its extension point contributions are left out. `cline-hook plugins` shows whether each plugin applies to the current directory. Keep `applies` cheap, as it runs for each hook.

@@ -667,3 +667,23 @@ def test_the_stop_hook_gets_the_closing_assistant_text(tmp_path: Path) -> None:
     ]
     steps = [{"event": "agent_end", "payload": {"type": "agent_end", "messages": messages}}]
     assert _sent_payloads(tmp_path, steps)[-1]["last_assistant_message"] == "Done. \nShip it?"
+
+
+@pytest.mark.parametrize(
+    ("env", "headless"),
+    [
+        ({}, "false"),
+        ({"HARNESS_NO_UI": "1"}, "true"),
+        ({"PI_CONTEXT_HEADLESS": "1"}, "true"),
+    ],
+    ids=["interactive", "no-ui", "pi-context-headless"],
+)
+def test_the_headless_flag_tells_hooks_whether_the_session_has_no_ui(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, env: dict[str, str], headless: str
+) -> None:
+    for name in ("HARNESS_NO_UI", "PI_CONTEXT_HEADLESS"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    cases = f"*'\"headless\":{headless}'*) printf '%s' '{{\"updated_input\":{{\"seen\":true}}}}';;"
+    assert _run_harness(tmp_path, cases, {})["input"] == {"seen": True}

@@ -148,6 +148,7 @@ class PayloadEnvelope(BaseModel):
     transcriptPath: str = Field(default="", validation_alias="transcript_path")
     agentType: str = Field(default="", validation_alias="agent_type")
     agentId: str | None = Field(default=None, validation_alias="agent_id")
+    headless: bool = False
     anchorId: str | None = Field(default=None, validation_alias="anchor_id")
     contextAnchors: list[str] | None = Field(default=None, validation_alias="context_anchors")
 

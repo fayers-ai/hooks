@@ -49,6 +49,7 @@ class HookInput(BaseModel):
     transcriptPath: str = ""
     agentType: str = ""
     agentId: str | None = None
+    headless: bool = False
     anchorId: str | None = None
     contextAnchors: list[str] | None = None
 
@@ -74,6 +75,7 @@ class HookInput(BaseModel):
             "transcript_path": self.transcriptPath,
             "agent_id": self.agentId,
             "is_teammate": self.isTeammate,
+            "headless": self.headless,
         }
 
     @cached_property

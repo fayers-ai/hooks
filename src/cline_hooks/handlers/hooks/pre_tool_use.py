@@ -142,6 +142,7 @@ def _pre_shell(hook: HookInputPreToolUse, fields: PreToolUseFields, plugins: lis
         agent_type=hook.agentType,
         agent_id=hook.agentId,
         is_teammate=hook.isTeammate,
+        headless=hook.headless,
     )
     if violated_rule:
         return Outcome.allow(skills=plugin_outcome.skills).merge(Outcome.block(violated_rule.message))
@@ -171,6 +172,7 @@ def _pre_mcp(hook: HookInputPreToolUse, fields: PreToolUseFields, plugins: list[
         agent_type=hook.agentType,
         agent_id=hook.agentId,
         is_teammate=hook.isTeammate,
+        headless=hook.headless,
         **fields.frontend_kwargs(),
     )
 
@@ -197,6 +199,7 @@ def _pre_attempt_completion(hook: HookInputPreToolUse, fields: PreToolUseFields,
         task_progress=task_progress,
         agent_id=hook.agentId,
         is_teammate=hook.isTeammate,
+        headless=hook.headless,
     )
     if result.block:
         return Outcome.allow(skills=result.skills).merge(Outcome.block(result.block))
@@ -240,6 +243,7 @@ def handle_pre_tool_use(hook: HookInputPreToolUse) -> Outcome:
         agent_type=hook.agentType,
         agent_id=hook.agentId,
         is_teammate=hook.isTeammate,
+        headless=hook.headless,
         **hook.preToolUse.frontend_kwargs(),
     )
 

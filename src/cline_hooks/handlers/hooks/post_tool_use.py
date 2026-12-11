@@ -79,6 +79,7 @@ def handle_post_tool_use(hook: HookInputPostToolUse) -> Outcome:
             parameters=parameters,
             tool_result=hook.postToolUse.result,
             changed_paths=changed,
+            headless=hook.headless,
             workspace_roots=hook.workspaceRoots,
             agent_type=hook.agentType,
             agent_id=hook.agentId,
@@ -99,6 +100,7 @@ def handle_post_tool_use(hook: HookInputPostToolUse) -> Outcome:
         parameters=parameters,
         mcp_tool_name=mcp_tool_name,
         changed_paths=changed,
+        headless=hook.headless,
         workspace_roots=hook.workspaceRoots,
         agent_type=hook.agentType,
         agent_id=hook.agentId,
@@ -121,6 +123,7 @@ def handle_post_tool_use(hook: HookInputPostToolUse) -> Outcome:
         changed_paths=changed,
         agent_id=hook.agentId,
         is_teammate=hook.isTeammate,
+        headless=hook.headless,
         **hook.postToolUse.frontend_kwargs(),
     )
 
