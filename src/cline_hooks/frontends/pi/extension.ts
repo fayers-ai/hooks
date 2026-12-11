@@ -462,11 +462,16 @@ function registerTurnHooks(pi: ExtensionAPI) {
     if (event.source !== "extension") stopHookActive = false;
   });
 
+  let skipStartMessage = process.env.PI_CONTEXT_FORK_MODE === "warm";
   pi.on("before_agent_start", async (event, ctx) => {
     const { message } = await runHook(ctx, {
       hook_event_name: "before_agent_start",
       prompt: event.messageType === "user" ? event.prompt : undefined,
     });
+    if (skipStartMessage) {
+      skipStartMessage = false;
+      return;
+    }
     if (message) return { message: { customType: CUSTOM_TYPE, content: message, display: false } };
   });
 
