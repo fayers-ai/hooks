@@ -215,3 +215,15 @@ def test_recover_scripts_names_each_plugin_distributions_script(
     load_from_distribution(str(tmp_path / "empty"), "Fake_Dist")
 
     assert recover_scripts() == ["Fake_Dist-recover", "cline-hooks-recover", "fake-dist-recover"]
+
+
+class TestSameNameReplacement:
+    def test_external_plugin_replaces_the_bundled_plugin_with_the_same_class_name(
+        self, register_module: RegisterModule, load_with_entry_points: LoadWithEntryPoints
+    ) -> None:
+        register_module("fakeep_replace", plugin_class("ResearchPlugin", "fakeep_replace"))
+
+        plugins = load_with_entry_points(("replace", "fakeep_replace:ResearchPlugin"))
+
+        replacements = [plugin for plugin in plugins if type(plugin).__name__ == "ResearchPlugin"]
+        assert [type(plugin).__module__ for plugin in replacements] == ["fakeep_replace"]
