@@ -176,20 +176,19 @@ class TestBuildOutputFilterScope:
         assert result is None
 
     @pytest.mark.parametrize(
-        ("command", "filter_name"),
+        ("command", "log"),
         [
-            ("just build > build.log; tail build.log", "tail"),
-            ("just build > build.log; grep x < build.log", "grep"),
-            ("just > build.log; grep x ./build.log", "grep"),
-            ("just > build.log; grep -eFAIL build.log", "grep"),
+            ("just build > build.log; tail build.log", "build.log"),
+            ("just build > build.log; grep x < build.log", "build.log"),
+            ("just > build.log; grep x ./build.log", "./build.log"),
+            ("just > build.log; grep -eFAIL build.log", "build.log"),
         ],
     )
-    def test_filter_reading_redirected_build_log_is_blocked(self, command: str, filter_name: str) -> None:
+    def test_filter_reading_redirected_build_log_runs_with_a_note(self, command: str, log: str) -> None:
         result = _run("execute_command", {"command": command})
         assert result is not None
-        read_instead = "`sed -n p <file>`"
-        expected = f"MUST NOT filter build output with {filter_name} - MUST read the whole log with {read_instead}."
-        assert result.get("errorMessage") == expected
+        assert "errorMessage" not in result
+        assert f"Full output: {log}" in json.dumps(result)
 
 
 class TestCatBlock:

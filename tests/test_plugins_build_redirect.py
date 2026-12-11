@@ -23,6 +23,7 @@ from cline_hooks.frontends.codex.protocol import CodexProtocol
 from cline_hooks.frontends.pi import PiProtocol
 from cline_hooks.plugins.build_redirect import BuildRedirectPlugin
 from cline_hooks.plugins.build_tools import BuildToolsPlugin
+from cline_hooks.plugins.command_rules import CommandRulesPlugin
 
 PI_CALL = {"hook_event_name": "tool_call", "tool_name": "bash", "agent_id": "x"}
 BASH = shutil.which("bash") or "bash"
@@ -37,15 +38,19 @@ def log_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return root
 
 
-def _hook_output(capsys: pytest.CaptureFixture[str], command: str) -> dict[str, object] | None:
+def _hook_exit(capsys: pytest.CaptureFixture[str], command: str) -> tuple[object, str]:
     payload = {"session_id": "s1", "cwd": "/tmp", **PI_CALL, "tool_input": {"command": command, "timeout": 5}}
     with (
-        plugins_override([BuildToolsPlugin(), BuildRedirectPlugin()]),
+        plugins_override([BuildToolsPlugin(), CommandRulesPlugin(), BuildRedirectPlugin()]),
         patch("sys.stdin", io.StringIO(json.dumps(payload))),
-        pytest.raises(SystemExit),
+        pytest.raises(SystemExit) as exit_info,
     ):
         _run_hook()
-    output = capsys.readouterr().out
+    return exit_info.value.code, capsys.readouterr().out
+
+
+def _hook_output(capsys: pytest.CaptureFixture[str], command: str) -> dict[str, object] | None:
+    output = _hook_exit(capsys, command)[1]
     return json.loads(output) if output else None
 
 
@@ -134,6 +139,20 @@ def test_the_note_names_the_log(capsys: pytest.CaptureFixture[str]) -> None:
     assert log[1] in str(output["updated_input"])
 
 
+def test_a_filter_reading_a_build_log_from_the_same_call_runs_with_a_note_naming_the_log(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, output = _hook_exit(capsys, "just > build.log 2>&1; tail build.log")
+    assert code == 0
+    assert "Full output: build.log" in output
+
+
+def test_a_rewritten_call_also_names_a_build_log_a_filter_reads(capsys: pytest.CaptureFixture[str]) -> None:
+    output = _hook_output(capsys, "just | tail -n 1; just > build.log 2>&1; tail build.log")
+    assert output is not None
+    assert "Full output: build.log" in json.dumps(output)
+
+
 def test_the_rewrite_keeps_the_command_around_the_pipeline(capsys: pytest.CaptureFixture[str]) -> None:
     command = _rewritten(capsys, "cd /tmp && just | grep -c out; echo end")
     assert _run_in_shell(command).stdout == "1\nend\n"
@@ -151,7 +170,6 @@ def test_two_builds_in_one_command_get_their_own_logs(capsys: pytest.CaptureFixt
         "ps aux | grep python",
         "just --help | head",
         "just build | grep x package.json",
-        "just build > build.log; grep x build.log",
         "just build | cat",
         "just build",
         "echo $(just | tail)",

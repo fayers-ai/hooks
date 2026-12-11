@@ -186,10 +186,12 @@ def reads_piped_build_output(cmd: ParsedCommand) -> bool:
     return cmd.name in _VALUE_SHORT_OPTIONS and is_build_invocation(cmd.piped_from) and reads_stdin
 
 
-def _filters_build_output(cmd: ParsedCommand, all_commands: list[ParsedCommand]) -> bool:
-    """Return True when the command reads a log a build command redirected its output to."""
+def build_logs_read(cmd: ParsedCommand, all_commands: list[ParsedCommand]) -> list[str]:
+    """Return each log a build command redirected its output to that a grep, head or tail command reads."""
+    if cmd.name not in _VALUE_SHORT_OPTIONS:
+        return []
     build_logs = {Path(log) for build in all_commands if is_build_invocation(build) for log in build.redirect_outputs}
-    return not build_logs.isdisjoint(map(Path, _file_inputs(cmd)))
+    return [log for log in _file_inputs(cmd) if Path(log) in build_logs]
 
 
 _INLINE_SCRIPT_FLAGS = {"python": frozenset({"-c"}), "python3": frozenset({"-c"}), "node": frozenset({"-e", "--eval"})}
@@ -422,7 +424,7 @@ class CommandRulesSpec:
         raise NotImplementedError
 
 
-def _read_instead() -> str:
+def read_instead() -> str:
     """Return how to read a file without a shell filter, in the active frontend's words."""
     protocol = get_protocol()
     if CanonicalTool.READ in protocol.tool_map.values():
@@ -431,7 +433,7 @@ def _read_instead() -> str:
 
 
 class CommandRulesPlugin(HooksPlugin):
-    """Standard shell-safety command rules (rm -f, commit messages, build output)."""
+    """Standard shell-safety command rules (rm -f, commit messages, inline JSON scripts)."""
 
     hookspecs = CommandRulesSpec
 
@@ -440,11 +442,10 @@ class CommandRulesPlugin(HooksPlugin):
         """Return the standard set of command rules.
 
         Returns:
-            Rules for rm -f, git commit messages, build-context grep/head/tail, and
+            Rules for rm -f, git commit messages, inline JSON scripts, and
             standalone true/echo.
         """
         # Update prompts/shared/rules/hooks.md if these command rules change.
-        read_instead = _read_instead()
         one_line_commit = 'git commit -m "<one line>"'
         return [
             CommandRule(
@@ -482,21 +483,6 @@ class CommandRulesPlugin(HooksPlugin):
                 command="git",
                 message=f"A commit message MUST NOT list test names. MUST remove them and run `{one_line_commit}`.",
                 validator=validate_git_commit_test_name,
-            ),
-            CommandRule(
-                command="grep",
-                message=f"MUST NOT filter build output with grep - MUST read the whole log with {read_instead}.",
-                validator=_filters_build_output,
-            ),
-            CommandRule(
-                command="head",
-                message=f"MUST NOT filter build output with head - MUST read the whole log with {read_instead}.",
-                validator=_filters_build_output,
-            ),
-            CommandRule(
-                command="tail",
-                message=f"MUST NOT filter build output with tail - MUST read the whole log with {read_instead}.",
-                validator=_filters_build_output,
             ),
             *(
                 CommandRule(

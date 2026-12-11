@@ -153,7 +153,6 @@ GUARDS: list[Any] = [
     pytest.param(_plain, _bash("git commit -m 'feat: a, tests pass'"), "MUST NOT claim", id="CommandRules-pass-claim"),
     pytest.param(_plain, _bash("git commit -m 'fix: delve into it'"), "AI-tell", id="CommandRules-ai-tell"),
     pytest.param(_plain, _bash("git commit -m 'fix: test_parse_empty'"), "test names", id="CommandRules-test-name"),
-    pytest.param(_plain, _bash("just build > build.log; tail build.log"), "filter build", id="CommandRules-build-log"),
     pytest.param(
         _plain,
         _bash("curl -s x | python3 -c 'import json,sys; print(json.load(sys.stdin))'"),
