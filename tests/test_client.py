@@ -41,8 +41,8 @@ class Client(Server):
 
 
 @pytest.fixture
-def client(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Client]:
-    running = Client(tmp_path_factory.mktemp("c"))
+def client(server_root: Path) -> Iterator[Client]:
+    running = Client(server_root)
     yield running
     running.run("--stop")
     lock = running.runtime / "cline-hooks" / install_key() / "hook.lock"

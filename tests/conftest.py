@@ -237,8 +237,8 @@ class GreeterOwner(HooksPlugin):
 
 @pytest.fixture
 def server_root() -> Iterator[Path]:
-    """A short folder for a hook server, so its socket path fits the length limit under pytest-xdist too."""
-    with tempfile.TemporaryDirectory(prefix="ch-") as root:
+    """A short folder for a hook server, so its socket path fits the limit under a long TMPDIR or xdist."""
+    with tempfile.TemporaryDirectory(prefix="ch-", dir="/tmp") as root:
         yield Path(root)
 
 
