@@ -2,7 +2,7 @@
 
 ## Install targets
 
-`cline-hook install --help` lists each assistant and the file it writes to. Kiro takes an agent config path, which must already exist.
+`fai-hooks install --help` lists each assistant and the file it writes to. Kiro takes an agent config path, which must already exist.
 
 A rerun repoints only entries whose binary is missing. `--force` repoints all of them. The Pi extension and the OpenCode plugin are always repointed.
 

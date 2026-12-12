@@ -15,7 +15,8 @@ dependencies = [
 ]
 
 [project.scripts]
-cline-hook = "cline_hooks.__main__:main"
+fai-hooks = "cline_hooks.__main__:main"
+cline-hook = "cline_hooks.__main__:main_deprecated"
 
 [project.entry-points."llm_prompts"]
 hooks = "cline_hooks"

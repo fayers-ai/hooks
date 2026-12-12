@@ -2,7 +2,7 @@
 
 Plugins add command rules, build tool detection, research tools, tooling notes, and notes or blocks on any hook. Each extension point belongs to one owning plugin, and other plugins contribute to it.
 
-`cline-hook plugins` lists the loaded plugins, bundled and installed, and their extension points. The bundled plugins are in `src/cline_hooks/plugins/` and cover:
+`fai-hooks plugins` lists the loaded plugins, bundled and installed, and their extension points. The bundled plugins are in `src/cline_hooks/plugins/` and cover:
 
 - Build tool detection and build failure alerts
 - Shell command rules, such as `rm -f`, commit messages, inline JSON parsing and the push block
@@ -75,7 +75,7 @@ class MyPlugin(HooksPlugin):
 
    Implement only the methods you need. A method may take a subset of the extension point's parameters. `@hookimpl(tryfirst=True)` runs first. `@hookimpl(optionalhook=True)` is ignored when the owner is not installed.
 
-   A plugin that only fits some repos overrides `applies(self, workspace_roots: list[str]) -> bool`, which returns `True` by default. When it returns `False` for a hook's workspace roots, the plugin gets no `on_hook` call for that hook and its extension point contributions are left out. `cline-hook plugins` shows whether each plugin applies to the current directory. Keep `applies` cheap, as it runs for each hook.
+   A plugin that only fits some repos overrides `applies(self, workspace_roots: list[str]) -> bool`, which returns `True` by default. When it returns `False` for a hook's workspace roots, the plugin gets no `on_hook` call for that hook and its extension point contributions are left out. `fai-hooks plugins` shows whether each plugin applies to the current directory. Keep `applies` cheap, as it runs for each hook.
 
    An `on_hook` that raises is logged with the command, and the hook notes that the plugin was skipped. A gate plugin sets `fails_closed = True` on its class, so an exception on a pre-tool hook blocks the tool call with the error instead. The block names the `cline-hook plugins --disable <Name>` command. No fail-closed block stops that command for any plugin name, run on its own.
 
