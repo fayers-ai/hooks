@@ -1,6 +1,6 @@
 # cline-hooks
 
-One `cline-hook` command runs lifecycle hooks for Antigravity, Claude Code, Codex, Kiro, OpenCode and Pi. Plugins add notes to a session or block a tool call.
+One `fai-hooks` command runs lifecycle hooks for Antigravity, Claude Code, Codex, Kiro, OpenCode and Pi. Plugins add notes to a session or block a tool call.
 
 ## Install
 
@@ -21,12 +21,14 @@ source = "git+https://github.com/fayers-ai/hooks.git"
 Register the hooks with each assistant:
 
 ```bash
-cline-hook install claude-code
-cline-hook install pi
-cline-hook install kiro ~/.kiro/agents/my-agent.json
+fai-hooks install claude-code
+fai-hooks install pi
+fai-hooks install kiro ~/.kiro/agents/my-agent.json
 ```
 
-`cline-hook install --help` lists every assistant. `cline-hook uninstall <assistant>` removes only the cline-hooks entries. `cline-hook plugins` lists the loaded plugins.
+`fai-hooks install --help` lists every assistant. `fai-hooks uninstall <assistant>` removes only the cline-hooks entries. `fai-hooks plugins` lists the loaded plugins.
+
+`cline-hook` still works as a deprecated alias for `fai-hooks` and prints a warning.
 
 ## Docs
 

@@ -1,4 +1,4 @@
-"""The `cline-hook` command, which runs `serve` and served hook events before it imports the hook code.
+"""The `fai-hooks` command, which runs `serve` and served hook events before it imports the hook code.
 
 With the `server` setting on Linux, a hook event goes to the hook server, which this command spawns where none
 runs. Any event the server did not start runs in this process, as it does with the switch off.
@@ -56,6 +56,14 @@ def main() -> NoReturn:
     from cline_hooks._main import main as hook_main  # ruff: ignore[import-outside-top-level]
 
     hook_main()
+
+
+def main_deprecated() -> NoReturn:
+    """Run the command under its old `cline-hook` name, warning that `fai-hooks` replaces it."""
+    # A hook event (no arguments) stays silent: its stderr can carry a block message to the assistant.
+    if len(sys.argv) > 1:
+        sys.stderr.write("warning: cline-hook is deprecated. Use fai-hooks instead.\n")
+    main()
 
 
 if __name__ == "__main__":

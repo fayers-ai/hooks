@@ -26,7 +26,7 @@ Other environment variables:
 
 ## Commands
 
-`cline-hook --help` lists the commands users run, and `cline-hook <command> --help` gives each one's options. The assistants run bare `cline-hook`, which reads one hook payload from stdin.
+`fai-hooks --help` lists the commands users run, and `fai-hooks <command> --help` gives each one's options. The assistants run bare `cline-hook`, which reads one hook payload from stdin.
 
 - `install` uses the user-wide `cline-hook`, never one in a virtual environment.
 - `plugins` exits 1 and names each plugin that failed to load on stderr. `--disable` and `--enable` match plugin names case-insensitively. `--enable` also removes the entry of a disabled plugin that is no longer installed.

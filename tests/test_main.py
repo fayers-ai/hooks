@@ -7,6 +7,7 @@ import io
 import json
 import logging
 import os
+from pathlib import Path
 import pkgutil
 import resource
 import shutil
@@ -37,7 +38,6 @@ from tests.conftest import CanonicalProtocol, GreeterOwner, GreeterSpec
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
-    from pathlib import Path
 
     from cline_hooks.core.frontend import FrontendSpec
     from cline_hooks.core.protocol import Protocol
@@ -902,3 +902,32 @@ class TestServerEnabled:
             write_config(text)
 
         assert _server_enabled() is False
+
+
+class TestFaiHooksName:
+    def test_the_old_name_warns_and_names_the_new_one(self, capsys: pytest.CaptureFixture[str]) -> None:
+        from cline_hooks.__main__ import main_deprecated
+
+        with patch("sys.argv", ["cline-hook", "plugins"]), patch("cline_hooks.__main__.main") as run:
+            main_deprecated()
+        run.assert_called_once_with()
+        err = capsys.readouterr().err
+        assert "cline-hook" in err
+        assert "deprecated" in err
+        assert "fai-hooks" in err
+
+    def test_a_hook_event_stays_silent(self, capsys: pytest.CaptureFixture[str]) -> None:
+        from cline_hooks.__main__ import main_deprecated
+
+        with patch("sys.argv", ["cline-hook"]), patch("cline_hooks.__main__.main") as run:
+            main_deprecated()
+        run.assert_called_once_with()
+        assert capsys.readouterr().err == ""
+
+    def test_the_new_name_is_a_console_script(self) -> None:
+        import tomllib
+
+        root = Path(__file__).resolve().parents[1]
+        scripts = tomllib.loads((root / "pyproject.toml").read_text())["project"]["scripts"]
+        assert scripts["fai-hooks"] == "cline_hooks.__main__:main"
+        assert scripts["cline-hook"] == "cline_hooks.__main__:main_deprecated"
