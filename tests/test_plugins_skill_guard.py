@@ -64,14 +64,15 @@ class TestSkillGuard:
 
 
 class TestSkillPathInBlock:
-    def test_pi_runs_the_command_with_the_installed_skill_text_once(self, skill_commands: Path) -> None:
+    def test_pi_blocks_the_command_with_the_installed_skill_text_until_read(self, skill_commands: Path) -> None:
         skill = skill_commands / "git-usage" / "SKILL.md"
         skill.parent.mkdir(parents=True)
         skill.write_text("use git carefully")
         result = _pre_shell("git commit -m x")
         assert result is not None
-        assert result.block is None
-        assert result.skills == {"git-usage": "REQUIRED: the `git-usage` skill:\n\nuse git carefully"}
+        assert result.block is not None
+        assert "`git-usage`" in result.block
+        assert "use git carefully" in result.block
         assert _pre_shell("git commit -m x") is None
 
     def test_a_blocking_skill_blocks_with_the_skill_text_once(self, skill_commands: Path) -> None:
@@ -106,7 +107,8 @@ class TestSkillPathInBlock:
         set_protocol(ClaudeCodeProtocol())
         result = _pre_shell("git commit -m x")
         assert result is not None
-        assert "claude skill text" in result.skills["git-usage"]
+        assert result.block is not None
+        assert "claude skill text" in result.block
 
     @pytest.mark.parametrize(
         ("protocol", "skills"),
@@ -127,7 +129,8 @@ class TestSkillPathInBlock:
         set_protocol(protocol())
         result = _pre_shell("git commit -m x")
         assert result is not None
-        assert "home skill text" in result.skills["git-usage"]
+        assert result.block is not None
+        assert "home skill text" in result.block
 
 
 @pytest.fixture
@@ -170,12 +173,20 @@ class TestSkillPartGuard:
         assert result.skills == {"git-usage/tidy.md": "REQUIRED: the `git-usage/tidy.md` skill:\n\nx"}
         assert _pre_shell(TIDY_REBASE) is None
 
-    def test_runs_with_every_missing_requirement(self, pi_skills: Path) -> None:
+    def test_blocks_with_every_missing_requirement(self, pi_skills: Path) -> None:
+        result = _pre_shell(TIDY_REBASE)
+        assert result is not None
+        assert result.block is not None
+        assert "`git-usage`" in result.block
+        assert "`git-usage/tidy.md`" in result.block
+        assert _pre_shell(TIDY_REBASE) is None
+
+    def test_runs_with_the_part_text_once_the_skill_is_read(self, pi_skills: Path) -> None:
+        record_skill("t", "git-usage")
         result = _pre_shell(TIDY_REBASE)
         assert result is not None
         assert result.block is None
-        assert list(result.skills) == ["git-usage", "git-usage/tidy.md"]
-        assert _pre_shell(TIDY_REBASE) is None
+        assert list(result.skills) == ["git-usage/tidy.md"]
 
     def test_blocks_when_one_missing_requirement_is_not_installed(self, pi_skills: Path) -> None:
         (pi_skills / "git-usage" / "SKILL.md").unlink()

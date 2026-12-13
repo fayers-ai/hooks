@@ -716,13 +716,16 @@ class TestRequiredSkillGuardIntegration:
         skill.write_text("git-usage skill text")
 
     @pytest.mark.parametrize("command", ["git commit -m x", "git push origin main"])
-    def test_pi_runs_a_write_command_with_its_skill_text_once(self, command: str, pi_git_skill: None) -> None:
+    def test_pi_blocks_a_write_command_with_its_skill_text_once(self, command: str, pi_git_skill: None) -> None:
         first = _pi_outcome("bash", {"command": command})
-        assert first.disposition is not Disposition.BLOCK
-        assert "git-usage skill text" in first.skills["git-usage"]
-        assert not _pi_outcome("bash", {"command": command}).skills
+        assert first.disposition is Disposition.BLOCK
+        assert "git-usage skill text" in (first.message or "")
+        assert _pi_outcome("bash", {"command": command}).disposition is not Disposition.BLOCK
 
-    def test_pi_block_by_another_plugin_keeps_the_skill_text(self, pi_git_skill: None) -> None:
+    def test_pi_block_by_another_plugin_keeps_the_skill_text(self, pi_git_skill: None, skill_commands: Path) -> None:
+        record_skill("t", "git-usage")
+        (skill_commands / "git-usage" / "tidy.md").write_text("tidy part text")
+
         class _BlockingPlugin(HooksPlugin):
             def on_hook(self, hook_name: str, *, logger: logging.Logger, **kwargs: object) -> HookResult | None:
                 return HookResult(block="blocked by plugin") if hook_name == PluginScope.PRE_SHELL else None
@@ -731,10 +734,10 @@ class TestRequiredSkillGuardIntegration:
             "cline_hooks.handlers.hooks.pre_tool_use.load_plugins",
             return_value=[SkillGuardPlugin(), _BlockingPlugin()],
         ):
-            message = _run_pi("bash", {"command": "git commit -m x"})
+            message = _run_pi("bash", {"command": "GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash main"})
         assert message is not None
         assert "blocked by plugin" in message
-        assert "git-usage skill text" in message
+        assert "tidy part text" in message
 
     def test_pi_allows_read_only_git(self, pi_git_skill: None) -> None:
         assert _run_pi("bash", {"command": "git status"}) is None

@@ -103,7 +103,7 @@ def _missing_for_command(command: str, task_id: str) -> tuple[list[str], frozens
 
     skills = required_skills_for([cmd.name for cmd in commands if not is_read_only_git(cmd)])
     parts = [part for matches, part in _SHELL_PART_REQUIREMENTS for cmd in commands if matches(cmd)]
-    return _missing(task_id, list(skills), parts), frozenset(skill for skill, block in skills.items() if block)
+    return _missing(task_id, list(skills), parts), frozenset(skills)
 
 
 def _missing_for_edit(
