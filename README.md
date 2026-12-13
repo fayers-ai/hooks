@@ -45,7 +45,7 @@
 | src/cline\_hooks/frontends/claude\_code/transcript.py   |      192 |       11 |       76 |        7 |     93% |130-131, 202, 205, 235, 271-272, 300, 352, 395, 398 |
 | src/cline\_hooks/frontends/codex/\_\_init\_\_.py        |        3 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/frontends/codex/install.py             |       10 |        0 |        0 |        0 |    100% |           |
-| src/cline\_hooks/frontends/codex/protocol.py            |       17 |        2 |        0 |        0 |     88% |    52, 56 |
+| src/cline\_hooks/frontends/codex/protocol.py            |       21 |        2 |        2 |        0 |     91% |    58, 62 |
 | src/cline\_hooks/frontends/kiro/\_\_init\_\_.py         |        3 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/frontends/kiro/install.py              |       19 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/frontends/kiro/models.py               |       17 |        0 |        0 |        0 |    100% |           |
@@ -139,7 +139,7 @@
 | src/cline\_hooks/state/track/skills.py                  |      109 |        3 |       30 |        1 |     97% |181, 186-187 |
 | src/cline\_hooks/state/track/workspace.py               |       23 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       60 |        2 |       22 |        2 |     95% |    37, 88 |
-| **TOTAL**                                               | **7434** |  **595** | **1978** |  **118** | **91%** |           |
+| **TOTAL**                                               | **7438** |  **595** | **1980** |  **118** | **91%** |           |
 
 
 ## Setup coverage badge
