@@ -427,7 +427,7 @@ function registerSessionHooks(pi: ExtensionAPI, notes: Notes, reset: () => void)
       notes.queueNote(problem);
     }
     const note = parseHookJson<SessionNote>(output, "system_message", "string");
-    if (note) ctx.ui.notify(note.system_message);
+    if (note) ctx.ui.setWidget("cline-hooks-session-note", [note.system_message]);
     const message = note ? note.message : output;
     if (message) notes.queueNote(message);
   });

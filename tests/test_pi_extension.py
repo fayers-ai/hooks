@@ -186,7 +186,8 @@ def test_a_compaction_is_relayed_as_a_compact_task_start(tmp_path: Path) -> None
 
 def test_a_session_start_user_message_is_shown_and_its_context_queued(tmp_path: Path) -> None:
     result = _run_extension(tmp_path, "", {"task": "do it"})
-    assert result["notified"] == ["hello pi"]
+    assert result["notified"] == []
+    assert result["widgets"] == {"cline-hooks-session-note": ["hello pi"]}
     assert "ctx" in result["queued"]
 
 
