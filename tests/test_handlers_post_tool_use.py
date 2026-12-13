@@ -159,6 +159,24 @@ class TestHandlePostToolUse:
         result = _run(_make_hook("bash", success=False, result="1 failed\nassert 'WRONG SCOPE' in text"))
         assert "persist" in str((result or {}).get("contextModification", "")).lower()
 
+    def test_pi_shell_failure_note_names_bash_only(self, use_plugins: Callable[..., None]) -> None:
+        use_plugins(PersistencePlugin())
+        payload = {
+            "hook_event_name": "tool_result",
+            "session_id": "task-1",
+            "cwd": "/workspace",
+            "tool_name": "bash",
+            "tool_input": {"command": "false"},
+            "tool_response": {"success": False, "result": "boom"},
+        }
+        hook = PiProtocol().parse(RawPayload.from_stdin(json.dumps(payload)))
+        assert isinstance(hook, HookInputPostToolUse)
+        context = str((_run(hook) or {}).get("contextModification", ""))
+        assert context == (
+            "Failed tool call `bash`. If your own mistake caused it, fix it, then persist the mistake and the fix "
+            "to memory in your next call (and propose a rule/skill change where it shows a missing process step)."
+        )
+
     def test_failed_tool_for_subagent_does_not_fire_persist_reminder(self) -> None:
         hook = _make_hook("replace_in_file", success=False)
         hook.agentId = "agent-7"
