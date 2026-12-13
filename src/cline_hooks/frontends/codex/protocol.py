@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar, NoReturn
 
-from cline_hooks.core.frontend import frontend
+from cline_hooks.core.frontend import EXACT_MATCH, frontend
 from cline_hooks.core.protocol import exit_allow, exit_block
 from cline_hooks.core.vocabulary import CanonicalTool
 from cline_hooks.frontends.claude_code.protocol import ClaudeCodeHookSpec
@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     name="codex",
     display_name="Codex",
     installer=CodexInstaller(),
+    detect_priority=EXACT_MATCH,
     skills_dir=lambda: home_dir() / "skills",
 )
 class CodexProtocol(ClaudeCodeHookSpec):
@@ -28,9 +29,10 @@ class CodexProtocol(ClaudeCodeHookSpec):
     Codex reuses Claude Code's hook JSON shape and native tool names, except
     its own ask tool, so it inherits that payload spec: its output channel is
     the plain exit-code contract, and its transcript format is undocumented.
-    Nothing distinguishes a Codex invocation from a real Claude Code one, so
-    `detect()` is always False and Codex payloads fall through to
-    `ClaudeCodeProtocol`, which parses them identically.
+    Only the `turn_id` field Codex adds to its turn-scoped events tells a Codex
+    payload from a Claude Code one. Events without it, such as `SessionStart`,
+    fall through to `ClaudeCodeProtocol` unless the installed hook command
+    names the frontend.
     """
 
     tool_map: ClassVar[Mapping[str, CanonicalTool]] = {
@@ -40,12 +42,16 @@ class CodexProtocol(ClaudeCodeHookSpec):
 
     @classmethod
     def detect(cls, payload: RawPayload) -> bool:
-        """Never detect - nothing distinguishes Codex from Claude Code.
+        """Detect Codex's `turn_id` extension field.
 
         Returns:
-            False, always.
+            True if the payload carries a non-empty string `turn_id`, which Claude Code never sends.
         """
-        return False
+        data = payload.data
+        if not isinstance(data, dict):
+            return False
+        turn_id = data.get("turn_id")
+        return isinstance(turn_id, str) and bool(turn_id)
 
     def allow(self, message: str | None = None, *, system_message: str | None = None) -> NoReturn:
         """Allow via exit 0, context on stdout."""
