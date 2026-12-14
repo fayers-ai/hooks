@@ -191,6 +191,20 @@ def test_a_session_start_user_message_is_shown_and_its_context_queued(tmp_path: 
     assert "ctx" in result["queued"]
 
 
+def test_the_session_note_is_shown_again_after_a_reload_clears_it_and_the_hook_stays_silent(tmp_path: Path) -> None:
+    steps = [
+        {"event": "session_start", "payload": {"reason": "startup"}},
+        {"clearWidgets": True},
+        {"event": "session_start", "payload": {"reason": "reload"}},
+    ]
+    steps_file = tmp_path / "steps.json"
+    steps_file.write_text(json.dumps(steps), encoding="utf-8")
+
+    result = _run_harness(tmp_path, "", {}, str(steps_file))
+
+    assert result["widgets"] == {"cline-hooks-session-note": ["hello pi"]}
+
+
 FAILING_START = "*'\"source\":\"startup\"'*) echo 'Traceback' >&2; echo 'ImportError: boom' >&2; exit 1;;"
 
 

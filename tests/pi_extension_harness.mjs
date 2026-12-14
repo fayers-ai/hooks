@@ -43,8 +43,9 @@ module.default(pi)
 if (stepsFile) {
   const results = []
   const deferred = []
-  for (const { event, payload, defer, join, writeFile, shell, render, forward, session: next } of JSON.parse(readFileSync(stepsFile, 'utf8'))) {
+  for (const { event, payload, defer, join, writeFile, shell, render, forward, clearWidgets, session: next } of JSON.parse(readFileSync(stepsFile, 'utf8'))) {
     if (forward) (globalThis[Symbol.for('llm-prompts.pi-context.forwarded')] ??= new Map()).set(JSON.stringify(forward), 1)
+    if (clearWidgets) for (const key of Object.keys(widgets)) delete widgets[key]
     if (writeFile) writeFileSync(writeFile, '')
     if (next) session = next
     if (shell) execSync(shell, { cwd: ctx.cwd })
@@ -61,7 +62,7 @@ if (stepsFile) {
     else await run
   }
   await Promise.all(deferred)
-  console.log(JSON.stringify({ queued, results }))
+  console.log(JSON.stringify({ queued, results, widgets }))
   process.exit(0)
 }
 const call = { toolName: 'delegate_agent', toolCallId: 'c1', input }
