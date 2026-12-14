@@ -67,7 +67,7 @@
             <a id="nextFileLink" class="nav" href="z_04fe4d419de80859_config_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.17.5">coverage.py v7.17.5</a>,
-            created at 2026-12-14 00:42 +0000
+            created at 2026-12-14 01:01 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -445,13 +445,13 @@
     <p class="mis show_mis"><span class="n"><a id="t361" href="#t361">361</a></span><span class="t">        <span class="nam">sys</span><span class="op">.</span><span class="nam">exit</span><span class="op">(</span><span class="num">0</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t362" href="#t362">362</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="par run show_par"><span class="n"><a id="t363" href="#t363">363</a></span><span class="t">    <span class="key">if</span> <span class="nam">args</span><span class="op">.</span><span class="nam">command</span> <span class="op">==</span> <span class="str">&quot;handoff-ack&quot;</span><span class="op">:</span>&nbsp;</span><span class="r"><span class="annotate short">363&#x202F;&#x219B;&#x202F;364</span><span class="annotate long">line 363 didn't jump to line 364 because the condition on line 363 was never true</span></span></p>
-    <p class="mis show_mis"><span class="n"><a id="t364" href="#t364">364</a></span><span class="t">        <span class="key">from</span> <span class="nam">cline_hooks</span><span class="op">.</span><span class="nam">plugins</span> <span class="key">import</span> <span class="nam">handoff_ack</span>  <span class="com"># ruff: ignore[import-outside-top-level]</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t364" href="#t364">364</a></span><span class="t">        <span class="key">from</span> <span class="nam">cline_hooks</span><span class="op">.</span><span class="nam">core</span><span class="op">.</span><span class="nam">shared</span><span class="op">.</span><span class="nam">handoff_acks</span> <span class="key">import</span> <span class="nam">clear_acks</span>  <span class="com"># ruff: ignore[import-outside-top-level]</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t365" href="#t365">365</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p class="mis show_mis"><span class="n"><a id="t366" href="#t366">366</a></span><span class="t">        <span class="nam">handoff_ack</span><span class="op">.</span><span class="nam">clear_acks</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t366" href="#t366">366</a></span><span class="t">        <span class="nam">clear_acks</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="mis show_mis"><span class="n"><a id="t367" href="#t367">367</a></span><span class="t">        <span class="nam">sys</span><span class="op">.</span><span class="nam">exit</span><span class="op">(</span><span class="num">0</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t368" href="#t368">368</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="par run show_par"><span class="n"><a id="t369" href="#t369">369</a></span><span class="t">    <span class="key">if</span> <span class="nam">args</span><span class="op">.</span><span class="nam">command</span> <span class="op">==</span> <span class="str">&quot;unlock&quot;</span><span class="op">:</span>&nbsp;</span><span class="r"><span class="annotate short">369&#x202F;&#x219B;&#x202F;375</span><span class="annotate long">line 369 didn't jump to line 375 because the condition on line 369 was always true</span></span></p>
-    <p class="run"><span class="n"><a id="t370" href="#t370">370</a></span><span class="t">        <span class="key">from</span> <span class="nam">cline_hooks</span><span class="op">.</span><span class="nam">plugins</span><span class="op">.</span><span class="nam">checkout_lock</span> <span class="key">import</span> <span class="nam">release</span>  <span class="com"># ruff: ignore[import-outside-top-level]</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t370" href="#t370">370</a></span><span class="t">        <span class="key">from</span> <span class="nam">cline_hooks</span><span class="op">.</span><span class="nam">core</span><span class="op">.</span><span class="nam">shared</span><span class="op">.</span><span class="nam">checkout_locks</span> <span class="key">import</span> <span class="nam">release</span>  <span class="com"># ruff: ignore[import-outside-top-level]</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t371" href="#t371">371</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t372" href="#t372">372</a></span><span class="t">        <span class="nam">release</span><span class="op">(</span><span class="nam">args</span><span class="op">.</span><span class="nam">session</span><span class="op">,</span> <span class="nam">args</span><span class="op">.</span><span class="nam">path</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t373" href="#t373">373</a></span><span class="t">        <span class="nam">sys</span><span class="op">.</span><span class="nam">exit</span><span class="op">(</span><span class="num">0</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
@@ -480,7 +480,7 @@
             <a class="nav" href="z_04fe4d419de80859_config_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.17.5">coverage.py v7.17.5</a>,
-            created at 2026-12-14 00:42 +0000
+            created at 2026-12-14 01:01 +0000
         </p>
     </div>
 </footer>
