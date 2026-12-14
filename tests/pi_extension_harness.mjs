@@ -20,13 +20,14 @@ if (!existsSync(client)) {
 const handlers = {}
 const queued = []
 const notified = []
+const widgets = {}
 let session = { leafId: null, entries: [] }
 let renderer
 const pi = { registerMessageRenderer: (_type, render) => (renderer = render), on: (event, handler) => (handlers[event] = handler), sendMessage: (message) => queued.push(message.content) }
 const ctx = {
   cwd: process.env.HARNESS_CWD ?? '/work/project',
   hasUI: !process.env.HARNESS_NO_UI,
-  ui: { notify: (message) => notified.push(message) },
+  ui: { notify: (message) => notified.push(message), setWidget: (key, content) => (widgets[key] = content) },
   getContextUsage: () => undefined,
   sessionManager: {
     getSessionId: () => 's1',
@@ -71,4 +72,4 @@ const result = await handlers.tool_result(
 )
 await handlers.session_start({ reason: 'startup' }, ctx)
 await handlers.session_compact({}, ctx)
-console.log(JSON.stringify({ queued, notified, input: call.input, blocked: callResult?.block === true, content: result?.content ?? null, structuredContent: result?.structuredContent ?? null }))
+console.log(JSON.stringify({ queued, notified, widgets, input: call.input, blocked: callResult?.block === true, content: result?.content ?? null, structuredContent: result?.structuredContent ?? null }))
