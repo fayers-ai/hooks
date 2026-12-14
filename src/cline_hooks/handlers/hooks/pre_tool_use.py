@@ -13,6 +13,7 @@ from cline_hooks.core.parameters import (
 from cline_hooks.core.payload import rewritten_parameters
 from cline_hooks.core.plugin import collect_contributions, collect_hook_results, load_plugins
 from cline_hooks.core.protocol import get_protocol
+from cline_hooks.core.shared.specs import CommandRulesSpec
 from cline_hooks.core.vocabulary import (
     KNOWN_TOOLS,
     SHELL_TOOLS,
@@ -21,7 +22,6 @@ from cline_hooks.core.vocabulary import (
     PluginScope,
 )
 from cline_hooks.handlers.commands import check_rules, extract_commands, parse_command
-from cline_hooks.plugins.command_rules import CommandRulesSpec
 from cline_hooks.state.store import TaskStateStore
 
 if TYPE_CHECKING:
