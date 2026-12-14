@@ -11,7 +11,7 @@ ci: lint-check _checks test-cov
 _local: _checks test
 
 [parallel]
-_checks: type-check dead-code duplicate-code ascii-code file-length ts-lint ts-type-check
+_checks: type-check dead-code duplicate-code ascii-code file-length ts-lint ts-type-check ts-duplicate-code
 
 @_uv:
     uv -V 2> /dev/null || { echo 'Please install uv: https://docs.astral.sh/uv/getting-started/installation/'; exit 1;}
@@ -49,6 +49,9 @@ ts-lint: _pnpm
 
 ts-type-check: _pnpm
     {{low}} pnpm exec tsc -p tsconfig.json
+
+ts-duplicate-code: _pnpm
+    {{low}} pnpm exec jscpd --min-lines 6 --threshold 0 --silent --format typescript src/
 
 test *args: _uv
     {{low}} uv run pytest -vv --nf {{ if args =~ '--pdb' { "-p no:xdist" } else { "-n " + test_cores + " --dist worksteal" } }} {{args}}
