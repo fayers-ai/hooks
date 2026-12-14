@@ -414,6 +414,8 @@ function registerToolHooks(pi: ExtensionAPI, notes: Notes, changes: Changes) {
   pi.on("tool_execution_end", async (event) => notes.end(event.toolCallId));
 }
 
+const SESSION_NOTE_WIDGET = "cline-hooks-session-note";
+
 function registerSessionHooks(pi: ExtensionAPI, notes: Notes, reset: () => void) {
   let sessionNote: string | undefined;
   pi.on("session_start", async (event, ctx) => {
@@ -430,9 +432,14 @@ function registerSessionHooks(pi: ExtensionAPI, notes: Notes, reset: () => void)
     const note = parseHookJson<SessionNote>(output, "system_message", "string");
     if (note) sessionNote = note.system_message;
     // A reload clears every widget, and the hook says nothing the second time, so show the last note again.
-    if (sessionNote && (note || event.reason === "reload")) ctx.ui.setWidget("cline-hooks-session-note", [sessionNote]);
+    if (sessionNote && (note || event.reason === "reload")) ctx.ui.setWidget(SESSION_NOTE_WIDGET, [sessionNote]);
     const message = note ? note.message : output;
     if (message) notes.queueNote(message);
+  });
+
+  pi.on("agent_start", async (_event, ctx) => {
+    sessionNote = undefined;
+    ctx.ui.setWidget(SESSION_NOTE_WIDGET, undefined);
   });
 
   pi.on("session_compact", async (_event, ctx) => {

@@ -205,6 +205,21 @@ def test_the_session_note_is_shown_again_after_a_reload_clears_it_and_the_hook_s
     assert result["widgets"] == {"cline-hooks-session-note": ["hello pi"]}
 
 
+def test_the_session_note_goes_away_at_the_first_agent_turn_and_stays_gone_after_a_reload(tmp_path: Path) -> None:
+    steps = [
+        {"event": "session_start", "payload": {"reason": "startup"}},
+        {"event": "agent_start", "payload": {}},
+        {"clearWidgets": True},
+        {"event": "session_start", "payload": {"reason": "reload"}},
+    ]
+    steps_file = tmp_path / "steps.json"
+    steps_file.write_text(json.dumps(steps), encoding="utf-8")
+
+    result = _run_harness(tmp_path, "", {}, str(steps_file))
+
+    assert not result["widgets"].get("cline-hooks-session-note")
+
+
 FAILING_START = "*'\"source\":\"startup\"'*) echo 'Traceback' >&2; echo 'ImportError: boom' >&2; exit 1;;"
 
 
