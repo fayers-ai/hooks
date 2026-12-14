@@ -12,6 +12,7 @@ from cline_hooks.core.vocabulary import CanonicalTool
 from cline_hooks.handlers.commands import CommandRule, _split_git_words
 from cline_hooks.handlers.guards.ai_tells import find_ai_tells
 from cline_hooks.plugins.build_tools import is_build_invocation
+from cline_hooks.plugins.shell.bare_print import is_bare_print
 
 if TYPE_CHECKING:
     from cline_hooks.handlers.commands import ParsedCommand
@@ -407,11 +408,6 @@ def _is_standalone(_cmd: ParsedCommand, all_commands: list[ParsedCommand]) -> bo
     return len(all_commands) == 1
 
 
-def _is_standalone_print(cmd: ParsedCommand, all_commands: list[ParsedCommand]) -> bool:
-    """Return True when the command is the only one and prints to the terminal, not into a file."""
-    return len(all_commands) == 1 and not cmd.redirect_outputs
-
-
 def read_instead() -> str:
     """Return how to read a file without a shell filter, in the active frontend's words."""
     protocol = get_protocol()
@@ -496,7 +492,7 @@ class CommandRulesPlugin(HooksPlugin):
             CommandRule(
                 command="echo",
                 message="MUST NOT use standalone echo. Make the next real call instead, or end your turn.",
-                validator=_is_standalone_print,
+                validator=is_bare_print,
                 top_level_only=True,
             ),
         ]
