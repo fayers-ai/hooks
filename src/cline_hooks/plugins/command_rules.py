@@ -5,8 +5,9 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 
-from cline_hooks.core.plugin import HooksPlugin, hookimpl, hookspec
+from cline_hooks.core.plugin import HooksPlugin, hookimpl
 from cline_hooks.core.protocol import get_protocol
+from cline_hooks.core.shared.specs import CommandRulesSpec as CommandRulesSpec
 from cline_hooks.core.vocabulary import CanonicalTool
 from cline_hooks.handlers.commands import CommandRule, _split_git_words
 from cline_hooks.handlers.guards.ai_tells import find_ai_tells
@@ -409,19 +410,6 @@ def _is_standalone(_cmd: ParsedCommand, all_commands: list[ParsedCommand]) -> bo
 def _is_standalone_print(cmd: ParsedCommand, all_commands: list[ParsedCommand]) -> bool:
     """Return True when the command is the only one and prints to the terminal, not into a file."""
     return len(all_commands) == 1 and not cmd.redirect_outputs
-
-
-class CommandRulesSpec:
-    """Extension point for contributing shell command rules."""
-
-    @hookspec
-    def command_rules(self) -> list[CommandRule]:
-        """Return CommandRule instances this plugin wants to enforce.
-
-        Returns:
-            List of CommandRule objects.
-        """
-        raise NotImplementedError
 
 
 def read_instead() -> str:

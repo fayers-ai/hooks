@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -9,7 +8,11 @@ from cline_hooks.core.hook.hook_kwargs import PreShellKwargs, PreToolUseKwargs, 
 from cline_hooks.core.host.install import binary_names
 from cline_hooks.core.parameters import SendMessageParameters, ShellParameters, SpawnAgentParameters
 from cline_hooks.core.plugin import HookResult, HooksPlugin, is_subagent
-from cline_hooks.core.state import PluginStateStore
+from cline_hooks.core.shared.handoff_acks import (
+    _AckState,
+    _store,
+    clear_acks as clear_acks,
+)
 from cline_hooks.core.vocabulary import AGENT_SPAWN_TOOLS, MESSAGE_TOOLS, SHELL_TOOLS, CanonicalHook, PluginScope
 from cline_hooks.handlers.commands import ParsedCommand, extract_commands, parse_command
 from cline_hooks.handlers.guards.herdr_guard import (
@@ -26,27 +29,6 @@ from cline_hooks.handlers.guards.herdr_guard import (
 
 if TYPE_CHECKING:
     import logging
-
-
-@dataclass
-class _AckState:
-    """Acks a session owes after receiving a handoff, and acks it awaits after sending one."""
-
-    owed_ack: str = ""
-    awaited_acks: list[str] = field(default_factory=list)
-
-
-_store: PluginStateStore[_AckState] = PluginStateStore("handoff-ack-state.json", _AckState)
-
-
-def clear_acks() -> None:
-    """Release every session from its owed and awaited handoff acknowledgements."""
-
-    def clear(state: _AckState) -> None:
-        state.owed_ack = ""
-        state.awaited_acks.clear()
-
-    _store.update_all(clear)
 
 
 def _session_key(task_id: str) -> str:

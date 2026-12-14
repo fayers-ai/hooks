@@ -16,10 +16,10 @@ import sys
 import tempfile
 
 from cline_hooks.core.host.git import run_git
-from cline_hooks.plugins.file_structure import MAX_FILE_LINES
 
 SOURCE_SUFFIXES = (".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts")
 TEST_PATH = re.compile(r"(^|/)(tests?|__tests__)/|(^|/)test_[^/]*\.py$|_test\.py$|\.(test|spec)\.[cm]?[jt]sx?$")
+MAX_FILE_LINES = 400
 GROWTH_ALLOWANCE = 0.1
 CHANGE_ALLOWANCE = 10
 BASE_ENV = "FILE_LENGTH_BASE"
