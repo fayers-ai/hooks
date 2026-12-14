@@ -260,6 +260,26 @@ class TestEchoTrueBlock:
         assert result is not None
         assert "standalone command" in result
 
+    @pytest.mark.parametrize(
+        "command",
+        [
+            'for p in a b; do echo "$p $(some-tool $p)"; done',
+            'for p in a b; do echo "literal"; done',
+            'if true; then echo "literal"; fi',
+            'echo "value $x"',
+            "echo `date`",
+            'echo "$(date)"',
+        ],
+    )
+    def test_echo_with_expansion_or_compound_statement_is_allowed(self, command: str) -> None:
+        assert _run_pi("bash", {"command": command}) is None
+
+    @pytest.mark.parametrize("command", ["echo literal text", 'echo "two words"'])
+    def test_bare_print_of_literal_text_is_blocked(self, command: str) -> None:
+        result = _run_pi("bash", {"command": command})
+        assert result is not None
+        assert "standalone echo" in result
+
     def test_echo_into_a_file_is_allowed(self) -> None:
         assert _run_pi("bash", {"command": "echo x > file"}) is None
 
