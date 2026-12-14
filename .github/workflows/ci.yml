@@ -96,3 +96,10 @@ jobs:
     with:
       repo: cline-hooks
       macos-test: test
+
+  name-check:
+    permissions:
+      contents: read
+    uses: fayers-ai/ci/.github/workflows/name-check.yml@main
+    with:
+      names: '{"names": ["antigravity", "claude-code", "codex", "kiro", "opencode", "pi"]}'
