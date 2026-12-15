@@ -114,13 +114,10 @@ test = [
 ]
 lint = [
     "ruff>=0.11.0",
-    "fayers-configs",
+    "fayers-configs>=0.2.0",
     "pylint>=4.1.5",
     "vulture>=2.16",
 ]
 typecheck = [
     "mypy>=1.15",
 ]
-
-[tool.uv.sources]
-fayers-configs = { git = "https://github.com/alexfayers/fayers-configs" }
