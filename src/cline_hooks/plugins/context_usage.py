@@ -23,7 +23,7 @@ CONTEXT_REDUCED_THRESHOLD = 300_000
 CONTEXT_DEGRADED_THRESHOLD = 500_000
 _PERCENT = 100
 _SECONDS_PER_MINUTE = 60
-_SESSION_LIMIT_DEFAULTS = {"compact_turns": 300, "compact_minutes": 120}
+_SESSION_LIMIT_DEFAULTS = {"compact_turns": 175, "compact_minutes": 120}
 _clock = time.time
 
 
@@ -91,7 +91,7 @@ def reset(task_id: str) -> None:
 
 _SESSION_NOTE = (
     "[session] This session has run {turns} turns over {minutes} minutes since its start or last compaction. "
-    "Compact at the next task boundary, and push more work to subagents."
+    "Compact or run `handoff` at the next task boundary, and push more work to subagents."
 )
 
 
