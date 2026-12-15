@@ -6,7 +6,7 @@ import contextlib
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from cline_hooks.core.host.transcript import TranscriptReader, latest_entry_field, parse_entry
+from cline_hooks.core.host.transcript import TranscriptReader, parse_entry
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -14,8 +14,6 @@ if TYPE_CHECKING:
 
 class PiTranscriptReader(TranscriptReader):
     """Reads the active branch of pi's session JSONL."""
-
-    title_command = "/name"
 
     def context_tokens(self, transcript_path: str) -> int | None:
         """Return None - pi's bridge reports the context usage itself.
@@ -42,17 +40,6 @@ class PiTranscriptReader(TranscriptReader):
             if role == "assistant":
                 texts[:0] = _text_blocks(entry["message"])
         return "\n".join(texts)
-
-    def session_title(self, transcript_path: str) -> str | None:
-        """Return the latest session name set with `/name`, `--name` or an extension.
-
-        Args:
-            transcript_path: Path to the session JSONL file.
-
-        Returns:
-            The name, "" if none is set, or None if the file is unreadable.
-        """
-        return latest_entry_field(transcript_path, "session_info", "name")
 
     def custom_entries(self, transcript_path: str, custom_type: str) -> list[tuple[str, Any]]:
         """Return the id and data of each `custom` entry of one `customType` on the active branch, oldest first.

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import contextlib
 from dataclasses import dataclass
-from pathlib import Path
 import random
 import re
 from typing import TYPE_CHECKING
@@ -38,7 +37,6 @@ class _TurnsState:
 
     count: int = counter()
     edited: bool = False
-    title_unreadable_noted: bool = False
     asked: bool = False
     awaiting_delegates: bool = False
 
@@ -235,12 +233,6 @@ _SIDE_REQUEST_REMINDER = (
     "REMINDER: Track any untracked user side-request (task/ entity + checklist entry), per the todos rule."
 )
 
-_TITLE_NUDGE_INTERVAL = 20
-_TITLE_NUDGE = (
-    "This session has no title. SHOULD ask the user to set one with `{command}`, so they can find the session again."
-)
-_TITLE_UNREADABLE_NOTE = "The session title cannot be checked: the hooks cannot read this session's transcript."
-
 _LATE_EARLY_WARNING = "You're working late/early. MUST double-check before committing or making major changes."
 
 
@@ -321,35 +313,6 @@ def _mark_shell_edit(task_id: str, tool_name: str, parameters: object) -> None:
     command = ShellParameters.build(parameters).command
     if isinstance(command, str) and not is_read_only_command(command):
         mark_edited(task_id)
-
-
-def _title_note(task_id: str, turn_count: int, transcript_path: object) -> list[str]:
-    """Return the title nudge owed on the first prompt and every interval after, while no title is set.
-
-    Args:
-        task_id: The session or task identifier.
-        turn_count: This prompt's turn count in the session.
-        transcript_path: The payload's transcript path.
-
-    Returns:
-        The nudge, the one-off unreadable-transcript note, or nothing.
-    """
-    reader = get_protocol().transcript
-    if not reader.title_command or not isinstance(transcript_path, str) or not transcript_path:
-        return []
-    if turn_count % _TITLE_NUDGE_INTERVAL != 1:
-        return []
-    title = "" if turn_count == 1 and not Path(transcript_path).exists() else reader.session_title(transcript_path)
-    if title is None:
-        if _store.get(task_id).title_unreadable_noted:
-            return []
-
-        def mark(state: _TurnsState) -> None:
-            state.title_unreadable_noted = True
-
-        _store.update(task_id, mark)
-        return [_TITLE_UNREADABLE_NOTE]
-    return [] if title else [_TITLE_NUDGE.format(command=reader.title_command)]
 
 
 def _delegates_went_quiet(task_id: str) -> bool:
@@ -510,8 +473,6 @@ class NudgesPlugin(HooksPlugin):
             notes.append(_INFO_REMINDER)
         if random.random() < _SIDE_REQUEST_REMINDER_CHANCE:
             notes.append(_SIDE_REQUEST_REMINDER)
-        if not is_subagent(kwargs):
-            notes.extend(_title_note(task_id, turn_count, kwargs.get("transcript_path")))
         if notes:
             logger.debug("Fired user-prompt-submit reminder(s)")
         return HookResult(notes=notes) if notes else None
