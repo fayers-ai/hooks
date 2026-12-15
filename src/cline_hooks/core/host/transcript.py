@@ -9,18 +9,14 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 import json
-from pathlib import Path
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class TranscriptReader(ABC):
-    """Reads one frontend's transcript format.
-
-    `title_command` names the command the user sets a session title with, or
-    is empty for a frontend whose transcript records no title.
-    """
-
-    title_command: ClassVar[str] = ""
+    """Reads one frontend's transcript format."""
 
     @abstractmethod
     def context_tokens(self, transcript_path: str) -> int | None:
@@ -58,17 +54,6 @@ class TranscriptReader(ABC):
         Returns:
             The token count, or None if this frontend has no subagent
             transcript, or it cannot be determined.
-        """
-        return None
-
-    def session_title(self, transcript_path: str) -> str | None:
-        """Return the latest session title the user set, ignoring automatic titles.
-
-        Args:
-            transcript_path: Path to the transcript, as named by the payload.
-
-        Returns:
-            The title, "" if none is set, or None if the transcript cannot be read.
         """
         return None
 
@@ -156,31 +141,6 @@ class NullTranscriptReader(TranscriptReader):
 
 
 NULL_TRANSCRIPT: TranscriptReader = NullTranscriptReader()
-
-
-def latest_entry_field(transcript_path: str, entry_type: str, field: str) -> str | None:
-    """Return a field of the last JSONL entry of a type, for formats with one JSON entry per line.
-
-    Args:
-        transcript_path: Path to the JSONL transcript.
-        entry_type: The entry `type` to look for.
-        field: The field to read from that entry.
-
-    Returns:
-        The field's text, "" if no such entry sets it, or None if the file is unreadable.
-    """
-    marker = json.dumps(entry_type)
-    try:
-        with Path(transcript_path).open(encoding="utf-8") as handle:
-            lines = [line for line in handle if marker in line]
-    except OSError:
-        return None
-    value = ""
-    for line in lines:
-        entry = parse_entry(line)
-        if entry is not None and entry.get("type") == entry_type:
-            value = str(entry.get(field) or "")
-    return value
 
 
 def parse_entry(line: str | bytes) -> dict[str, Any] | None:
