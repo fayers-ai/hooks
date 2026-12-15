@@ -283,6 +283,18 @@ def is_git_push(commands: list[ParsedCommand]) -> bool:
     return any(cmd.name == "git" and "push" in cmd.args for cmd in commands)
 
 
+def is_git_stash_write(cmd: ParsedCommand) -> bool:
+    """Check if a command is a `git stash` other than a read-only one such as `list` or `show`.
+
+    Returns:
+        bool: True if the command is a `git stash` that changes the stash list.
+    """
+    if cmd.name != "git":
+        return False
+    subcommand, _ = _split_git_words(cmd.words)
+    return subcommand == "stash" and not is_read_only_git(cmd)
+
+
 _READ_ONLY_GIT_SUBCOMMANDS = frozenset({
     "status",
     "log",

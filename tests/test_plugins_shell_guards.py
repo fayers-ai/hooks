@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from pathlib import Path
     from unittest.mock import MagicMock
 
+    import git
     from pydantic import JsonValue
     from pytest_mock import MockerFixture
 
@@ -241,3 +242,46 @@ class TestTruncatedBodyGuard:
     )
     def test_allows_a_post_without_a_truncation_marker(self, tmp_path: Path, command: str) -> None:
         assert _pre_shell(command, [str(tmp_path)]) is None
+
+
+class TestGitStashGuard:
+    @pytest.fixture
+    def repo_with_worktree(self, repo: git.Repo, tmp_path: Path) -> Path:
+        repo.git.worktree("add", str(tmp_path.parent / f"{tmp_path.name}-linked"), "-b", "linked")
+        return tmp_path
+
+    @pytest.mark.parametrize("command", ["git stash", "git stash push -m wip", "git stash pop", "git -C . stash drop"])
+    def test_blocks_a_stash_when_the_repo_has_linked_worktrees(self, repo_with_worktree: Path, command: str) -> None:
+        result = _pre_shell(command, [str(repo_with_worktree)])
+        assert result is not None
+        assert result.block is not None
+        assert "one stash list" in result.block
+        assert "WIP commit" in result.block
+
+    @pytest.mark.parametrize("command", ["git stash list", "git stash show -p", "git status"])
+    def test_allows_a_read_only_command_when_the_repo_has_linked_worktrees(
+        self, repo_with_worktree: Path, command: str
+    ) -> None:
+        assert _pre_shell(command, [str(repo_with_worktree)]) is None
+
+    @pytest.mark.parametrize("command", ["cd {other} && git stash", "git -C {other} stash"])
+    def test_blocks_a_stash_in_another_repo_with_linked_worktrees(
+        self, repo: git.Repo, repo_with_worktree: Path, tmp_path_factory: pytest.TempPathFactory, command: str
+    ) -> None:
+        root = tmp_path_factory.mktemp("root")
+        repo.init(root)
+        result = _pre_shell(command.format(other=repo_with_worktree), [str(root)])
+        assert result is not None
+        assert result.block is not None
+        assert "one stash list" in result.block
+
+    @pytest.mark.parametrize("command", ["cd {other} && git stash", "git -C {other} stash"])
+    def test_allows_a_stash_in_another_repo_without_worktrees_from_a_root_with_worktrees(
+        self, repo: git.Repo, repo_with_worktree: Path, tmp_path_factory: pytest.TempPathFactory, command: str
+    ) -> None:
+        other = tmp_path_factory.mktemp("other")
+        repo.init(other)
+        assert _pre_shell(command.format(other=other), [str(repo_with_worktree)]) is None
+
+    def test_allows_a_stash_when_the_repo_has_no_linked_worktrees(self, repo: git.Repo, tmp_path: Path) -> None:
+        assert _pre_shell("git stash", [str(tmp_path)]) is None
