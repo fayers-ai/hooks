@@ -5,34 +5,66 @@
 
 ### Features
 
-* **cli:** add fai-hooks and deprecate cline-hook ([#563](https://github.com/fayers-ai/hooks/issues/563)) ([1bd51c5](https://github.com/fayers-ai/hooks/commit/1bd51c59adc51b8adfa9d9a1e9d0e4ec72942b0a))
-* **context-usage:** warn about a long session after 175 turns and name handoff ([#604](https://github.com/fayers-ai/hooks/issues/604)) ([34cef47](https://github.com/fayers-ai/hooks/commit/34cef474bd22b4201b9c4b3b33a69a8e76f16d3f))
-* **context:** tell the model when the session is in a linked worktree ([#607](https://github.com/fayers-ai/hooks/issues/607)) ([d5b2a2c](https://github.com/fayers-ai/hooks/commit/d5b2a2c9840941500255cde8d245354a710b9f04))
-* **plugins:** block a delegate from messaging a peer session ([#584](https://github.com/fayers-ai/hooks/issues/584)) ([c7fdb66](https://github.com/fayers-ai/hooks/commit/c7fdb66cca6401f72159e0d0e75217759be66a86))
-* **shell-guards:** block git stash in a repo with linked worktrees (+1 more) ([#589](https://github.com/fayers-ai/hooks/issues/589)) ([0ba1bd0](https://github.com/fayers-ai/hooks/commit/0ba1bd0cc50825b96996c5c42912b03094f6b4dc))
+#### cli
+
+* add fai-hooks and deprecate cline-hook ([#563](https://github.com/fayers-ai/hooks/issues/563)) ([1bd51c5](https://github.com/fayers-ai/hooks/commit/1bd51c59adc51b8adfa9d9a1e9d0e4ec72942b0a))
+
+#### context-usage
+
+* warn about a long session after 175 turns and name handoff ([#604](https://github.com/fayers-ai/hooks/issues/604)) ([34cef47](https://github.com/fayers-ai/hooks/commit/34cef474bd22b4201b9c4b3b33a69a8e76f16d3f))
+
+#### context
+
+* tell the model when the session is in a linked worktree ([#607](https://github.com/fayers-ai/hooks/issues/607)) ([d5b2a2c](https://github.com/fayers-ai/hooks/commit/d5b2a2c9840941500255cde8d245354a710b9f04))
+
+#### plugins
+
+* block a delegate from messaging a peer session ([#584](https://github.com/fayers-ai/hooks/issues/584)) ([c7fdb66](https://github.com/fayers-ai/hooks/commit/c7fdb66cca6401f72159e0d0e75217759be66a86))
+
+#### shell-guards
+
+* block git stash in a repo with linked worktrees (+1 more) ([#589](https://github.com/fayers-ai/hooks/issues/589)) ([0ba1bd0](https://github.com/fayers-ai/hooks/commit/0ba1bd0cc50825b96996c5c42912b03094f6b4dc))
 
 
 ### Bug Fixes
 
-* **command-rules:** block the standalone echo only for one bare print of literal text ([#598](https://github.com/fayers-ai/hooks/issues/598)) ([475ba0b](https://github.com/fayers-ai/hooks/commit/475ba0b8db97422a7bd82afe307a17ea12a76576))
 * detect Codex payloads by their turn_id field ([#578](https://github.com/fayers-ai/hooks/issues/578)) ([15e7df2](https://github.com/fayers-ai/hooks/commit/15e7df2a03386862b76cec576529ded0f9f92aed))
-* **nudges:** drop the session title nudge ([#613](https://github.com/fayers-ai/hooks/issues/613)) ([5dcf511](https://github.com/fayers-ai/hooks/commit/5dcf511c3df1aedd8574e0c471f3436ab6a5b449))
-* **pi:** clear the session note once the first agent turn starts ([#602](https://github.com/fayers-ai/hooks/issues/602)) ([5fbae82](https://github.com/fayers-ai/hooks/commit/5fbae8298d8a6b13de25debe64a6c471c4a24c76))
-* **pi:** keep the session start note on screen ([#582](https://github.com/fayers-ai/hooks/issues/582)) ([3b2966f](https://github.com/fayers-ai/hooks/commit/3b2966f98e7aa3f059f10e2d120c21375f735422))
-* **pi:** show the session note again after a reload ([#595](https://github.com/fayers-ai/hooks/issues/595)) ([10f1927](https://github.com/fayers-ai/hooks/commit/10f1927d41132077f2e50e54a1470283a8747174))
-* **plugin:** skip a distribution with no name when listing recover scripts ([#608](https://github.com/fayers-ai/hooks/issues/608)) ([ed836f1](https://github.com/fayers-ai/hooks/commit/ed836f149e2a95e9dcfff090c4034aa6a8b08249))
-* **skill-guard:** block a command until its skill is read ([#579](https://github.com/fayers-ai/hooks/issues/579)) ([f2e8566](https://github.com/fayers-ai/hooks/commit/f2e85660c8c70e834f01832d7063583a4881a1b0))
+
+#### command-rules
+
+* block the standalone echo only for one bare print of literal text ([#598](https://github.com/fayers-ai/hooks/issues/598)) ([475ba0b](https://github.com/fayers-ai/hooks/commit/475ba0b8db97422a7bd82afe307a17ea12a76576))
+
+#### nudges
+
+* drop the session title nudge ([#613](https://github.com/fayers-ai/hooks/issues/613)) ([5dcf511](https://github.com/fayers-ai/hooks/commit/5dcf511c3df1aedd8574e0c471f3436ab6a5b449))
+
+#### pi
+
+* clear the session note once the first agent turn starts ([#602](https://github.com/fayers-ai/hooks/issues/602)) ([5fbae82](https://github.com/fayers-ai/hooks/commit/5fbae8298d8a6b13de25debe64a6c471c4a24c76))
+* keep the session start note on screen ([#582](https://github.com/fayers-ai/hooks/issues/582)) ([3b2966f](https://github.com/fayers-ai/hooks/commit/3b2966f98e7aa3f059f10e2d120c21375f735422))
+* show the session note again after a reload ([#595](https://github.com/fayers-ai/hooks/issues/595)) ([10f1927](https://github.com/fayers-ai/hooks/commit/10f1927d41132077f2e50e54a1470283a8747174))
+
+#### plugin
+
+* skip a distribution with no name when listing recover scripts ([#608](https://github.com/fayers-ai/hooks/issues/608)) ([ed836f1](https://github.com/fayers-ai/hooks/commit/ed836f149e2a95e9dcfff090c4034aa6a8b08249))
+
+#### skill-guard
+
+* block a command until its skill is read ([#579](https://github.com/fayers-ai/hooks/issues/579)) ([f2e8566](https://github.com/fayers-ai/hooks/commit/f2e85660c8c70e834f01832d7063583a4881a1b0))
 
 
 ### Miscellaneous Chores
 
-* **deps:** update all non-major dependencies ([#567](https://github.com/fayers-ai/hooks/issues/567)) ([db83ead](https://github.com/fayers-ai/hooks/commit/db83eadb1abeda5f74ef791d19ff62356e0e6dad))
-* **deps:** update all non-major dependencies ([#569](https://github.com/fayers-ai/hooks/issues/569)) ([a4c10f1](https://github.com/fayers-ai/hooks/commit/a4c10f1e19e49fb01d560ab7362ecac25304d534))
-* **deps:** update all non-major dependencies to v1.10.0 ([#603](https://github.com/fayers-ai/hooks/issues/603)) ([5bd4fd1](https://github.com/fayers-ai/hooks/commit/5bd4fd1eba80d8dd4d60df98dcca081d3cb44d0d))
-* **deps:** update all non-major dependencies to v1.9.0 ([#564](https://github.com/fayers-ai/hooks/issues/564)) ([09ebb06](https://github.com/fayers-ai/hooks/commit/09ebb064e1b8f3f2f904797c7be64a752a13fc3f))
-* **deps:** update biome ([#599](https://github.com/fayers-ai/hooks/issues/599)) ([2c60c45](https://github.com/fayers-ai/hooks/commit/2c60c451d83fe92781d40e38aea826ce905d75d5))
-* **deps:** update biome ([#606](https://github.com/fayers-ai/hooks/issues/606)) ([a265ef6](https://github.com/fayers-ai/hooks/commit/a265ef61925d24ca8d0e87d9929cd476eae8324e))
 * drop CONTRIBUTING.md for the org default ([#583](https://github.com/fayers-ai/hooks/issues/583)) ([71c2e43](https://github.com/fayers-ai/hooks/commit/71c2e43e8664b7c5d064ac10c3a723fbe46fcc34))
+
+#### deps
+
+* update all non-major dependencies ([#567](https://github.com/fayers-ai/hooks/issues/567)) ([db83ead](https://github.com/fayers-ai/hooks/commit/db83eadb1abeda5f74ef791d19ff62356e0e6dad))
+* update all non-major dependencies ([#569](https://github.com/fayers-ai/hooks/issues/569)) ([a4c10f1](https://github.com/fayers-ai/hooks/commit/a4c10f1e19e49fb01d560ab7362ecac25304d534))
+* update all non-major dependencies to v1.10.0 ([#603](https://github.com/fayers-ai/hooks/issues/603)) ([5bd4fd1](https://github.com/fayers-ai/hooks/commit/5bd4fd1eba80d8dd4d60df98dcca081d3cb44d0d))
+* update all non-major dependencies to v1.9.0 ([#564](https://github.com/fayers-ai/hooks/issues/564)) ([09ebb06](https://github.com/fayers-ai/hooks/commit/09ebb064e1b8f3f2f904797c7be64a752a13fc3f))
+* update biome ([#599](https://github.com/fayers-ai/hooks/issues/599)) ([2c60c45](https://github.com/fayers-ai/hooks/commit/2c60c451d83fe92781d40e38aea826ce905d75d5))
+* update biome ([#606](https://github.com/fayers-ai/hooks/issues/606)) ([a265ef6](https://github.com/fayers-ai/hooks/commit/a265ef61925d24ca8d0e87d9929cd476eae8324e))
 
 ## [0.17.0](https://github.com/fayers-ai/hooks/compare/v0.16.0...v0.17.0) (2026-12-11)
 
