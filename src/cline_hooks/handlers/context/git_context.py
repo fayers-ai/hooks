@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from cline_hooks.core.host.git import default_branch, is_repo_root, run_git
+from cline_hooks.core.host.git import default_branch, is_repo_root, primary_checkout, run_git
 
 logger = logging.getLogger("hooks.git_context")
 
@@ -63,6 +63,22 @@ def _upstream_line(root: str) -> str | None:
     return f"Upstream {upstream.strip()}: {summary}" if summary else None
 
 
+def _worktree_line(root: str, branch: str) -> str | None:
+    """Name the linked worktree a directory is, with its branch and the primary checkout.
+
+    Args:
+        root: The repo to inspect.
+        branch: The branch checked out in it.
+
+    Returns:
+        The note, or None where the directory is not a linked worktree.
+    """
+    primary = primary_checkout(root)
+    if primary is None:
+        return None
+    return f"Linked worktree: {Path(root).resolve()} (branch {branch}). Primary checkout: {primary}"
+
+
 def get_git_context(workspace_roots: list[str]) -> str | None:
     """Build a context string with git state for the first valid repo found.
 
@@ -91,6 +107,7 @@ def get_git_context(workspace_roots: list[str]) -> str | None:
         dirty_count = _dirty_count(root)
         lines = [
             f"Branch: {branch}",
+            _worktree_line(root, branch),
             f"Dirty files: {'unknown' if dirty_count is None else dirty_count}",
             f"Recent commits:\n{commits_str}",
             f"TODO.md present: {todo_exists}",
