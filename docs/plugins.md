@@ -93,6 +93,24 @@ Entry points load after the bundled plugins, sorted by name, then value. An entr
 
 A distribution can ship a recover script that repairs its install. It is named `<distribution>-recover`, as written or PEP 503 normalized (`My_Plugin` gives `My_Plugin-recover` or `my-plugin-recover`). It must be executable and on PATH, next to `cline-hook` for pi. The distribution may write it at runtime instead of declaring it as a console script, as llm-prompts does with `llm-prompts-recover`.
 
+## Calling a model from a Stop hook
+
+`complete_model` runs the `model_command` setting (see [configuration](configuration.md)) and never raises. A failed call returns `ModelReply(ok=False, reason=...)`, so a watcher allows the stop. A watcher on `Stop` returns its finding as a note. Kiro turns it into a block decision, and OpenCode exits 2 so the bridge sends a synthetic message. OpenCode sets `stop_hook_active` on the next Stop. Kiro never sends it, so cline-hooks allows one Stop after a block, until the next prompt. A watcher cannot loop. The call is synchronous, bounded by `model_timeout_seconds`.
+
+```python
+from cline_hooks.plugin_api import CanonicalHook, HookResult, HooksPlugin, ModelRequest, complete_model
+
+
+class TurnWatcher(HooksPlugin):
+    def on_hook(self, hook_name, **kwargs):
+        if hook_name != CanonicalHook.STOP or kwargs.get("agent_id"):
+            return None
+        reply = complete_model(ModelRequest(system="Reply OK or name the problem.", prompt=str(kwargs["last_assistant_message"])))
+        if reply.ok and reply.text != "OK":
+            return HookResult(notes=[reply.text])
+        return None
+```
+
 ## Extension points
 
 <!-- EXTENSION_POINTS_START -->

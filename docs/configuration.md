@@ -10,6 +10,9 @@ Settings come from the environment, then `config.toml`, then the default. The fi
 | `max_memory_mb` | `CLINE_HOOKS_MAX_MEMORY_MB` (deprecated) | Data-segment cap (`RLIMIT_DATA`) in MB for one hook process and its git commands. The default is in `src/cline_hooks/settings.py`. A hook that runs out of memory or CPU time allows the tool call. |
 | `dev_bin_dir` | `CLINE_HOOKS_DEV_BIN_DIR` (deprecated) | Directory searched first for `cline-hook` on install, even inside a virtual environment. Prints a warning. |
 | `server` | `CLINE_HOOKS_SERVER` | `true` in the file or in the environment (`1`, `true`, `yes` or `on`) sends each hook event on Linux to the hook server, which `cline-hook` starts where none runs. An event the server did not start runs in the `cline-hook` process. A failed start or a missed ack writes `server-unavailable` next to `hook.sock`, and events run in-process for `_UNAVAILABLE_SECONDS` (`src/cline_hooks/server.py`) after its last change. Delete the file to retry sooner. With the setting on, from pi's environment or the file, and `$XDG_RUNTIME_DIR` set, the pi extension sends each event straight to the socket, and runs `cline-hook` only for an event the server did not start. Off by default. |
+| `model_command` | none | Command that answers a model call from a plugin, as a list. `{model}` in an argument becomes `model`. The prompt goes to its stdin, and its stdout is the reply. It reuses the login of its assistant, so cline-hooks stores no credentials. Empty by default, so no model call runs. Kiro: `["kiro-cli", "chat", "--no-interactive", "--model", "{model}"]`. Claude Code: `["claude", "-p", "--model", "{model}"]`. |
+| `model` | none | The model name that replaces `{model}` in `model_command`. |
+| `model_timeout_seconds` | none | Seconds a model call may run before it fails open. Default 20. |
 
 The `cline-hooks` entry point in the `llm_prompts.settings` group points to `settings_export` in `src/cline_hooks/settings.py`. It returns the path of `config.toml` and the JSON schema of these settings, which `llm-prompts settings` reads. It neither reads nor creates the file.
 
@@ -22,6 +25,7 @@ Other environment variables:
 | `PI_CODING_AGENT_DIR` | Pi's agent directory for `install pi`. |
 | `PI_CONTEXT_WORKTREE` | Set by pi-context for a writer delegate. The pi frontend sends it as the payload's `cwd`. |
 | `PI_CONTEXT_CHILD`, `PI_CONTEXT_FORK_MODE` | Set by pi-context for a delegate. With both set and the mode `warm` or `from`, the session gets no git context note at start and no TIME note per prompt. |
+| `CLINE_HOOKS_MODEL_CALL` | Set by cline-hooks in the `model_command` child. `cline-hook` exits 0 at once with no output while it is set, so a nested assistant does not run hooks again. |
 | `HERDR_PANE_ID` | The session's Herdr pane, read by the handoff acknowledgement plugin. |
 
 ## Commands

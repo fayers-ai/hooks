@@ -12,6 +12,8 @@ import sys
 import tomllib
 from typing import NoReturn
 
+from cline_hooks.proc.model_env import RECURSION_ENV
+
 # Matches `_MAX_PAYLOAD_CHARS` in `_main`, which a served event must not import.
 _MAX_PAYLOAD_CHARS = 16 * 1024 * 1024
 
@@ -46,7 +48,12 @@ def _serve_event() -> None:
 
 
 def main() -> NoReturn:
-    """Run `serve`, `serve --stop` and served events from the hook server module alone, and the rest from `_main`."""
+    """Run `serve`, `serve --stop` and served events from the hook server module alone, and the rest from `_main`.
+
+    A nested assistant, started by a model call from a hook, has `RECURSION_ENV` set. This exits 0 at once.
+    """
+    if os.environ.get(RECURSION_ENV):
+        sys.exit(0)
     if sys.argv[1:] in (["serve"], ["serve", "--stop"]):
         from cline_hooks import server  # ruff: ignore[import-outside-top-level]
 

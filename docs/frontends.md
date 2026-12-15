@@ -10,7 +10,8 @@ Pi and OpenCode (2.x) have no command hooks. A bridge extension or plugin in `sr
 
 - Pi sends `session_compact` as a `TaskStart` with source `compact`. Reminders from tool calls nested in a script arrive on the script's own result.
 - OpenCode runs `cline-hook` in the session's directory. It sends `session.start` with a session's first prompt, as `resume` for a session that ran before. It adds prompt context as a synthetic message, renames MCP tools to `mcp__<server>__<tool>`, and checks a `patch` call once per file.
-- A blocked OpenCode `session.idle` continues the session with a synthetic message. Child sessions, and sessions still waiting on their own background work, skip this.
+- A blocked OpenCode `session.idle` continues the session with a synthetic message. Child sessions, and sessions still waiting on their own background work, skip this. A turn watcher plugin gets no Stop hook for those sessions either, which is a known limit.
+- A `Stop` that follows a block is allowed. `stop_hook_active` marks it where the assistant sends that field, as OpenCode's bridge does. Kiro never sends it, so cline-hooks allows one `Stop` after a block, until the next prompt.
 
 ## Hook support matrix
 
