@@ -7,6 +7,7 @@ from cline_hooks.core.hook.response import allow, feedback
 from cline_hooks.core.plugin import collect_hook_results, load_plugins
 from cline_hooks.core.protocol import get_protocol
 from cline_hooks.core.vocabulary import CanonicalHook
+from cline_hooks.state.stop.blocked import consume_blocked, mark_blocked
 from cline_hooks.state.store import TaskStateStore
 from cline_hooks.state.track.agents import reset as _reset_agents
 from cline_hooks.state.track.finished import mark_finished
@@ -61,7 +62,8 @@ def _dispatch_stop(hook: HookInput, canonical_hook: CanonicalHook, stop_fields: 
     discards_agent_state = canonical_hook is CanonicalHook.SUBAGENT_STOP and bool(hook.agentId)
     if (canonical_hook is CanonicalHook.SUBAGENT_STOP or hook.isTeammate) and hook.liveKey:
         mark_finished(hook.liveKey)
-    if stop_fields and stop_fields.stopHookActive:
+    previous_blocked = consume_blocked(hook.stateKey)
+    if (stop_fields and stop_fields.stopHookActive) or previous_blocked:
         if discards_agent_state:
             _discard_agent_state(hook.stateKey)
         allow()
@@ -87,6 +89,7 @@ def _dispatch_stop(hook: HookInput, canonical_hook: CanonicalHook, stop_fields: 
             _discard_agent_state(hook.stateKey)
         allow()
 
+    mark_blocked(hook.stateKey)
     feedback("\n\n".join(notes))
 
 
