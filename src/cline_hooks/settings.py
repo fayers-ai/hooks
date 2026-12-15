@@ -12,7 +12,7 @@ import os
 from pathlib import Path  # ruff: ignore[typing-only-standard-library-import]
 from typing import Annotated, Any, ClassVar
 
-from pydantic import BeforeValidator, Field, PositiveInt, ValidationError, field_validator
+from pydantic import BeforeValidator, Field, PositiveFloat, PositiveInt, ValidationError, field_validator
 from pydantic_settings import (
     BaseSettings,
     EnvSettingsSource,
@@ -117,6 +117,15 @@ class Settings(BaseSettings):
     server: Annotated[bool, BeforeValidator(is_true)] = Field(
         default=False,
         description="On Linux, send each hook event to the hook server, which `cline-hook` starts where none runs.",
+    )
+
+    model_command: tuple[str, ...] = Field(
+        default=(),
+        description="Command a plugin runs to call a model, with `{model}` replaced by `model`. Empty, none is set.",
+    )
+    model: str = Field(default="", description="The model name that replaces `{model}` in `model_command`.")
+    model_timeout_seconds: PositiveFloat = Field(
+        default=20, description="Seconds a model call from a hook plugin may take before it is given up."
     )
 
     @field_validator("data_dir")
