@@ -425,7 +425,9 @@ def recover_scripts() -> list[str]:
         The sorted `<dist>-recover` names, each as written and PEP 503 normalized.
     """
     dists = {"cline-hooks"} | {
-        ep.dist.name for ep in importlib.metadata.entry_points(group=ENTRY_POINT_GROUP) if ep.dist is not None
+        ep.dist.name
+        for ep in importlib.metadata.entry_points(group=ENTRY_POINT_GROUP)
+        if ep.dist is not None and ep.dist.name
     }
     return sorted({name for dist in dists for name in _recover_names(dist)})
 
