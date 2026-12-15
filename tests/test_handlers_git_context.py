@@ -95,3 +95,22 @@ class TestGitContext:
 
     def test_a_directory_that_is_not_a_repo_gives_no_summary(self, tmp_path: Path) -> None:
         assert get_git_context([str(tmp_path), str(tmp_path / "missing")]) is None
+
+    def test_a_linked_worktree_is_named_with_its_branch_and_the_primary_checkout(
+        self, repo: git.Repo, tmp_path: Path
+    ) -> None:
+        linked = tmp_path.with_name(f"{tmp_path.name}-linked")
+        repo.git.worktree("add", "-b", "feat/linked", str(linked))
+
+        assert (
+            f"Linked worktree: {linked.resolve()} (branch feat/linked). Primary checkout: {tmp_path.resolve()}"
+            in context(linked).splitlines()
+        )
+
+    def test_the_primary_checkout_gets_no_worktree_note(self, repo: git.Repo, tmp_path: Path) -> None:
+        repo.git.worktree("add", "-b", "feat/linked", str(tmp_path.with_name(f"{tmp_path.name}-linked")))
+
+        assert "worktree" not in context(tmp_path).lower()
+
+    def test_a_directory_outside_git_gets_no_context(self, tmp_path: Path) -> None:
+        assert get_git_context([str(tmp_path / "plain")]) is None

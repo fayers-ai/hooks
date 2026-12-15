@@ -65,3 +65,13 @@ def source_directories(directory: str | Path) -> list[Path]:
     top = repo_root(directory)
     names = (run_git(top, "ls-tree", "-d", "--name-only", "HEAD") or "").splitlines() if top else []
     return [top / name for name in names if top and not name.startswith(".")]
+
+
+def primary_checkout(directory: str | Path) -> Path | None:
+    """Return the primary checkout path where a directory is in a linked worktree, else None."""
+    dirs = run_git(directory, "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir")
+    lines = dirs.splitlines() if dirs else []
+    if len(lines) != 2 or lines[0] == lines[1]:  # ruff: ignore[magic-value-comparison]
+        return None
+    common_dir = Path(lines[1])
+    return common_dir.parent if common_dir.name == ".git" else None
