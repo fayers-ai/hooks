@@ -5,7 +5,7 @@
 | Name                                                    |    Stmts |     Miss |   Branch |   BrPart |   Cover |   Missing |
 |-------------------------------------------------------- | -------: | -------: | -------: | -------: | ------: | --------: |
 | src/cline\_hooks/\_\_init\_\_.py                        |        0 |        0 |        0 |        0 |    100% |           |
-| src/cline\_hooks/\_\_main\_\_.py                        |       42 |       19 |       14 |        2 |     52% |22, 35-45, 50-58, 70 |
+| src/cline\_hooks/\_\_main\_\_.py                        |       45 |       19 |       16 |        3 |     54% |24, 37-47, 57-65, 77 |
 | src/cline\_hooks/\_main.py                              |      244 |       24 |       58 |        8 |     88% |193-195, 213, 265-266, 316-\>321, 355-361, 364-367, 375-381, 385-389 |
 | src/cline\_hooks/config.py                              |       10 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/core/\_\_init\_\_.py                   |        0 |        0 |        0 |        0 |    100% |           |
@@ -65,7 +65,7 @@
 | src/cline\_hooks/frontends/pi/protocol.py               |       42 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/frontends/pi/transcript.py             |       50 |        2 |       18 |        3 |     93% |87-\>82, 95, 104 |
 | src/cline\_hooks/handlers/\_\_init\_\_.py               |        0 |        0 |        0 |        0 |    100% |           |
-| src/cline\_hooks/handlers/commands.py                   |      454 |       23 |      222 |       19 |     93% |122, 127-\>125, 143-144, 146-147, 152, 159-161, 184-187, 192-195, 486, 501, 555, 590, 592, 693, 697, 751-\>749, 753-\>749, 755-\>749, 756-\>755 |
+| src/cline\_hooks/handlers/commands.py                   |      454 |       23 |      222 |       18 |     93% |122, 127-\>125, 143-144, 146-147, 152, 159-161, 184-187, 192-195, 486, 501, 555, 590, 592, 693, 697, 753-\>749, 755-\>749, 756-\>755 |
 | src/cline\_hooks/handlers/context/\_\_init\_\_.py       |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/handlers/context/changed\_paths.py     |       29 |        2 |        6 |        0 |     94% |     35-36 |
 | src/cline\_hooks/handlers/context/context\_nudge.py     |       13 |        0 |        2 |        0 |    100% |           |
@@ -80,9 +80,9 @@
 | src/cline\_hooks/handlers/hooks/post\_tool\_use.py      |       51 |        3 |       14 |        3 |     91% |57, 69, 138 |
 | src/cline\_hooks/handlers/hooks/pre\_compact.py         |       14 |        1 |        2 |        1 |     88% |        22 |
 | src/cline\_hooks/handlers/hooks/pre\_tool\_use.py       |       79 |        7 |       24 |        4 |     89% |119-121, 207, 222, 227-228, 260-\>263 |
-| src/cline\_hooks/handlers/hooks/stop.py                 |       53 |        1 |       20 |        1 |     97% |        82 |
+| src/cline\_hooks/handlers/hooks/stop.py                 |       56 |        1 |       20 |        1 |     97% |        84 |
 | src/cline\_hooks/handlers/hooks/task\_lifecycle.py      |       88 |        1 |       20 |        2 |     97% |127-\>131, 177 |
-| src/cline\_hooks/handlers/hooks/user\_prompt.py         |       36 |        0 |       10 |        0 |    100% |           |
+| src/cline\_hooks/handlers/hooks/user\_prompt.py         |       38 |        0 |       10 |        0 |    100% |           |
 | src/cline\_hooks/handlers/search\_scope.py              |      263 |        4 |      102 |        2 |     98% |394, 410-411, 556 |
 | src/cline\_hooks/hook\_server/\_\_init\_\_.py           |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/hook\_server/client.py                 |       71 |       44 |        6 |        0 |     35% |48-54, 63-65, 78, 82-83, 87-90, 102-118, 128-137 |
@@ -90,7 +90,10 @@
 | src/cline\_hooks/hook\_server/fp.py                     |       16 |        7 |        2 |        0 |     61% |14-27, 42-43 |
 | src/cline\_hooks/hook\_server/loop.py                   |      130 |      103 |       46 |        0 |     15% |39-49, 53-61, 65-76, 79, 83-107, 110-136, 139-140, 143-160 |
 | src/cline\_hooks/hook\_server/wire.py                   |       41 |       28 |       12 |        0 |     25% |26-32, 41-61, 65-66, 75-80 |
-| src/cline\_hooks/plugin\_api/\_\_init\_\_.py            |        7 |        0 |        0 |        0 |    100% |           |
+| src/cline\_hooks/model/\_\_init\_\_.py                  |        3 |        0 |        0 |        0 |    100% |           |
+| src/cline\_hooks/model/backends.py                      |       41 |        0 |        6 |        0 |    100% |           |
+| src/cline\_hooks/model/client.py                        |       38 |        0 |        6 |        0 |    100% |           |
+| src/cline\_hooks/plugin\_api/\_\_init\_\_.py            |        8 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/plugins/\_\_init\_\_.py                |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/plugins/agent\_worktree.py             |       33 |        1 |       10 |        1 |     95% |        22 |
 | src/cline\_hooks/plugins/bash\_timeout.py               |       16 |        0 |        4 |        0 |    100% |           |
@@ -124,11 +127,12 @@
 | src/cline\_hooks/plugins/tracking.py                    |       48 |        1 |       28 |        2 |     96% |41-\>exit, 101 |
 | src/cline\_hooks/proc/\_\_init\_\_.py                   |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/proc/limits.py                         |        5 |        5 |        0 |        0 |      0% |      3-14 |
+| src/cline\_hooks/proc/model\_env.py                     |        2 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/proc/scope.py                          |       14 |        2 |        2 |        0 |     88% |     35-36 |
 | src/cline\_hooks/quality/\_\_init\_\_.py                |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/quality/file\_length.py                |      121 |       19 |       42 |        7 |     80% |40-41, 59-\>61, 63, 123-\>125, 162-163, 178-188, 214-215, 218-219, 229 |
 | src/cline\_hooks/server.py                              |      202 |      144 |       38 |        2 |     25% |118-135, 143-176, 181-194, 203-206, 215-225, 236, 240-246, 256-288, 301-328, 337-348 |
-| src/cline\_hooks/settings.py                            |       85 |        2 |       12 |        0 |     98% |    65, 84 |
+| src/cline\_hooks/settings.py                            |       88 |        2 |       12 |        0 |     98% |    65, 84 |
 | src/cline\_hooks/state/\_\_init\_\_.py                  |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/files/\_\_init\_\_.py            |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/files/config\_file.py            |       11 |        0 |        0 |        0 |    100% |           |
@@ -137,6 +141,8 @@
 | src/cline\_hooks/state/files/tool\_usage.py             |       20 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/names.py                         |       15 |       15 |        0 |        0 |      0% |      7-28 |
 | src/cline\_hooks/state/paths.py                         |       12 |        0 |        0 |        0 |    100% |           |
+| src/cline\_hooks/state/stop/\_\_init\_\_.py             |        0 |        0 |        0 |        0 |    100% |           |
+| src/cline\_hooks/state/stop/blocked.py                  |       13 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/state/store.py                         |       68 |        0 |       18 |        0 |    100% |           |
 | src/cline\_hooks/state/tool\_paths.py                   |       26 |        0 |        8 |        0 |    100% |           |
 | src/cline\_hooks/state/track/\_\_init\_\_.py            |        0 |        0 |        0 |        0 |    100% |           |
@@ -147,7 +153,7 @@
 | src/cline\_hooks/state/track/skills.py                  |      109 |        3 |       30 |        1 |     97% |181, 186-187 |
 | src/cline\_hooks/state/track/workspace.py               |       23 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       60 |        2 |       22 |        2 |     95% |    37, 88 |
-| **TOTAL**                                               | **7474** |  **596** | **1988** |  **118** | **91%** |           |
+| **TOTAL**                                               | **7583** |  **596** | **2002** |  **118** | **91%** |           |
 
 
 ## Setup coverage badge
