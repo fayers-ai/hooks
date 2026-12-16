@@ -86,5 +86,5 @@ def _call(request: ModelRequest, backend: ModelBackend | None) -> ModelReply:
                 return ModelReply(ok=False, reason=_NOT_CONFIGURED)
         timeout = request.timeout if request.timeout is not None else load_settings().model_timeout_seconds
         return backend.complete(request, timeout=timeout)
-    except Exception as error:  # ruff: ignore[blind-except]
+    except Exception as error:  # ruff: ignore[catch-exception-or-base-exception]
         return ModelReply(ok=False, reason=str(error) or type(error).__name__)
