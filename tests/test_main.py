@@ -37,7 +37,7 @@ from cline_hooks.state.store import session_counts
 from tests.conftest import CanonicalProtocol, GreeterOwner, GreeterSpec
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable
 
     from cline_hooks.core.frontend import FrontendSpec
     from cline_hooks.core.protocol import Protocol
@@ -190,15 +190,6 @@ def _raise_memory_error() -> None:
     raise MemoryError
 
 
-@pytest.fixture
-def setrlimit() -> Iterator[MagicMock]:
-    """Record the hook's resource limits instead of applying them to the test process."""
-    cpu_handler = signal.getsignal(signal.SIGXCPU)
-    with patch("resource.setrlimit") as recorded, patch.dict("os.environ"):
-        yield recorded
-    signal.signal(signal.SIGXCPU, cpu_handler)
-
-
 def _run_main(payload: dict[str, object]) -> list[str]:
     """Feed one payload through `main` as the hook command, and capture what it printed.
 
@@ -220,7 +211,6 @@ def _run_main(payload: dict[str, object]) -> list[str]:
 class TestResourceLimits:
     """A hook that runs out of memory, CPU time or payload room allows the tool call."""
 
-    @pytest.mark.usefixtures("setrlimit")
     @pytest.mark.parametrize(
         "exhaust", [_raise_memory_error, lambda: signal.raise_signal(signal.SIGXCPU)], ids=["memory", "cpu"]
     )
@@ -276,7 +266,6 @@ class TestResourceLimits:
         soft, hard = completed.stdout.split()
         assert soft == hard == str(resource.getrlimit(resource.RLIMIT_CPU)[1])
 
-    @pytest.mark.usefixtures("setrlimit")
     def test_git_children_map_pack_files_within_the_cap(self, write_config: Callable[[str], None]) -> None:
         write_config("max_memory_mb = 400")
         _run_main(_TASK_START_PAYLOAD)
@@ -288,7 +277,6 @@ class TestResourceLimits:
         )
         assert completed.stdout.strip() == "100m"
 
-    @pytest.mark.usefixtures("setrlimit")
     def test_a_payload_over_the_size_cap_is_allowed_unread(
         self, use_plugins: Callable[..., None], monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -302,7 +290,6 @@ class TestResourceLimits:
         assert any(record.levelno == logging.WARNING for record in caplog.records)
 
 
-@pytest.mark.usefixtures("setrlimit")
 class TestParseFailure:
     def test_a_hook_whose_input_cannot_be_parsed_exits_zero(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr("cline_hooks.core.protocol._active_protocol", None)
@@ -539,7 +526,6 @@ class TestPluginToggles:
         assert collect_hook_results([Talker()], "TaskStart").notes == ["talker saw TaskStart"]
         assert "state:           enabled" in _plugins_output(capsys)
 
-    @pytest.mark.usefixtures("setrlimit")
     def test_a_hook_run_from_stdin_skips_a_disabled_plugin(self, use_plugins: Callable[..., None]) -> None:
         use_plugins(Talker())
         assert any("talker saw TaskStart" in line for line in _run_main(_TASK_START_PAYLOAD))
@@ -548,7 +534,6 @@ class TestPluginToggles:
 
         assert not any("talker saw" in line for line in _run_main(_TASK_START_PAYLOAD))
 
-    @pytest.mark.usefixtures("setrlimit")
     def test_a_hook_run_from_stdin_skips_a_plugin_that_does_not_apply_to_its_workspace(
         self, use_plugins: Callable[..., None]
     ) -> None:
@@ -563,7 +548,6 @@ class TestPluginToggles:
         assert all(text in elsewhere for text in ("talker saw", "talker blocked ls", "talker rule blocked faketool"))
         assert "talker" not in outputs(["/repo"])
 
-    @pytest.mark.usefixtures("setrlimit")
     def test_a_hook_run_from_stdin_notes_and_skips_a_plugin_whose_applies_raises(
         self, use_plugins: Callable[..., None]
     ) -> None:
