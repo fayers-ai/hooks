@@ -108,9 +108,7 @@ def _run(hook: HookInputPostToolUse) -> dict[str, object] | None:
                 emit(outcome)
     except SystemExit:
         pass
-    if not output:
-        return None
-    return cast("dict[str, object]", json.loads(output[0]))
+    return cast("dict[str, object]", json.loads(output[0])) if output else None
 
 
 class TestHandlePostToolUse:
