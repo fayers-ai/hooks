@@ -24,9 +24,15 @@ class Client(Server):
 
     def hook(self, stdin: str, cwd: Path, **env: str) -> subprocess.CompletedProcess[str]:
         """Run `cline-hook` with the switch on, plus `env`, where an empty value unsets the variable."""
+        return self.run_command((sys.executable, "-m", "cline_hooks"), stdin, cwd, env)
+
+    def run_command(
+        self, command: tuple[str, ...], stdin: str, cwd: Path, env: dict[str, str]
+    ) -> subprocess.CompletedProcess[str]:
+        """Run `command` with the switch on, plus `env`, where an empty value unsets the variable."""
         merged = {**self.env, "CLINE_HOOKS_SERVER": "1", **env}
         return subprocess.run(
-            [sys.executable, "-m", "cline_hooks"],
+            command,
             input=stdin,
             env={key: value for key, value in merged.items() if value},
             cwd=cwd,
