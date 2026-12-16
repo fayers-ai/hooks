@@ -10,22 +10,44 @@ import importlib
 import pkgutil
 from typing import TYPE_CHECKING
 
+import fai_core
+
 from cline_hooks.core.frontend import REGISTERED_FRONTENDS, FrontendSpec
 import cline_hooks.frontends
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from fai_core import Definition
+
     from cline_hooks.core.protocol import Protocol
 
 
-def _discover() -> tuple[FrontendSpec, ...]:
-    """Import every frontend package and return what registered itself.
+def _discover(
+    discover: Callable[[], tuple[type[Definition], ...]] = fai_core.discover,
+) -> tuple[FrontendSpec, ...]:
+    """Import the hooks package of every core frontend that supports hooks.
+
+    Args:
+        discover: Returns every core definition, overlays included.
 
     Returns:
-        Every registered spec, ordered by name for stability.
+        The registered spec of each such frontend, ordered by name for stability.
+
+    Raises:
+        RuntimeError: If a core frontend supports hooks and nothing here registers it.
     """
-    for module_info in pkgutil.iter_modules(cline_hooks.frontends.__path__):
-        importlib.import_module(f"{cline_hooks.frontends.__name__}.{module_info.name}")
-    return tuple(sorted(REGISTERED_FRONTENDS.values(), key=lambda spec: spec.name))
+    names = sorted(
+        d.name for d in discover() if issubclass(d, fai_core.Frontend) and d.has(fai_core.FrontendCapability.HOOKS)
+    )
+    for name in names:
+        package = name.replace("-", "_")
+        if package in {module.name for module in pkgutil.iter_modules(cline_hooks.frontends.__path__)}:
+            importlib.import_module(f"{cline_hooks.frontends.__name__}.{package}")
+        if name not in REGISTERED_FRONTENDS:
+            msg = f"core frontend {name!r} supports hooks but no hooks frontend registers it"
+            raise RuntimeError(msg)
+    return tuple(REGISTERED_FRONTENDS[name] for name in names)
 
 
 def _default_frontend() -> FrontendSpec:

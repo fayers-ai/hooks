@@ -216,3 +216,30 @@ def test_select_protocol_reads_the_frontend_setting_where_the_environment_names_
     write_config('frontend = "pi"')
 
     assert select_protocol(RawPayload(raw="{}", data={}, env={})).__name__ == "PiProtocol"
+
+
+class TestCoreDiscovery:
+    def test_served_frontends_are_the_core_frontends_with_hooks(self) -> None:
+        import fai_core
+
+        core_hooks = {
+            d.name
+            for d in fai_core.discover()
+            if issubclass(d, fai_core.Frontend) and d.has(fai_core.FrontendCapability.HOOKS)
+        }
+        assert {spec.name for spec in FRONTENDS} == core_hooks
+
+    def test_a_core_frontend_with_hooks_but_no_hooks_package_is_an_error(self) -> None:
+        import fai_core
+
+        from cline_hooks.core.host.frontends import _discover
+
+        class Unserved(fai_core.Frontend):
+            name = "unserved"
+            base_path = ".unserved"
+
+            def parse_event(self, payload: object) -> fai_core.HookEvent:
+                raise NotImplementedError
+
+        with pytest.raises(RuntimeError, match="unserved"):
+            _discover(lambda: (Unserved,))
