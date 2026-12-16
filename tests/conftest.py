@@ -6,9 +6,11 @@ import json
 import logging
 import os
 from pathlib import Path
+import signal
 import sys
 import tempfile
 from typing import TYPE_CHECKING, Any, ClassVar, NoReturn
+from unittest.mock import MagicMock, patch
 
 import git
 import pytest
@@ -255,6 +257,21 @@ def isolate_log_file(tmp_path_factory: pytest.TempPathFactory) -> None:
     for handler in root_logger.handlers[:]:
         root_logger.removeHandler(handler)
     root_logger.addHandler(logging.FileHandler(log_path))
+
+
+@pytest.fixture(autouse=True)
+def setrlimit(request: pytest.FixtureRequest) -> Iterator[MagicMock | None]:
+    """Record the hook's resource limits instead of applying them to the test process.
+
+    A test marked `real_rlimit` gets the real limits and `None`.
+    """
+    if request.node.get_closest_marker("real_rlimit"):
+        yield None
+        return
+    cpu_handler = signal.getsignal(signal.SIGXCPU)
+    with patch("resource.setrlimit") as recorded, patch.dict("os.environ"):
+        yield recorded
+    signal.signal(signal.SIGXCPU, cpu_handler)
 
 
 @pytest.fixture(autouse=True)

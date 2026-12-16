@@ -32,6 +32,7 @@ testpaths = ["tests"]
 python_files = "test_*.py"
 pythonpath = ["src"]
 addopts = ["--color=yes"]
+markers = ["real_rlimit: apply the real resource limits instead of recording them"]
 
 [tool.coverage.run]
 branch = true
