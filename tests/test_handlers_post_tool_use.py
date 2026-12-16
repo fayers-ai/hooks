@@ -57,7 +57,7 @@ _BASE = {
 }
 
 
-def _make_hook(  # ruff: ignore[too-many-arguments, too-many-positional-arguments]
+def _make_hook(  # ruff: ignore[too-many-parameters, too-many-positional-parameters]
     tool_name: str,
     success: bool = True,
     result: str | None = None,

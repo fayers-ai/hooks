@@ -54,7 +54,7 @@ class HookInput(BaseModel):
     contextAnchors: list[str] | None = None
 
     @property
-    def stateKey(self) -> str:  # ruff: ignore[invalid-function-name]
+    def stateKey(self) -> str:  # ruff: ignore[non-lowercase-function-name]
         """The per-agent state key: `taskId`, or `taskId:agentId` for a subagent.
 
         Returns:
@@ -79,7 +79,7 @@ class HookInput(BaseModel):
         }
 
     @cached_property
-    def liveKey(self) -> str | None:  # ruff: ignore[invalid-function-name]
+    def liveKey(self) -> str | None:  # ruff: ignore[non-lowercase-function-name]
         """The key that tracks this agent's live or finished state under its lead session.
 
         Returns:
@@ -92,7 +92,7 @@ class HookInput(BaseModel):
         return f"{lead}:{self.taskId}" if lead else None
 
     @cached_property
-    def isTeammate(self) -> bool:  # ruff: ignore[invalid-function-name]
+    def isTeammate(self) -> bool:  # ruff: ignore[non-lowercase-function-name]
         """True for a split-pane agent-team teammate, which runs as its own session with no agentId."""
         return (
             not self.agentId

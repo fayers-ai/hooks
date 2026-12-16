@@ -27,7 +27,7 @@ def _sends_to_peer(command: str) -> bool:
     """Return whether a shell command line sends a message to a peer session."""
     try:
         parsed = extract_commands(parse_command(command))
-    except Exception:  # ruff: ignore[blind-except]
+    except Exception:  # ruff: ignore[catch-exception-or-base-exception]
         return False
     return any(_is_peer_send([part.name, *part.words]) for part in parsed)
 

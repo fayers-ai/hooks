@@ -129,7 +129,7 @@ def _run_request(request: dict[str, Any]) -> int:
         _main._run_hook()  # ruff: ignore[private-member-access]
     except SystemExit as error:
         return _exit_code(error)
-    except BaseException:  # ruff: ignore[blind-except]
+    except BaseException:  # ruff: ignore[catch-exception-or-base-exception]
         traceback.print_exc()
         return 1
     return 0
