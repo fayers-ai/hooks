@@ -144,7 +144,7 @@ typecheck = [
 [package.metadata]
 requires-dist = [
     { name = "bashlex" },
-    { name = "fai-core", specifier = ">=0.4.0" },
+    { name = "fai-core", git = "https://github.com/fayers-ai/core.git" },
     { name = "pluggy", specifier = ">=1.6.0" },
     { name = "pydantic", specifier = ">=2" },
     { name = "pydantic-settings", specifier = ">=2.16.3" },
@@ -321,11 +321,7 @@ wheels = [
 [[package]]
 name = "fai-core"
 version = "0.4.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/b4/16/bf0bc9bbe641e7f3685cea31850fbd70876197ccee6825741a21476b7ac3/fai_core-0.4.0.tar.gz", hash = "sha256:6eb947d211d29f84e71009f6de91be5217751028774c2e53a838cc76bac01cd1", size = 91331, upload-time = "2026-12-16T17:27:23.356Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/4c/b0/e764a5363e6ead9e2b45315666e63ff6972f1e126c9a72e44e99185041fc/fai_core-0.4.0-py3-none-any.whl", hash = "sha256:a0ca26a9c9bc4a32ff5021bc05b2eb60381f3a3b527780236d521296b288a41c", size = 50033, upload-time = "2026-12-16T17:27:22.076Z" },
-]
+source = { git = "https://github.com/fayers-ai/core.git#210358f0c1132060920418aa8cb1405c0284dd2b" }
 
 [[package]]
 name = "fayers-configs"
