@@ -10,7 +10,9 @@
 
 ### Miscellaneous Chores
 
-* **deps:** lock file maintenance ([#585](https://github.com/fayers-ai/hooks/issues/585)) ([95bcae5](https://github.com/fayers-ai/hooks/commit/95bcae513ab16c9ec1c834c777a571637f6e41b3))
+#### deps
+
+* lock file maintenance ([#585](https://github.com/fayers-ai/hooks/issues/585)) ([95bcae5](https://github.com/fayers-ai/hooks/commit/95bcae513ab16c9ec1c834c777a571637f6e41b3))
 
 ## [0.18.0](https://github.com/fayers-ai/hooks/compare/v0.17.0...v0.18.0) (2026-12-15)
 
