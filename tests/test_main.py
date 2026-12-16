@@ -302,6 +302,20 @@ class TestResourceLimits:
         assert any(record.levelno == logging.WARNING for record in caplog.records)
 
 
+@pytest.mark.usefixtures("setrlimit")
+class TestParseFailure:
+    def test_a_hook_whose_input_cannot_be_parsed_exits_zero(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr("cline_hooks.core.protocol._active_protocol", None)
+        with (
+            patch("sys.argv", ["cline-hook"]),
+            patch("sys.stdin", io.StringIO(json.dumps(_PRE_TOOL_USE_PAYLOAD))),
+            patch("cline_hooks._main.select_protocol", side_effect=ImportError("no transcript module")),
+            pytest.raises(SystemExit) as exit_info,
+        ):
+            main()
+        assert exit_info.value.code == 0
+
+
 _IMPORT_PACKAGE = """
 import logging
 before = list(logging.root.handlers)

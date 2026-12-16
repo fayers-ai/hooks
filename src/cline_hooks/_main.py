@@ -16,7 +16,7 @@ from cline_hooks.core.hook.registry import HOOK_HANDLERS
 from cline_hooks.core.hook.response import allow, emit
 from cline_hooks.core.host.cli import build_parser
 from cline_hooks.core.plugin import workspace
-from cline_hooks.core.protocol import Protocol, RawPayload, set_protocol
+from cline_hooks.core.protocol import Protocol, RawPayload, exit_allow, set_protocol
 from cline_hooks.core.state import set_hook_context
 import cline_hooks.handlers.hooks.post_tool_use  # ruff: ignore[unused-import]
 import cline_hooks.handlers.hooks.pre_compact  # ruff: ignore[unused-import]
@@ -178,6 +178,17 @@ def _run_hook() -> NoReturn:
             logger.exception("Failed to write the session counts")
 
 
+def _allow_unparsed() -> NoReturn:
+    """Allow a hook whose input failed to parse, even where no frontend can be selected."""
+    try:
+        unread = RawPayload.from_stdin("")
+        set_protocol(select_protocol(unread).from_payload(unread))
+    except Exception:
+        logger.exception("Failed to select a protocol for the unparsed hook")
+        exit_allow()
+    allow()
+
+
 def _dispatch_hook() -> NoReturn:
     """Read hook input from stdin and dispatch to the appropriate handler."""
     logger.debug("=== start ===")
@@ -192,7 +203,7 @@ def _dispatch_hook() -> NoReturn:
         proto, hook = _parse_hook(payload)
     except Exception:
         logger.exception("Failed to parse hook input")
-        allow()
+        _allow_unparsed()
 
     if not proto.fires(hook.hookName):
         logger.debug("Ignoring %s: not a hook %s fires", hook.hookName, type(proto).__name__)
