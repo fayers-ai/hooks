@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.18.1](https://github.com/fayers-ai/hooks/compare/v0.18.0...v0.18.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* allow a hook whose input fails to parse before a protocol is set ([#623](https://github.com/fayers-ai/hooks/issues/623)) ([62cf595](https://github.com/fayers-ai/hooks/commit/62cf5950045728fb107de04df3084ef9cdaae69b))
+
+
+### Miscellaneous Chores
+
+* **deps:** lock file maintenance ([#585](https://github.com/fayers-ai/hooks/issues/585)) ([95bcae5](https://github.com/fayers-ai/hooks/commit/95bcae513ab16c9ec1c834c777a571637f6e41b3))
+
 ## [0.18.0](https://github.com/fayers-ai/hooks/compare/v0.17.0...v0.18.0) (2026-12-15)
 
 
