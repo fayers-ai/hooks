@@ -54,8 +54,8 @@ extend = ".venv/.fayers-configs/ruff/pyproject.toml"
 [tool.ruff.lint]
 extend-select = ["complex-structure"] # the shared base ignores it
 extend-ignore = [
-    "unused-method-argument",       # unused arg - required to conform to a Protocol/ABC method signature
-    "unused-class-method-argument", # same, for classmethods
+    "unused-method-parameter",       # unused arg - required to conform to a Protocol/ABC method signature
+    "unused-class-method-parameter", # same, for classmethods
     "too-many-return-statements",   # plugin on_hook() dispatchers are guard-clause chains by design
 ]
 

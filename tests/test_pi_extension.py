@@ -26,7 +26,7 @@ MAX_FAILURE_CHARS = 200
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 
 
-def _run_harness(  # ruff: ignore[too-many-arguments]
+def _run_harness(  # ruff: ignore[too-many-parameters]
     tmp_path: Path,
     cases: str,
     tool_input: dict[str, Any],
@@ -506,7 +506,7 @@ def repo(tmp_path: Path) -> Path:
     return repo.resolve()
 
 
-def _tool_result(  # ruff: ignore[too-many-arguments]
+def _tool_result(  # ruff: ignore[too-many-parameters]
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     cwd: Path,

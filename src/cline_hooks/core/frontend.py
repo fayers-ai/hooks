@@ -87,7 +87,7 @@ class FrontendSpec:
 REGISTERED_FRONTENDS: dict[str, FrontendSpec] = {}
 
 
-def frontend(  # ruff: ignore[too-many-arguments]
+def frontend(  # ruff: ignore[too-many-parameters]
     *,
     name: str,
     display_name: str,

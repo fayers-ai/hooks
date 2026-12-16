@@ -57,7 +57,7 @@ _BASE = {
 }
 
 
-def _make_hook(  # ruff: ignore[too-many-arguments, too-many-positional-arguments]
+def _make_hook(  # ruff: ignore[too-many-parameters, too-many-positional-parameters]
     tool_name: str,
     success: bool = True,
     result: str | None = None,
@@ -108,9 +108,7 @@ def _run(hook: HookInputPostToolUse) -> dict[str, object] | None:
                 emit(outcome)
     except SystemExit:
         pass
-    if not output:
-        return None
-    return cast("dict[str, object]", json.loads(output[0]))
+    return cast("dict[str, object]", json.loads(output[0])) if output else None
 
 
 class TestHandlePostToolUse:
