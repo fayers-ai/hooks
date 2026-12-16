@@ -93,13 +93,16 @@ def test_a_slow_command_fails_with_a_timeout() -> None:
 def test_a_timeout_kills_a_grandchild_the_command_started(tmp_path: Path) -> None:
     pid_file = tmp_path / "grandchild.pid"
     script = (
-        "import subprocess, sys, time\n"
+        "import os, subprocess, sys, time\n"
         f"child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'])\n"
-        f"open({str(pid_file)!r}, 'w').write(str(child.pid))\n"
+        f"tmp = {str(pid_file) + '.tmp'!r}\n"
+        "with open(tmp, 'w') as f:\n"
+        "    f.write(str(child.pid))\n"
+        f"os.replace(tmp, {str(pid_file)!r})\n"
         "time.sleep(30)\n"
     )
 
-    reply = complete_model(ModelRequest(system="s", prompt="p", timeout=1), backend=_python(script))
+    reply = complete_model(ModelRequest(system="s", prompt="p", timeout=5), backend=_python(script))
 
     assert not reply.ok
     pid = int(pid_file.read_text())
