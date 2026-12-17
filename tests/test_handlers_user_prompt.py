@@ -8,8 +8,10 @@ from unittest.mock import patch
 
 import pytest
 
-from cline_hooks.core.plugin import HooksPlugin, load_plugins
-from cline_hooks.core.protocol import RawPayload, get_protocol
+from cline_hooks.core.plugin import HookResult, HooksPlugin, UserFacingNote, load_plugins
+from cline_hooks.core.protocol import Protocol, RawPayload, get_protocol, set_protocol
+from cline_hooks.frontends.claude_code.protocol import ClaudeCodeProtocol
+from cline_hooks.frontends.kiro import KiroProtocol
 from cline_hooks.frontends.pi import PiProtocol
 from cline_hooks.handlers.hooks.post_tool_use import handle_post_tool_use
 from cline_hooks.handlers.hooks.user_prompt import (
@@ -824,3 +826,34 @@ def test_a_pi_fork_that_inherits_the_lead_prefix_gets_no_time_note(pi_fork_inher
         handle_user_prompt_submit(_make_hook("neutral message"))
 
     assert ("TIME:" in "".join(output)) is not pi_fork_inherits
+
+
+class _UserNotePlugin(HooksPlugin):
+    def on_hook(self, hook_name: str, **kwargs: object) -> HookResult | None:
+        if hook_name == "UserPromptSubmit":
+            return HookResult(user_notes=[UserFacingNote(user_text="USER TEXT")])
+        return None
+
+
+class TestUserNotes:
+    def _run_with_protocol(self, protocol: Protocol) -> str:
+        output: list[str] = []
+        set_protocol(protocol)
+        try:
+            with (
+                patch("builtins.print", side_effect=lambda s, **kw: output.append(s)),
+                patch("cline_hooks.handlers.hooks.user_prompt.load_plugins", return_value=[_UserNotePlugin()]),
+                pytest.raises(SystemExit),
+            ):
+                handle_user_prompt_submit(_make_hook("hello"))
+        finally:
+            set_protocol(CanonicalProtocol())
+        return output[0]
+
+    def test_user_note_sent_as_system_message(self) -> None:
+        raw = self._run_with_protocol(ClaudeCodeProtocol("UserPromptSubmit"))
+        assert json.loads(raw)["systemMessage"] == "USER TEXT"
+
+    def test_user_note_not_sent_without_user_channel(self) -> None:
+        raw = self._run_with_protocol(KiroProtocol())
+        assert "USER TEXT" not in raw
