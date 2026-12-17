@@ -82,7 +82,7 @@
 | src/cline\_hooks/handlers/hooks/pre\_tool\_use.py       |       79 |        7 |       24 |        4 |     89% |119-121, 207, 222, 227-228, 260-\>263 |
 | src/cline\_hooks/handlers/hooks/stop.py                 |       56 |        1 |       20 |        1 |     97% |        84 |
 | src/cline\_hooks/handlers/hooks/task\_lifecycle.py      |       88 |        1 |       20 |        2 |     97% |127-\>131, 177 |
-| src/cline\_hooks/handlers/hooks/user\_prompt.py         |       38 |        0 |       10 |        0 |    100% |           |
+| src/cline\_hooks/handlers/hooks/user\_prompt.py         |       41 |        0 |       12 |        0 |    100% |           |
 | src/cline\_hooks/handlers/search\_scope.py              |      263 |        4 |      102 |        2 |     98% |394, 410-411, 556 |
 | src/cline\_hooks/hook\_server/\_\_init\_\_.py           |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/hook\_server/client.py                 |       71 |       44 |        6 |        0 |     35% |48-54, 63-65, 78, 82-83, 87-90, 102-118, 128-137 |
@@ -153,7 +153,7 @@
 | src/cline\_hooks/state/track/skills.py                  |      109 |        3 |       30 |        1 |     97% |181, 186-187 |
 | src/cline\_hooks/state/track/workspace.py               |       23 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       60 |        2 |       22 |        2 |     95% |    37, 88 |
-| **TOTAL**                                               | **7599** |  **594** | **2006** |  **118** | **91%** |           |
+| **TOTAL**                                               | **7602** |  **594** | **2008** |  **118** | **91%** |           |
 
 
 ## Setup coverage badge
