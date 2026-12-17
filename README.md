@@ -112,7 +112,7 @@
 | src/cline\_hooks/plugins/handback\_rescue.py            |       22 |        0 |        8 |        0 |    100% |           |
 | src/cline\_hooks/plugins/handoff\_ack.py                |      132 |        3 |       56 |        2 |     97% |50, 55-56, 257-\>259 |
 | src/cline\_hooks/plugins/managed\_files.py              |       53 |        4 |       14 |        0 |     94% |20, 32, 47-48 |
-| src/cline\_hooks/plugins/nudges.py                      |      188 |       10 |       66 |        4 |     93% |248-254, 269, 381, 388-\>394, 453 |
+| src/cline\_hooks/plugins/nudges.py                      |      189 |       10 |       66 |        4 |     93% |249-255, 270, 383, 390-\>396, 455 |
 | src/cline\_hooks/plugins/persistence.py                 |       39 |        1 |       14 |        1 |     96% |        73 |
 | src/cline\_hooks/plugins/plan\_handoff.py               |       53 |        1 |       16 |        1 |     97% |       149 |
 | src/cline\_hooks/plugins/research.py                    |       65 |        2 |       22 |        2 |     95% |  118, 168 |
@@ -153,7 +153,7 @@
 | src/cline\_hooks/state/track/skills.py                  |      109 |        3 |       30 |        1 |     97% |181, 186-187 |
 | src/cline\_hooks/state/track/workspace.py               |       23 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       60 |        2 |       22 |        2 |     95% |    37, 88 |
-| **TOTAL**                                               | **7598** |  **594** | **2006** |  **118** | **91%** |           |
+| **TOTAL**                                               | **7599** |  **594** | **2006** |  **118** | **91%** |           |
 
 
 ## Setup coverage badge
