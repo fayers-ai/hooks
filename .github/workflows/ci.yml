@@ -92,6 +92,7 @@ jobs:
     if: github.event_name != 'push'
     permissions:
       contents: read
+      actions: read
     uses: fayers-ai/ci/.github/workflows/upgrade-smoke.yml@main
     with:
       repo: cline-hooks
