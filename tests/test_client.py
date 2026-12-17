@@ -231,8 +231,9 @@ def test_a_server_that_fails_to_start_runs_the_event_in_process_and_is_marked_un
 def test_a_server_that_imports_another_install_exits_and_the_event_runs_in_process(client: Client) -> None:
     other = "0" * 12
     script = (
-        "import runpy, sys\nimport cline_hooks.server\n"
+        "import runpy, sys\nimport cline_hooks.server\nimport cline_hooks.hook_server.client as client\n"
         f"cline_hooks.server.install_key = lambda: {other!r}\n"
+        "client._CONNECT_SECONDS = 60\n"
         "sys.argv = ['cline-hook']\nrunpy.run_module('cline_hooks', run_name='__main__')\n"
     )
 

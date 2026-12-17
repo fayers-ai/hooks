@@ -77,5 +77,9 @@ def handle_user_prompt_submit(hook: HookInputUserPromptSubmit) -> None:
     )
     notes.extend(result.notes)
 
-    if notes:
-        allow("\n\n".join(notes), prefix="")
+    system_message: str | None = None
+    if result.user_notes and get_protocol().supports_user_message():
+        system_message = "\n\n".join(n.user_text for n in result.user_notes)
+
+    if notes or system_message:
+        allow("\n\n".join(notes) or None, prefix="", system_message=system_message)
