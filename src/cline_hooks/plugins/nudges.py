@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import contextlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import random
 import re
 from typing import TYPE_CHECKING
@@ -22,7 +22,7 @@ from cline_hooks.core.vocabulary import (
 from cline_hooks.handlers.guards.ai_tells import ai_tell_message, find_ai_tells
 from cline_hooks.plugins.delegation import is_read_only_command
 from cline_hooks.state.track.agents import agent_use_count
-from cline_hooks.state.track.finished import live_keys
+from cline_hooks.state.track.finished import finished_keys, live_keys
 from cline_hooks.state.track.memory import memory_available, memory_clause
 from cline_hooks.state.track.retrospective import record_session
 from cline_hooks.state.track.skills import is_wrap_up_skill
@@ -33,12 +33,12 @@ if TYPE_CHECKING:
 
 @dataclass
 class _TurnsState:
-    """Per-session turn count, edit and ask flags, and whether subagents ran at the last Stop."""
+    """Per-session turn count, edit and ask flags, and the subagents live at the last Stop."""
 
     count: int = counter()
     edited: bool = False
     asked: bool = False
-    awaiting_delegates: bool = False
+    live_at_stop: list[str] = field(default_factory=list)
 
 
 _store: PluginStateStore[_TurnsState] = PluginStateStore("turns-state.json", _TurnsState)
@@ -150,7 +150,8 @@ _TRAILING_MARKUP = " \t\r\n*_"
 
 _DELEGATES_STOPPED_NUDGE = (
     "DELEGATES STOPPED: No subagent is running any more, though some were when an earlier turn of yours ended. "
-    "MUST check that each one reported back and finished its task, and restart any that stopped early."
+    "MUST check that each one reported back and finished its task, and restart any that stopped early. "
+    "If each one reported, end the turn with no text."
 )
 
 _LATE_NIGHT_START = 22
@@ -316,19 +317,20 @@ def _mark_shell_edit(task_id: str, tool_name: str, parameters: object) -> None:
 
 
 def _delegates_went_quiet(task_id: str) -> bool:
-    """Record whether the lead's turn ends with subagents running, and spot when they have all stopped.
+    """Record the subagents live at the lead's Stop, and spot any that vanished without finishing.
 
     Args:
         task_id: The lead session's identifier.
 
     Returns:
-        True once, at the first lead Stop with no subagent live after a lead Stop that had one.
+        True once, at the first lead Stop where a subagent live at the last Stop is neither live nor finished.
     """
-    running = bool(live_keys(task_id))
+    live = live_keys(task_id)
+    finished = finished_keys(task_id)
 
     def mark(state: _TurnsState) -> bool:
-        went_quiet = state.awaiting_delegates and not running
-        state.awaiting_delegates = running
+        went_quiet = bool(set(state.live_at_stop) - live - finished)
+        state.live_at_stop = sorted(live)
         return went_quiet
 
     return _store.update(task_id, mark)
