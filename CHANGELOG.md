@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.19.0](https://github.com/fayers-ai/hooks/compare/v0.18.1...v0.19.0) (2026-12-17)
+
+
+### Features
+
+* find hooks frontends through core discovery ([#633](https://github.com/fayers-ai/hooks/issues/633)) ([5705632](https://github.com/fayers-ai/hooks/commit/5705632fc89901eaa1801af0a92f350d4cc5f286))
+* **stub:** add a Rust hook entry point that forwards events to the hook server ([#634](https://github.com/fayers-ai/hooks/issues/634)) ([df1036a](https://github.com/fayers-ai/hooks/commit/df1036ae892bc89d849ec41766f62b09fc79ff38))
+
+
+### Miscellaneous Chores
+
+* **deps:** update all non-major dependencies ([#635](https://github.com/fayers-ai/hooks/issues/635)) ([f1e787c](https://github.com/fayers-ai/hooks/commit/f1e787c661141121e13303b4e891642f72a9a1fd))
+
 ## [0.18.1](https://github.com/fayers-ai/hooks/compare/v0.18.0...v0.18.1) (2026-12-16)
 
 
