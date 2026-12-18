@@ -74,3 +74,63 @@ def test_the_stub_hands_an_event_to_the_fallback_where_no_server_listens(
 
     assert (result.returncode, result.stderr) == (2, "blocked\n")
     assert Path(f"{fallback}.stdin").read_text(encoding="utf-8") == '{"event": 1}\n'
+
+
+def _serve_only_entry_point(tmp_path: Path) -> Path:
+    entry = tmp_path / "fai-hooks"
+    entry.write_text(
+        f'#!/bin/sh\n[ "$1" = serve ] || exit 99\nexec {sys.executable} -m cline_hooks "$@"\n', encoding="utf-8"
+    )
+    entry.chmod(0o755)
+    return entry
+
+
+@pytest.mark.parametrize("event", ["PreToolUse", "Stop"])
+def test_the_stub_spawns_the_server_where_none_runs_and_the_server_answers(
+    stub_binary: Path, client: Client, tmp_path: Path, event: str
+) -> None:
+    stdin = _stdin(event)
+    expected = client.in_process(stdin, tmp_path, CLINE_HOOKS_DATA_DIR=str(tmp_path / "in-process"))
+    entry = _serve_only_entry_point(tmp_path)
+
+    served = _run_stub(
+        stub_binary,
+        client,
+        stdin,
+        tmp_path,
+        CLINE_HOOKS_DATA_DIR=str(tmp_path / "served"),
+        CLINE_HOOKS_FALLBACK=str(entry),
+    )
+
+    assert client.socket_path.exists()
+    assert _outcome(served) == _outcome(expected)
+
+
+def test_a_recent_unavailable_mark_sends_the_stub_to_the_fallback_without_a_spawn(
+    stub_binary: Path, client: Client, tmp_path: Path
+) -> None:
+    mark = client.socket_path.parent / "server-unavailable"
+    mark.parent.mkdir(parents=True, mode=0o700)
+    mark.touch()
+    fallback = tmp_path / "fallback.sh"
+    fallback.write_text("#!/bin/sh\nexit 3\n", encoding="utf-8")
+    fallback.chmod(0o755)
+
+    result = _run_stub(stub_binary, client, '{"event": 1}\n', tmp_path, CLINE_HOOKS_FALLBACK=str(fallback))
+
+    assert result.returncode == 3
+    assert not client.socket_path.exists()
+
+
+def test_a_server_that_cannot_start_marks_it_unavailable_and_the_stub_runs_the_fallback(
+    stub_binary: Path, client: Client, tmp_path: Path
+) -> None:
+    fallback = tmp_path / "fallback.sh"
+    fallback.write_text('#!/bin/sh\n[ "$1" = serve ] && exit 1\nexit 3\n', encoding="utf-8")
+    fallback.chmod(0o755)
+    client.socket_path.parent.mkdir(parents=True, mode=0o700)
+
+    result = _run_stub(stub_binary, client, '{"event": 1}\n', tmp_path, CLINE_HOOKS_FALLBACK=str(fallback))
+
+    assert result.returncode == 3
+    assert (client.socket_path.parent / "server-unavailable").exists()
