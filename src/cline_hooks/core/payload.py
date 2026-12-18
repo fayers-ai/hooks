@@ -20,6 +20,7 @@ from pydantic import (
     model_validator,
 )
 
+from cline_hooks.core.event.core import overlay_core_event
 from cline_hooks.core.hook.models import (
     HOOK_INPUTS,
     HookFields,
@@ -355,6 +356,7 @@ def parse_standard_payload(payload: RawPayload, protocol_cls: type[StandardPaylo
 
     fields = protocol_cls.envelope_model.model_validate(data, context=context).model_dump()
     fields["hookName"] = hook
+    overlay_core_event(fields, data, protocol_cls)
 
     if hook in _TOOL_HOOK_FIELDS:
         tool_hook = cast("CanonicalHook", hook)
