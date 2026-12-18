@@ -10,15 +10,18 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from pathlib import Path
 
-_LINE = re.compile(r"\[(?P<frontend>[^\]/]*)[^\]]*\]: Served total_ms=(?P<total>[\d.]+) handler_ms=(?P<handler>[\d.]+)")
+_LINE = re.compile(
+    r"\[(?P<frontend>[^\]/]*)[^\]]*\]: Served total_ms=(?P<total>[\d.]+) handler_ms=(?P<handler>[\d.]+)"
+    r"(?: hook=(?P<hook>\S+))?"
+)
 _MS = 1000
 _P99 = 99
 
 
-def timing_line(total_seconds: float, handler_seconds: list[float]) -> str:
+def timing_line(total_seconds: float, handler_seconds: list[float], hook_name: str) -> str:
     """Return the log message for one served event, with `handler_ms=0.000` where no handler ran."""
     handler = sum(handler_seconds)
-    return f"Served total_ms={total_seconds * _MS:.3f} handler_ms={handler * _MS:.3f}"
+    return f"Served total_ms={total_seconds * _MS:.3f} handler_ms={handler * _MS:.3f} hook={hook_name}"
 
 
 def _percentile(values: list[float], percent: int) -> float:

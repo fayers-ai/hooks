@@ -137,7 +137,7 @@ def _run_request(request: dict[str, Any]) -> int:
         code = 1
     else:
         code = 0
-    logger.info(timing_line(time.perf_counter() - started, _main.handler_seconds))
+    logger.info(timing_line(time.perf_counter() - started, _main.handler_seconds, "".join(_main.hook_name) or "-"))
     return code
 
 
