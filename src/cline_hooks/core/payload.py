@@ -20,7 +20,7 @@ from pydantic import (
     model_validator,
 )
 
-from cline_hooks.core.event.core import overlay_core_event
+from cline_hooks.core.event.core import apply_core_event, core_event
 from cline_hooks.core.hook.models import (
     HOOK_INPUTS,
     HookFields,
@@ -348,7 +348,12 @@ def parse_standard_payload(payload: RawPayload, protocol_cls: type[StandardPaylo
         The most specific matching HookInput subclass.
     """
     data = payload.data or {}
-    hook = protocol_cls.canonical_hook(data.get(protocol_cls.hook_event_key, ""))
+    event = core_event(data, protocol_cls)
+    hook = (
+        CanonicalHook(event.hook_name)
+        if event is not None
+        else protocol_cls.canonical_hook(data.get(protocol_cls.hook_event_key, ""))
+    )
     context = {
         "env": payload.env,
         _SESSION_ENV_KEYS_KEY: protocol_cls.session_env_keys,
@@ -356,7 +361,8 @@ def parse_standard_payload(payload: RawPayload, protocol_cls: type[StandardPaylo
 
     fields = protocol_cls.envelope_model.model_validate(data, context=context).model_dump()
     fields["hookName"] = hook
-    overlay_core_event(fields, data, protocol_cls)
+    if event is not None:
+        apply_core_event(fields, event, data)
 
     if hook in _TOOL_HOOK_FIELDS:
         tool_hook = cast("CanonicalHook", hook)

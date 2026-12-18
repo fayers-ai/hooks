@@ -159,7 +159,6 @@ class AntigravityProtocol(StandardPayloadProtocol):
         tool_call = ensure_dict(data.get("toolCall"))
         named = {
             **data,
-            self.hook_event_key: self.infer_hook_event(data),
             "tool_name": tool_call.get("name", ""),
             "tool_input": tool_call.get("args", {}),
         }

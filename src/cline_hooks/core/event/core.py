@@ -50,12 +50,3 @@ def apply_core_event(fields: dict[str, Any], event: fai_core.HookEvent, data: Ma
     fields["headless"] = event.headless
     fields["anchorId"] = event.anchor_id
     fields["contextAnchors"] = None if event.context_anchors is None else list(event.context_anchors)
-
-
-def overlay_core_event(
-    fields: dict[str, Any], data: Mapping[str, Any], protocol_cls: type[StandardPayloadProtocol]
-) -> None:
-    """Overwrite the shared hook fields with the frontend's core event, where it has one."""
-    event = core_event(data, protocol_cls)
-    if event is not None:
-        apply_core_event(fields, event, data)
