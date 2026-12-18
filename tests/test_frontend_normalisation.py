@@ -1052,3 +1052,13 @@ class TestFrontendAsymmetries:
         assert isinstance(kiro_hook, HookInputPostToolUse)
         assert kiro_hook.postToolUse is not None
         assert kiro_hook.postToolUse.success is True
+
+
+def test_session_env_keys_come_from_the_core_frontend() -> None:
+    from cline_hooks.core.event.core import core_session_env_keys
+    from cline_hooks.frontends.claude_code.protocol import ClaudeCodeProtocol
+    from cline_hooks.frontends.kiro.protocol import KiroProtocol
+
+    assert core_session_env_keys(KiroProtocol) == ("KIRO_SESSION_ID",)
+    assert core_session_env_keys(ClaudeCodeProtocol) == ()
+    assert not hasattr(KiroProtocol, "session_env_keys")
