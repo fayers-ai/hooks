@@ -153,6 +153,13 @@ def select_protocol(payload: RawPayload) -> type[Protocol]:
         importlib.import_module(f"cline_hooks.frontends.{package}")
         if name in REGISTERED_FRONTENDS:
             return REGISTERED_FRONTENDS[name].protocol
-    from cline_hooks.core.host.frontends import DEFAULT_PROTOCOL, DETECTION_ORDER  # ruff: ignore[import-outside-top-level]
+    from cline_hooks.core.host.frontends import (  # ruff: ignore[import-outside-top-level]
+        DEFAULT_PROTOCOL,
+        DETECTION_ORDER,
+        FRONTENDS_BY_NAME,
+    )
+
+    if name in FRONTENDS_BY_NAME:
+        return FRONTENDS_BY_NAME[name].protocol
 
     return next((spec.protocol for spec in DETECTION_ORDER if spec.protocol.detect(payload)), DEFAULT_PROTOCOL)

@@ -229,17 +229,61 @@ class TestCoreDiscovery:
         }
         assert {spec.name for spec in FRONTENDS} == core_hooks
 
-    def test_a_core_frontend_with_hooks_but_no_hooks_package_is_an_error(self) -> None:
+    def test_a_core_frontend_with_no_hooks_package_gets_a_generic_adapter(self) -> None:
         import fai_core
+        from fai_core.hooks.event import HookEvent, HookName
 
         from cline_hooks.core.host.frontends import _discover
 
         class Unserved(fai_core.Frontend):
-            name = "unserved"
+            name = "unserved-fake"
             base_path = ".unserved"
 
-            def parse_event(self, payload: object) -> fai_core.HookEvent:
-                raise NotImplementedError
+            def parse_event(self, payload: object) -> HookEvent:
+                assert isinstance(payload, dict)
+                return HookEvent(
+                    hook_name=HookName.USER_PROMPT_SUBMIT,
+                    task_id="t1",
+                    workspace_roots=("/w",),
+                    fields={"user_message": payload["text"]},
+                )
 
-        with pytest.raises(RuntimeError, match="unserved"):
-            _discover(lambda: (Unserved,))
+        try:
+            (spec,) = _discover(lambda: (Unserved,))
+            parsed = spec.protocol().parse(RawPayload(raw="{}", data={"text": "hi"}, env={}))
+        finally:
+            REGISTERED_FRONTENDS.pop("unserved-fake", None)
+
+        assert (spec.name, parsed.hookName, parsed.taskId, parsed.workspaceRoots) == (
+            "unserved-fake",
+            "UserPromptSubmit",
+            "t1",
+            ["/w"],
+        )
+        assert parsed.userPromptSubmit.userMessage == "hi"  # type: ignore[attr-defined]
+
+    def test_the_generic_adapter_parses_a_tool_event(self) -> None:
+        import fai_core
+        from fai_core.hooks.event import HookEvent, HookName
+
+        from cline_hooks.core.host.frontends import _discover
+
+        class Tooled(fai_core.Frontend):
+            name = "tooled-fake"
+            base_path = ".tooled"
+
+            def parse_event(self, payload: object) -> HookEvent:
+                return HookEvent(
+                    hook_name=HookName.PRE_TOOL_USE,
+                    fields={"tool_name": "shell", "raw_tool_name": "sh", "parameters": {"command": "ls"}},
+                )
+
+        try:
+            (spec,) = _discover(lambda: (Tooled,))
+            parsed = spec.protocol().parse(RawPayload(raw="{}", data={}, env={}))
+        finally:
+            REGISTERED_FRONTENDS.pop("tooled-fake", None)
+
+        assert parsed.preToolUse.toolName == "shell"  # type: ignore[attr-defined]
+        assert parsed.preToolUse.parameters == {"command": "ls"}  # type: ignore[attr-defined]
+        assert parsed.preToolUse.rawToolName == "sh"  # type: ignore[attr-defined]
