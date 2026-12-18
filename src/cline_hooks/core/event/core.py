@@ -12,7 +12,18 @@ if TYPE_CHECKING:
 
     from cline_hooks.core.payload import StandardPayloadProtocol
 
+from cline_hooks.core.vocabulary import CanonicalTool
+
 _SESSION_ID_KEY = "session_id"
+
+# Core's canonical tool names that differ from hooks' canonical tools. Others share their name.
+_CORE_TOOLS: Mapping[str, CanonicalTool] = {
+    "shell": CanonicalTool.SHELL,
+    "read": CanonicalTool.READ,
+    "edit": CanonicalTool.EDIT,
+    "write": CanonicalTool.WRITE,
+    "skill": CanonicalTool.SKILL,
+}
 
 
 @functools.cache
@@ -50,3 +61,17 @@ def apply_core_event(fields: dict[str, Any], event: fai_core.HookEvent, data: Ma
     fields["headless"] = event.headless
     fields["anchorId"] = event.anchor_id
     fields["contextAnchors"] = None if event.context_anchors is None else list(event.context_anchors)
+
+
+def core_tool_fields(event: fai_core.HookEvent) -> dict[str, Any]:
+    """Return the tool fields in hooks' names, with the tool mapped onto hooks' canonical tools."""
+    source = event.fields
+    tool = str(source["tool_name"])
+    fields: dict[str, Any] = {
+        "toolName": _CORE_TOOLS.get(tool, tool),
+        "rawToolName": source.get("raw_tool_name", ""),
+    }
+    for core_key, key in (("success", "success"), ("result", "result"), ("execution_time_ms", "executionTimeMs")):
+        if core_key in source:
+            fields[key] = source[core_key]
+    return fields
