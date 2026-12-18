@@ -8,6 +8,7 @@ from pathlib import Path
 import resource
 import signal
 import sys
+import time
 from typing import TYPE_CHECKING, NoReturn
 
 from cline_hooks.config import get_max_memory_mb
@@ -68,6 +69,9 @@ _GIT_PACK_SHARE_OF_MEMORY = 4
 _GIT_PACK_WINDOW_MB = 32
 
 logger = logging.getLogger("hooks")
+
+handler_seconds: list[float] = []
+"""The last hook's handler time, empty where none ran. The hook server logs it."""
 
 
 def _configure_logging() -> None:
@@ -192,6 +196,7 @@ def _allow_unparsed() -> NoReturn:
 def _dispatch_hook() -> NoReturn:
     """Read hook input from stdin and dispatch to the appropriate handler."""
     logger.debug("=== start ===")
+    handler_seconds.clear()
     raw = sys.stdin.readline(_MAX_PAYLOAD_CHARS + 1)
     if len(raw) > _MAX_PAYLOAD_CHARS:
         logger.warning("Allowed a hook payload over %d characters without reading it", _MAX_PAYLOAD_CHARS)
@@ -211,6 +216,7 @@ def _dispatch_hook() -> NoReturn:
 
     handler = HOOK_HANDLERS.get(hook.hookName)
     if handler is not None:
+        started = time.perf_counter()
         try:
             with workspace(hook.workspaceRoots):
                 outcome = handler(hook)
@@ -218,6 +224,8 @@ def _dispatch_hook() -> NoReturn:
             resource_name = "memory" if isinstance(error, MemoryError) else "CPU time"
             logger.warning("Allowed %s for %s: the hook ran out of %s", hook.hookName, _tool_name(hook), resource_name)
             allow()
+        finally:
+            handler_seconds.append(time.perf_counter() - started)
         if outcome is not None:
             emit(outcome)
 
@@ -332,7 +340,7 @@ def _parse_args(parser: argparse.ArgumentParser) -> argparse.Namespace:
     return args
 
 
-def main() -> NoReturn:  # ruff: ignore[complex-structure]
+def main() -> NoReturn:  # ruff: ignore[complex-structure, too-many-branches]
     """Entrypoint - dispatches to install subcommands or hook processing."""
     _configure_logging()
     if len(sys.argv) == 1:
@@ -387,6 +395,11 @@ def main() -> NoReturn:  # ruff: ignore[complex-structure]
         from cline_hooks import server  # ruff: ignore[import-outside-top-level]
 
         sys.exit(server.stop() if args.stop else server.serve())
+
+    if args.command == "timings":
+        from cline_hooks.hook_server.timings import print_timings  # ruff: ignore[import-outside-top-level]
+
+        sys.exit(print_timings(get_data_dir() / "cline-hooks.log"))
 
     _limit_resources()
     _run_hook()

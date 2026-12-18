@@ -80,5 +80,7 @@ def build_parser() -> argparse.ArgumentParser:
     serve_parser = sub.add_parser("serve")
     serve_parser.add_argument("--stop", action="store_true", help="Stop the running hook server")
 
+    sub.add_parser("timings", description="Print the hook server's p50 and p99 time per frontend from the log")
+
     sub.metavar = _listed_names(sub)
     return parser

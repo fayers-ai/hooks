@@ -34,6 +34,7 @@ _RETRY = b"R"
 _GO = b"G"
 _RANDOM_PLUGINS_OFF = {"NudgesPlugin": {"reason": "adds reminders at random", "at": "2026-01-01T00:00:00+00:00"}}
 _TIMESTAMP = re.compile(r"^\S+ |\b\d{10}\.\d+\b", re.MULTILINE)
+_SERVED = re.compile(r"^INFO hooks\.server\[.*$\n", re.MULTILINE)
 _NOW = re.compile(r"TIME: \w{3} \d\d \w{3} \d{4} \d\d:\d\d \S+\.")
 _SERVE = "import runpy, sys\nsys.argv = ['cline-hook', 'serve']\nrunpy.run_module('cline_hooks', run_name='__main__')\n"
 
@@ -208,7 +209,9 @@ def hook_call(stdin: str, env: dict[str, str], cwd: Path) -> subprocess.Complete
 def state_files(root: Path) -> dict[str, str]:
     """Return each file under `root` by relative path, with its text less its timestamps."""
     return {
-        str(path.relative_to(root)): _NOW.sub("TIME: <now>.", _TIMESTAMP.sub("", path.read_text(encoding="utf-8")))
+        str(path.relative_to(root)): _NOW.sub(
+            "TIME: <now>.", _SERVED.sub("", _TIMESTAMP.sub("", path.read_text(encoding="utf-8")))
+        )
         for path in sorted(root.rglob("*"))
         if path.is_file()
     }
@@ -581,3 +584,26 @@ def test_each_request_uses_its_own_tmpdir(server: Server, tmp_path: Path) -> Non
         _, reply = request(server.socket_path, _allow_stdin(), {**server.env, "TMPDIR": str(tmpdir)}, tmp_path)
         assert reply is not None
         assert reply["stdout"].strip() == str(tmpdir)
+
+
+def test_a_served_call_logs_its_total_and_handler_time_and_timings_prints_them(server: Server, tmp_path: Path) -> None:
+    stdin = _allow_stdin()
+    client_home = tmp_path / "client"
+    env = {**server.env, "LLM_PROMPTS_HOME": str(client_home / "llm-prompts"), "XDG_DATA_HOME": str(client_home)}
+    server.start()
+
+    hook_call(stdin, {**env, "CLINE_HOOKS_SERVER": "1"}, tmp_path)
+    hook_call(stdin, {**env, "CLINE_HOOKS_SERVER": "1"}, tmp_path)
+    completed = subprocess.run(
+        [sys.executable, "-m", "cline_hooks", "timings"],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=_START_SECONDS,
+        check=False,
+    )
+
+    assert completed.returncode == 0
+    frontend = _FIXTURES[0].stem
+    line = next(line for line in completed.stdout.splitlines() if line.startswith(frontend))
+    assert re.fullmatch(rf"{frontend} +n=2 +total p50=[\d.]+ p99=[\d.]+ ms +handler p50=[\d.]+ p99=[\d.]+ ms", line)

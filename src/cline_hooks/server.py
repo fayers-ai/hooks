@@ -18,6 +18,7 @@ import socket
 import struct
 import sys
 import tempfile
+import time
 import traceback
 from typing import Any, NoReturn
 
@@ -41,6 +42,7 @@ from cline_hooks.hook_server.fp import (
     fingerprint_files as fingerprint_files,
 )
 from cline_hooks.hook_server.loop import Handlers, _Server
+from cline_hooks.hook_server.timings import timing_line
 from cline_hooks.hook_server.wire import (
     _LENGTH,
     ACK as ACK,
@@ -121,6 +123,7 @@ def _run_request(request: dict[str, Any]) -> int:
 
     load_settings.cache_clear()
     get_data_dir.cache_clear()
+    started = time.perf_counter()
     sys.stdin = io.StringIO(request["stdin"])
     logging.root.handlers.clear()
     try:
@@ -128,11 +131,14 @@ def _run_request(request: dict[str, Any]) -> int:
         _main._limit_resources()  # ruff: ignore[private-member-access]
         _main._run_hook()  # ruff: ignore[private-member-access]
     except SystemExit as error:
-        return _exit_code(error)
+        code = _exit_code(error)
     except BaseException:  # ruff: ignore[catch-exception-or-base-exception]
         traceback.print_exc()
-        return 1
-    return 0
+        code = 1
+    else:
+        code = 0
+    logger.info(timing_line(time.perf_counter() - started, _main.handler_seconds))
+    return code
 
 
 def _answer(conn: socket.socket, server: _Server) -> None:
