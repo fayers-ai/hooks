@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from fai_core.definitions.frontends.antigravity import Antigravity
-from fai_core.definitions.frontends.claude_code import ClaudeCode
-from fai_core.definitions.frontends.kiro import Kiro
-from fai_core.definitions.frontends.opencode import Opencode
-from fai_core.definitions.frontends.pi import Pi
+from fai_core.definitions.ai.frontends.antigravity import Antigravity
+from fai_core.definitions.ai.frontends.claude_code import ClaudeCode
+from fai_core.definitions.ai.frontends.kiro import Kiro
+from fai_core.definitions.ai.frontends.opencode import Opencode
+from fai_core.definitions.ai.frontends.pi import Pi
 import pytest
 
 from cline_hooks.core.frontend import select_protocol

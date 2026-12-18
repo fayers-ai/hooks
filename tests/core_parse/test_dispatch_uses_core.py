@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from fai_core.definitions.frontends.claude_code import ClaudeCode
+from fai_core.definitions.ai.frontends.claude_code import ClaudeCode
 
 from cline_hooks.core.frontend import select_protocol
 from cline_hooks.core.protocol import RawPayload
