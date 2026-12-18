@@ -69,7 +69,7 @@
 | src/cline\_hooks/frontends/pi/protocol.py               |       42 |        0 |        2 |        0 |    100% |           |
 | src/cline\_hooks/frontends/pi/transcript.py             |       50 |        2 |       18 |        3 |     93% |87-\>82, 95, 104 |
 | src/cline\_hooks/handlers/\_\_init\_\_.py               |        0 |        0 |        0 |        0 |    100% |           |
-| src/cline\_hooks/handlers/commands.py                   |      459 |       23 |      226 |       19 |     93% |122, 127-\>125, 143-144, 146-147, 152, 159-161, 184-187, 192-195, 491, 506, 560, 595, 597, 698, 702, 756-\>754, 758-\>754, 760-\>754, 761-\>760 |
+| src/cline\_hooks/handlers/commands.py                   |      459 |       23 |      226 |       18 |     93% |122, 127-\>125, 143-144, 146-147, 152, 159-161, 184-187, 192-195, 491, 506, 560, 595, 597, 698, 702, 758-\>754, 760-\>754, 761-\>760 |
 | src/cline\_hooks/handlers/context/\_\_init\_\_.py       |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/handlers/context/changed\_paths.py     |       29 |        2 |        6 |        0 |     94% |     35-36 |
 | src/cline\_hooks/handlers/context/context\_nudge.py     |       13 |        0 |        2 |        0 |    100% |           |
@@ -157,7 +157,7 @@
 | src/cline\_hooks/state/track/skills.py                  |      109 |        3 |       30 |        1 |     97% |181, 186-187 |
 | src/cline\_hooks/state/track/workspace.py               |       23 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       60 |        2 |       22 |        2 |     95% |    37, 88 |
-| **TOTAL**                                               | **7673** |  **601** | **2024** |  **124** | **91%** |           |
+| **TOTAL**                                               | **7673** |  **601** | **2024** |  **123** | **91%** |           |
 
 
 ## Setup coverage badge
