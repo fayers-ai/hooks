@@ -36,7 +36,6 @@ _BINARY_EXTENSIONS = frozenset({
     ".pdf",
     ".zip",
 })
-_SCRATCH_DIR = Path(tempfile.gettempdir()).resolve()
 _EMOJI_THRESHOLD = 0x7F
 _PROSE_EXTENSIONS = frozenset({".md", ".mdc", ".rst", ".txt"})
 
@@ -122,7 +121,7 @@ def _read_guard(logger: logging.Logger, parameters: dict[str, Any], *, in_lead: 
         return None
     path = Path(params.path)
     try:
-        if path.resolve().is_relative_to(_SCRATCH_DIR) or _is_binary_file(path):
+        if path.resolve().is_relative_to(Path(tempfile.gettempdir()).resolve()) or _is_binary_file(path):
             return None
         text = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
