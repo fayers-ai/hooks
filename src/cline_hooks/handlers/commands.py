@@ -356,7 +356,7 @@ _STASH_REFLOG_FLAGS = frozenset({
     "--no-abbrev-commit",
     "--all",
 })
-_COUNT_FLAG = re.compile(r"-n\d*")
+_COUNT_FLAG = re.compile(r"-n\d*|-\d+")
 
 
 _GIT_OPTIONS_TAKING_A_VALUE = frozenset({"-C", "-c", "--git-dir", "--work-tree", "--namespace"})
@@ -442,7 +442,7 @@ def _is_stash_or_reflog_listing(subcommand: str, words: list[str]) -> bool:
         return True
     if not words or words[0] not in {"stash": {"list", "show"}, "reflog": {"show"}}[subcommand]:
         return False
-    return _flags_known(words[1:], _STASH_REFLOG_FLAGS, ("--date=",))
+    return _flags_known(words[1:], _STASH_REFLOG_FLAGS, ("--date=", "--format=", "--pretty=", "--max-count="))
 
 
 def _is_remote_listing(words: list[str]) -> bool:

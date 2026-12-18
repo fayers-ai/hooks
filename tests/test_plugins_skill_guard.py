@@ -41,7 +41,22 @@ def test_allows_a_command_bashlex_cannot_parse(command: str) -> None:
 @pytest.mark.usefixtures("skill_commands")
 class TestSkillGuard:
     @pytest.mark.parametrize("agent_id", [None, "a1"])
-    @pytest.mark.parametrize("command", ["git status", "git -P log --oneline", "git diff && git rev-parse HEAD"])
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git status",
+            "git -P log --oneline",
+            "git diff && git rev-parse HEAD",
+            "git stash list",
+            "git stash list --format=%gd",
+            "git stash list --pretty=format:%s",
+            "git stash list -5",
+            "git stash list --max-count=3",
+            "git stash list --date=iso",
+            "git -C x stash list | head",
+            "git stash list 2>&1",
+        ],
+    )
     def test_allows_read_only_git_for_everyone(self, command: str, agent_id: str | None) -> None:
         assert _pre_shell(command, agent_id=agent_id) is None
 
