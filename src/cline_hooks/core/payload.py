@@ -34,6 +34,8 @@ from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
+    import fai_core
+
 _SESSION_ID_KEY = "session_id"
 _SESSION_ENV_KEYS_KEY = "session_env_keys"
 
@@ -337,6 +339,28 @@ def _tool_hook_fields(
     return fields_cls.model_validate(merged)
 
 
+# Core event field -> HookFields attribute, per hook whose payload shape is the same for every frontend.
+_CORE_HOOK_FIELDS: Mapping[CanonicalHook, Mapping[str, str]] = {
+    CanonicalHook.USER_PROMPT_SUBMIT: {"user_message": "userMessage"},
+    CanonicalHook.STOP: {"stop_hook_active": "stopHookActive", "last_assistant_message": "lastAssistantMessage"},
+    CanonicalHook.SUBAGENT_STOP: {
+        "stop_hook_active": "stopHookActive",
+        "last_assistant_message": "lastAssistantMessage",
+    },
+}
+
+
+def _core_hook_values(hook: CanonicalHook, event: fai_core.HookEvent | None) -> dict[str, Any]:
+    """Return the hook's field values that the core event carries.
+
+    Returns:
+        The values by `HookFields` attribute, empty where there is no event or the hook has no shared fields.
+    """
+    if event is None:
+        return {}
+    return {attr: event.fields[key] for key, attr in _CORE_HOOK_FIELDS.get(hook, {}).items() if key in event.fields}
+
+
 def parse_standard_payload(payload: RawPayload, protocol_cls: type[StandardPayloadProtocol]) -> HookInput:
     """Parse a raw payload into a HookInput using the frontend's declared models.
 
@@ -376,7 +400,9 @@ def parse_standard_payload(payload: RawPayload, protocol_cls: type[StandardPaylo
     fields_cls = protocol_cls.hook_models.get(cast("CanonicalHook", hook))
     if fields_cls is not None:
         input_cls = HOOK_INPUTS[hook]
-        fields[input_cls.payload_field] = fields_cls.model_validate(data, context=context)
+        parsed = fields_cls.model_validate(data, context=context)
+        core_values = _core_hook_values(cast("CanonicalHook", hook), event)
+        fields[input_cls.payload_field] = parsed.model_copy(update=core_values)
         return input_cls.build(fields)
 
     return HookInput.build(fields)
