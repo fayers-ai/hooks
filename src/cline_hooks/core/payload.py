@@ -20,7 +20,7 @@ from pydantic import (
     model_validator,
 )
 
-from cline_hooks.core.event.core import apply_core_event, core_event
+from cline_hooks.core.event.core import apply_core_event, core_event, core_tool_fields
 from cline_hooks.core.hook.models import (
     HOOK_INPUTS,
     HookFields,
@@ -33,6 +33,8 @@ from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
+
+    import fai_core
 
 _SESSION_ID_KEY = "session_id"
 _SESSION_ENV_KEYS_KEY = "session_env_keys"
@@ -312,6 +314,7 @@ def _tool_hook_fields(
     hook: CanonicalHook,
     raw_tool: str,
     protocol_cls: type[StandardPayloadProtocol],
+    event: fai_core.HookEvent | None = None,
 ) -> HookFields:
     """Build the payload fields for a PreToolUse or PostToolUse event.
 
@@ -320,6 +323,7 @@ def _tool_hook_fields(
         hook: The canonical tool hook being parsed.
         raw_tool: The tool name as the frontend sent it.
         protocol_cls: The frontend's StandardPayloadProtocol subclass.
+        event: The core event for the payload, whose tool fields replace the ones derived here.
 
     Returns:
         The frontend's declared fields model, or the canonical one where it
@@ -334,7 +338,10 @@ def _tool_hook_fields(
         merged["success"] = bool(response.get("success", True))
         merged["result"] = result if result is None or isinstance(result, str) else str(result)
     fields_cls = protocol_cls.hook_models.get(hook) or _TOOL_HOOK_FIELDS[hook]
-    return fields_cls.model_validate(merged)
+    validated = fields_cls.model_validate(merged)
+    if event is not None and "tool_name" in event.fields:
+        return validated.model_copy(update=core_tool_fields(event))
+    return validated
 
 
 def parse_standard_payload(payload: RawPayload, protocol_cls: type[StandardPayloadProtocol]) -> HookInput:
@@ -370,7 +377,7 @@ def parse_standard_payload(payload: RawPayload, protocol_cls: type[StandardPaylo
         raw_tool = data.get("tool_name", "")
         if not raw_tool:
             return input_cls.build(fields)
-        fields[input_cls.payload_field] = _tool_hook_fields(data, tool_hook, raw_tool, protocol_cls)
+        fields[input_cls.payload_field] = _tool_hook_fields(data, tool_hook, raw_tool, protocol_cls, event)
         return input_cls.build(fields)
 
     fields_cls = protocol_cls.hook_models.get(cast("CanonicalHook", hook))
