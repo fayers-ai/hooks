@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 import fai_core
 
 from cline_hooks.core.frontend import REGISTERED_FRONTENDS, FrontendSpec
+from cline_hooks.core.host.adapt.generic import generic_spec
 import cline_hooks.frontends
 
 if TYPE_CHECKING:
@@ -33,20 +34,18 @@ def _discover(
 
     Returns:
         The registered spec of each such frontend, ordered by name for stability.
-
-    Raises:
-        RuntimeError: If a core frontend supports hooks and nothing here registers it.
+        A frontend with no hooks package gets a generic spec built from its core definition.
     """
-    names = sorted(
-        d.name for d in discover() if issubclass(d, fai_core.Frontend) and d.has(fai_core.FrontendCapability.HOOKS)
-    )
+    cores = {
+        d.name: d for d in discover() if issubclass(d, fai_core.Frontend) and d.has(fai_core.FrontendCapability.HOOKS)
+    }
+    names = sorted(cores)
     for name in names:
         package = name.replace("-", "_")
         if package in {module.name for module in pkgutil.iter_modules(cline_hooks.frontends.__path__)}:
             importlib.import_module(f"{cline_hooks.frontends.__name__}.{package}")
         if name not in REGISTERED_FRONTENDS:
-            msg = f"core frontend {name!r} supports hooks but no hooks frontend registers it"
-            raise RuntimeError(msg)
+            generic_spec(cores[name])
     return tuple(REGISTERED_FRONTENDS[name] for name in names)
 
 

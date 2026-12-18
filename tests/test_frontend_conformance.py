@@ -9,6 +9,7 @@ import pytest
 import cline_hooks._main  # ruff: ignore[unused-import]
 from cline_hooks.core.frontend import FrontendSpec, select_protocol
 from cline_hooks.core.hook.registry import HOOK_HANDLERS
+from cline_hooks.core.host.adapt.generic import GenericProtocol
 from cline_hooks.core.host.frontends import (
     DETECTION_ORDER,
     FRONTENDS,
@@ -79,7 +80,7 @@ def _concrete_protocols() -> set[type[Protocol]]:
     """Return every concrete Protocol subclass in the package, at any depth.
 
     Returns:
-        The concrete protocol classes, skipping abstract layers and test doubles.
+        The concrete protocol classes, skipping abstract layers, test doubles and generic adapters.
     """
     seen: set[type[Protocol]] = set()
     work: list[type[Protocol]] = list(Protocol.__subclasses__())
@@ -89,7 +90,13 @@ def _concrete_protocols() -> set[type[Protocol]]:
             continue
         seen.add(current)
         work.extend(current.__subclasses__())
-    return {cls for cls in seen if not inspect.isabstract(cls) and cls.__module__.startswith("cline_hooks.")}
+    return {
+        cls
+        for cls in seen
+        if not inspect.isabstract(cls)
+        and cls.__module__.startswith("cline_hooks.")
+        and cls.__module__ != GenericProtocol.__module__
+    }
 
 
 @pytest.mark.parametrize("spec", FRONTENDS, ids=lambda spec: spec.name)
