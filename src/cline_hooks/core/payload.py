@@ -20,7 +20,7 @@ from pydantic import (
     model_validator,
 )
 
-from cline_hooks.core.event.core import apply_core_event, core_event, core_tool_fields
+from cline_hooks.core.event.core import apply_core_event, core_event, core_session_env_keys, core_tool_fields
 from cline_hooks.core.hook.models import (
     HOOK_INPUTS,
     HookFields,
@@ -385,7 +385,7 @@ def parse_standard_payload(payload: RawPayload, protocol_cls: type[StandardPaylo
     )
     context = {
         "env": payload.env,
-        _SESSION_ENV_KEYS_KEY: protocol_cls.session_env_keys,
+        _SESSION_ENV_KEYS_KEY: core_session_env_keys(protocol_cls),
     }
 
     fields = protocol_cls.envelope_model.model_validate(data, context=context).model_dump()
@@ -420,8 +420,6 @@ class StandardPayloadProtocol(Protocol):
         envelope_model: Model for the fields every hook payload carries.
         hook_models: Per-hook payload field models, keyed by canonical hook.
         tool_models: Per-tool parameter models, keyed by canonical tool.
-        session_env_keys: Env vars holding the session id, in priority order,
-            for payloads that omit it.
         mcp_prefix: Prefix marking a native tool name as an MCP tool call.
         mcp_separators: Separators between server and tool in that name, in precedence order.
         hook_event_key: Payload key naming the native hook event.
@@ -430,7 +428,6 @@ class StandardPayloadProtocol(Protocol):
     envelope_model: ClassVar[type[PayloadEnvelope]] = PayloadEnvelope
     hook_models: ClassVar[Mapping[CanonicalHook, type[HookFields]]] = {}
     tool_models: ClassVar[Mapping[CanonicalTool, type[ToolParams]]] = {}
-    session_env_keys: ClassVar[tuple[str, ...]] = ()
     mcp_prefix: ClassVar[str]
     mcp_separators: ClassVar[tuple[str, ...]]
     hook_event_key: ClassVar[str] = "hook_event_name"

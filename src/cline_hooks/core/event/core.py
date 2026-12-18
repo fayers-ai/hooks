@@ -49,6 +49,17 @@ def core_event(data: Mapping[str, Any], protocol_cls: type[StandardPayloadProtoc
         return None
 
 
+def core_session_env_keys(protocol_cls: type[StandardPayloadProtocol]) -> tuple[str, ...]:
+    """Return the env vars holding the session id, from the frontend's core definition.
+
+    Returns:
+        The env var names in priority order, or () where core has no such frontend.
+    """
+    spec = protocol_cls.frontend_spec
+    core = _core_frontends().get(spec.name) if spec else None
+    return core.session_env_keys if core else ()
+
+
 def apply_core_event(fields: dict[str, Any], event: fai_core.HookEvent, data: Mapping[str, Any]) -> None:
     """Overwrite the shared hook fields with the core event's values, keeping the env-derived session id."""
     if data.get(_SESSION_ID_KEY):
@@ -71,7 +82,13 @@ def core_tool_fields(event: fai_core.HookEvent) -> dict[str, Any]:
         "toolName": _CORE_TOOLS.get(tool, tool),
         "rawToolName": source.get("raw_tool_name", ""),
     }
-    for core_key, key in (("success", "success"), ("result", "result"), ("execution_time_ms", "executionTimeMs")):
+    for core_key, key in (
+        ("success", "success"),
+        ("result", "result"),
+        ("execution_time_ms", "executionTimeMs"),
+        ("withheld_report_agent_id", "withheldReportAgentId"),
+        ("orphaned_handback", "orphanedHandback"),
+    ):
         if core_key in source:
             fields[key] = source[core_key]
     return fields
