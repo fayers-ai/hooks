@@ -436,11 +436,16 @@ def _is_stash_or_reflog_listing(subcommand: str, words: list[str]) -> bool:
     """Check that `git stash` or `git reflog` words only show entries.
 
     Returns:
-        bool: True for `stash list`, `stash show` and bare or `show` `reflog`, with only known flags.
+        bool: True for `stash list`, `stash show` and `reflog` with a ref or log flags, with only known flags.
     """
-    if subcommand == "reflog" and not words:
-        return True
-    if not words or words[0] not in {"stash": {"list", "show"}, "reflog": {"show"}}[subcommand]:
+    if subcommand == "reflog":
+        if not words:
+            return True
+        if words[0] in {"expire", "delete", "exists"}:
+            return False
+        rest = words[1:] if words[0] == "show" else words
+        return _flags_known(rest, _STASH_REFLOG_FLAGS, ("--date=", "--format=", "--pretty=", "--max-count="))
+    if not words or words[0] not in {"list", "show"}:
         return False
     return _flags_known(words[1:], _STASH_REFLOG_FLAGS, ("--date=", "--format=", "--pretty=", "--max-count="))
 
