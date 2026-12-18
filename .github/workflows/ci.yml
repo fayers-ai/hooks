@@ -97,6 +97,22 @@ jobs:
     with:
       repo: cline-hooks
       macos-test: test
+      macos-paths: >-
+        src/**
+        tests/**
+        stub/**
+        conftest.py
+        pyproject.toml
+        uv.lock
+        package.json
+        pnpm-lock.yaml
+        pnpm-workspace.yaml
+        tsconfig.json
+        justfile
+        .node-version
+        .github/workflows/ci.yml
+        .github/actions/**
+        .github/scripts/upgrade-smoke-hooks.sh
 
   name-check:
     if: github.head_ref != 'release-please--branches--main'
