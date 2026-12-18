@@ -127,7 +127,7 @@
 | src/cline\_hooks/plugins/shell\_guards.py               |      101 |        4 |       36 |        2 |     96% |73, 84, 123-124 |
 | src/cline\_hooks/plugins/skill\_guard.py                |       89 |        3 |       22 |        1 |     96% |95, 100-101 |
 | src/cline\_hooks/plugins/startup\_blocks.py             |       72 |        1 |       20 |        0 |     99% |       121 |
-| src/cline\_hooks/plugins/tool\_guards.py                |      102 |        3 |       40 |        1 |     97% |128-129, 171 |
+| src/cline\_hooks/plugins/tool\_guards.py                |      101 |        3 |       40 |        1 |     97% |127-128, 170 |
 | src/cline\_hooks/plugins/tool\_usage.py                 |       67 |        1 |       14 |        0 |     99% |        42 |
 | src/cline\_hooks/plugins/tracking.py                    |       48 |        1 |       28 |        2 |     96% |41-\>exit, 101 |
 | src/cline\_hooks/proc/\_\_init\_\_.py                   |        0 |        0 |        0 |        0 |    100% |           |
@@ -158,7 +158,7 @@
 | src/cline\_hooks/state/track/skills.py                  |      109 |        3 |       30 |        1 |     97% |181, 186-187 |
 | src/cline\_hooks/state/track/workspace.py               |       23 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       60 |        2 |       22 |        2 |     95% |    37, 88 |
-| **TOTAL**                                               | **7717** |  **624** | **2032** |  **123** | **91%** |           |
+| **TOTAL**                                               | **7716** |  **624** | **2032** |  **123** | **91%** |           |
 
 
 ## Setup coverage badge
