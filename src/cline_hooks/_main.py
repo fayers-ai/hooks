@@ -73,6 +73,9 @@ logger = logging.getLogger("hooks")
 handler_seconds: list[float] = []
 """The last hook's handler time, empty where none ran. The hook server logs it."""
 
+hook_name: list[str] = []
+"""The last hook's name, empty where its input did not parse. The hook server logs it."""
+
 
 def _configure_logging() -> None:
     """Send all log records to the rotating cline-hooks log file, including those logged while finding it."""
@@ -197,6 +200,7 @@ def _dispatch_hook() -> NoReturn:
     """Read hook input from stdin and dispatch to the appropriate handler."""
     logger.debug("=== start ===")
     handler_seconds.clear()
+    hook_name.clear()
     raw = sys.stdin.readline(_MAX_PAYLOAD_CHARS + 1)
     if len(raw) > _MAX_PAYLOAD_CHARS:
         logger.warning("Allowed a hook payload over %d characters without reading it", _MAX_PAYLOAD_CHARS)
@@ -210,6 +214,7 @@ def _dispatch_hook() -> NoReturn:
         logger.exception("Failed to parse hook input")
         _allow_unparsed()
 
+    hook_name.append(str(hook.hookName))
     if not proto.fires(hook.hookName):
         logger.debug("Ignoring %s: not a hook %s fires", hook.hookName, type(proto).__name__)
         allow()
