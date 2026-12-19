@@ -34,7 +34,7 @@
 | src/cline\_hooks/core/plugin.py                         |      256 |        4 |       58 |        0 |     99% |   544-547 |
 | src/cline\_hooks/core/protocol.py                       |       96 |        3 |        8 |        1 |     96% |198, 277-278 |
 | src/cline\_hooks/core/shared/\_\_init\_\_.py            |        0 |        0 |        0 |        0 |    100% |           |
-| src/cline\_hooks/core/shared/checkout\_locks.py         |       22 |        0 |        2 |        0 |    100% |           |
+| src/cline\_hooks/core/shared/checkout\_locks.py         |       35 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/core/shared/handoff\_acks.py           |       13 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/core/shared/research.py                |       38 |        4 |        4 |        0 |     90% |94, 123-125 |
 | src/cline\_hooks/core/shared/specs.py                   |       21 |        1 |        0 |        0 |     95% |        64 |
@@ -104,7 +104,7 @@
 | src/cline\_hooks/plugins/bash\_timeout.py               |       16 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/plugins/build\_redirect.py             |       73 |        5 |       14 |        0 |     94% |43-44, 123-125 |
 | src/cline\_hooks/plugins/build\_tools.py                |       51 |        4 |       16 |        0 |     94% | 30, 60-62 |
-| src/cline\_hooks/plugins/checkout\_lock.py              |      111 |        7 |       38 |        4 |     93% |66-67, 109, 110-\>105, 112, 128-129, 134 |
+| src/cline\_hooks/plugins/checkout\_lock.py              |      102 |        7 |       36 |        4 |     92% |55-56, 98, 99-\>94, 101, 117-118, 123 |
 | src/cline\_hooks/plugins/command\_rules.py              |      228 |        6 |       94 |        5 |     97% |36-\>30, 165, 238, 301, 336-337, 360 |
 | src/cline\_hooks/plugins/context\_usage.py              |      144 |        1 |       48 |        1 |     99% |       300 |
 | src/cline\_hooks/plugins/delegate\_peer\_guard.py       |       26 |        2 |        6 |        0 |     94% |     30-31 |
@@ -158,7 +158,7 @@
 | src/cline\_hooks/state/track/skills.py                  |      109 |        3 |       30 |        1 |     97% |181, 186-187 |
 | src/cline\_hooks/state/track/workspace.py               |       23 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       60 |        2 |       22 |        2 |     95% |    37, 88 |
-| **TOTAL**                                               | **7720** |  **609** | **2032** |  **124** | **91%** |           |
+| **TOTAL**                                               | **7724** |  **609** | **2032** |  **124** | **91%** |           |
 
 
 ## Setup coverage badge
