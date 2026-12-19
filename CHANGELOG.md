@@ -1,5 +1,47 @@
 # Changelog
 
+## [0.20.0](https://github.com/fayers-ai/hooks/compare/v0.19.0...v0.20.0) (2026-12-19)
+
+
+### Features
+
+* log each served event's time and print p50 and p99 per frontend ([#657](https://github.com/fayers-ai/hooks/issues/657)) ([0d2579a](https://github.com/fayers-ai/hooks/commit/0d2579aff65ea9eb1453fbcf1b426fe91b00b121))
+* serve a core frontend with no hooks package through a generic adapter ([#653](https://github.com/fayers-ai/hooks/issues/653)) ([9a2cfaa](https://github.com/fayers-ai/hooks/commit/9a2cfaaca5e9e955c2c47455044f1418a6f9bbad))
+* take hook fields from core parse_event ([#649](https://github.com/fayers-ai/hooks/issues/649)) ([77e88ec](https://github.com/fayers-ai/hooks/commit/77e88ec1f459a2d1b48e752b6895694376a8eba2))
+* take session env keys and handback fields from core parse_event ([#655](https://github.com/fayers-ai/hooks/issues/655)) ([84a2c33](https://github.com/fayers-ai/hooks/commit/84a2c3352f1b8f975b4d07f12caec04e22eb7ab2))
+* take the hook name from core parse_event ([#651](https://github.com/fayers-ai/hooks/issues/651)) ([17f069a](https://github.com/fayers-ai/hooks/commit/17f069a96d1c808f84e9003a9a9cd90a359376e1))
+* take the user message and stop fields from core parse_event ([#652](https://github.com/fayers-ai/hooks/issues/652)) ([f2682cc](https://github.com/fayers-ai/hooks/commit/f2682ccd39c637c1700897bba9a2ff0d68603ef4))
+* take tool event fields from core parse_event ([#654](https://github.com/fayers-ai/hooks/issues/654)) ([67d63a8](https://github.com/fayers-ai/hooks/commit/67d63a8288969b72416c5e12939b0f5d1aa417a0))
+
+#### ci
+
+* add the retired commit scopes file ([#656](https://github.com/fayers-ai/hooks/issues/656)) ([2cbde1e](https://github.com/fayers-ai/hooks/commit/2cbde1e1e199216dc29f854cf41273b1b69998e1))
+
+#### stub
+
+* start the hook server from the stub where none runs ([#658](https://github.com/fayers-ai/hooks/issues/658)) ([5268937](https://github.com/fayers-ai/hooks/commit/52689379de96c0a506d170e2b00fc64b3228011d))
+
+
+### Bug Fixes
+
+* allow reflog with a ref or log flags first ([#647](https://github.com/fayers-ai/hooks/issues/647)) ([dd60b17](https://github.com/fayers-ai/hooks/commit/dd60b174859787d080c08d515af8fe8aff838313))
+* allow stash list format and count flags ([#646](https://github.com/fayers-ai/hooks/issues/646)) ([d87eb7c](https://github.com/fayers-ai/hooks/commit/d87eb7cc49978036265d59afe19cf4825220ad1c))
+* import frontend definitions from their ai path ([#650](https://github.com/fayers-ai/hooks/issues/650)) ([fa2d200](https://github.com/fayers-ai/hooks/commit/fa2d20009fd8c7a2eeb749a5be80424acafc5471))
+* send user notes on UserPromptSubmit ([#638](https://github.com/fayers-ai/hooks/issues/638)) ([6a20328](https://github.com/fayers-ai/hooks/commit/6a203287fc6797df379dcf830111606ec2160f74))
+
+#### nudges
+
+* stop the delegates-stopped nudge firing after a delegate reports ([#640](https://github.com/fayers-ai/hooks/issues/640)) ([307190d](https://github.com/fayers-ai/hooks/commit/307190d1cc89aa9b43d34ad872acf671c3c94093))
+
+#### plugins
+
+* read the large-read guard's temp directory per call ([#663](https://github.com/fayers-ai/hooks/issues/663)) ([3e1e1f2](https://github.com/fayers-ai/hooks/commit/3e1e1f284cec2742d30ef6c5b2f1066f3b97c038))
+
+
+### Miscellaneous Chores
+
+* drop CONTRIBUTING.md for the org default (+1 more) ([#662](https://github.com/fayers-ai/hooks/issues/662)) ([561faf3](https://github.com/fayers-ai/hooks/commit/561faf3601c205fdf383074c1a484ceede50f534))
+
 ## [0.19.0](https://github.com/fayers-ai/hooks/compare/v0.18.1...v0.19.0) (2026-12-17)
 
 
