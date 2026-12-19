@@ -317,6 +317,13 @@ _READ_ONLY_GIT_SUBCOMMANDS = frozenset({
     "diff-tree",
     "diff-index",
     "diff-files",
+    "range-diff",
+    "cherry",
+    "show-branch",
+    "whatchanged",
+    "check-ignore",
+    "check-attr",
+    "count-objects",
 })
 _BRANCH_LIST_FLAGS = frozenset({
     "--list",
