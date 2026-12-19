@@ -74,7 +74,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     unlock_parser = sub.add_parser("unlock", description="Drop this session's checkout locks")
-    unlock_parser.add_argument("path", nargs="?", help="Unlock only this file, default every lock the session holds")
+    unlock_parser.add_argument("path", nargs="?", help="Unlock only this file or worktree root, default every lock")
     unlock_parser.add_argument("--session", required=True, help=argparse.SUPPRESS)
 
     serve_parser = sub.add_parser("serve")

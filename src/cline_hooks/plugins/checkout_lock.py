@@ -7,7 +7,6 @@ import time
 from typing import TYPE_CHECKING, cast
 
 from cline_hooks.core.hook.hook_kwargs import PreShellKwargs, PreToolUseKwargs
-from cline_hooks.core.host.git import run_git
 from cline_hooks.core.host.install import binary_names
 from cline_hooks.core.parameters import FileEditParameters, parameters_for
 from cline_hooks.core.plugin import HookResult, HooksPlugin
@@ -15,6 +14,7 @@ from cline_hooks.core.protocol import get_protocol
 from cline_hooks.core.shared.checkout_locks import (  # ruff: ignore[unused-import]
     _OPERATION_MARKERS,
     _TREE,
+    _git_dir_of as _git_dir_of,
     _Lock,
     _locks_path,
     _mid_operation,
@@ -45,17 +45,6 @@ _clock = time.time
 
 def _base(workspace_roots: list[str]) -> str:
     return workspace_roots[0] if workspace_roots else os.getcwd()  # ruff: ignore[os-getcwd]
-
-
-def _git_dir_of(path: str) -> str | None:
-    """Return the git directory of the working tree holding the path, or None outside any repo."""
-    absolute = Path(path).absolute()
-    directory = next(candidate for candidate in (absolute, *absolute.parents) if candidate.is_dir())
-    state = run_git(directory, "rev-parse", "--absolute-git-dir", "--is-bare-repository")
-    if state is None:
-        return None
-    git_dir, bare = state.splitlines()
-    return None if bare == "true" else git_dir
 
 
 def _alive(lock: _Lock, now: float) -> bool:
