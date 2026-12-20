@@ -45,6 +45,7 @@ class TestUpdatedJson:
             data["count"] += 1
         assert read_json(path, {"count": -1}) == {"count": 1}
 
+    @pytest.mark.platform
     def test_concurrent_threads_do_not_lose_updates(self, tmp_path: Path) -> None:
         path = tmp_path / "state.json"
         thread_count = 32
@@ -63,6 +64,7 @@ class TestUpdatedJson:
 
         assert read_json(path, {"count": -1}) == {"count": thread_count}
 
+    @pytest.mark.platform
     def test_concurrent_processes_do_not_lose_updates(self, tmp_path: Path) -> None:
         path = tmp_path / "state.json"
         process_count = 16
@@ -85,6 +87,7 @@ class TestUpdatedJson:
 
         assert read_json(path, {"count": -1}) == {"count": process_count}
 
+    @pytest.mark.platform
     def test_times_out_naming_the_lock_file_while_another_holder_keeps_it(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

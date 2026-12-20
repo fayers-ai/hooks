@@ -245,6 +245,7 @@ class TestResourceLimits:
         _run_main(_TASK_START_PAYLOAD)
         assert resource.RLIMIT_CPU in {call.args[0] for call in setrlimit.call_args_list}
 
+    @pytest.mark.platform
     @pytest.mark.skipif(sys.platform != "linux", reason="the memory cap is enforced on Linux only")
     @pytest.mark.parametrize("command", [["gh", "--version"], ["node", "--version"]], ids=["go", "node"])
     def test_a_child_with_a_large_virtual_reserve_starts_under_the_cap(self, command: list[str]) -> None:
@@ -252,11 +253,13 @@ class TestResourceLimits:
             pytest.skip(f"{command[0]} is not installed")
         assert _run_under_cap(f"subprocess.run({command!r}, check=True, capture_output=True)").returncode == 0
 
+    @pytest.mark.platform
     @pytest.mark.skipif(sys.platform != "linux", reason="the memory cap is enforced on Linux only")
     def test_an_allocation_over_the_cap_fails(self) -> None:
         completed = _run_under_cap(f"bytearray({2 * _DEFAULT_MAX_MEMORY_MB} * {_MB})")
         assert "MemoryError" in completed.stderr
 
+    @pytest.mark.platform
     def test_a_child_started_with_lift_cpu_limit_runs_without_the_cpu_cap(self) -> None:
         child = "import resource; print(*resource.getrlimit(resource.RLIMIT_CPU))"
         completed = _run_under_cap(

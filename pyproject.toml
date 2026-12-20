@@ -36,7 +36,10 @@ testpaths = ["tests"]
 python_files = "test_*.py"
 pythonpath = ["src"]
 addopts = ["--color=yes"]
-markers = ["real_rlimit: apply the real resource limits instead of recording them"]
+markers = [
+    "real_rlimit: apply the real resource limits instead of recording them",
+    "platform: calls the real OS behaviour that differs by platform (file locks, resource limits). The macOS CI job runs only these, so mark each new test of this kind.",
+]
 
 [tool.coverage.run]
 branch = true
