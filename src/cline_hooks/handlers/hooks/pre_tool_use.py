@@ -255,6 +255,25 @@ def handle_pre_tool_use(hook: HookInputPreToolUse) -> Outcome:
             fields = fields.model_copy(update={"parameters": parameters})
         outcome = outcome.merge(handler(hook, fields, plugins))
 
+    if outcome.disposition is not Disposition.BLOCK:
+        accepted = _hook_result_outcome(
+            PluginScope.TOOL_ACCEPTED,
+            plugins,
+            hook.stateKey,
+            tool_name,
+            parameters=(
+                hook.preToolUse.parameters
+                if outcome.updated_input is None
+                else rewritten_parameters(tool_name, dict(outcome.updated_input))
+            ),
+            workspace_roots=hook.workspaceRoots,
+            agent_type=hook.agentType,
+            agent_id=hook.agentId,
+            **hook.preToolUse.frontend_kwargs(),
+        )
+        if accepted.disposition is Disposition.BLOCK:
+            outcome = outcome.merge(accepted)
+
     if outcome.disposition is Disposition.BLOCK:
         TaskStateStore().record_block(hook.stateKey, tool_name, outcome.message or "")
     elif not get_protocol().reports_note_delivery:

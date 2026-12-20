@@ -7,18 +7,26 @@ import logging
 from pathlib import Path
 import shlex
 import time
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 from unittest.mock import MagicMock, patch
 
 import git
 import pytest
 
 from cline_hooks._main import _run_hook, main
+from cline_hooks.core.hook.outcome import Disposition, Outcome
 from cline_hooks.core.host.install import binary_names
-from cline_hooks.core.plugin import HookResult, plugins_override
+from cline_hooks.core.plugin import HookResult, HooksPlugin, collect_hook_results, hookimpl, plugins_override
+from cline_hooks.core.protocol import RawPayload
 from cline_hooks.core.vocabulary import CanonicalTool
-from cline_hooks.plugins.checkout_lock import LOCK_TTL_SECONDS, CheckoutLockPlugin, _git_dir_of
-from tests.conftest import UNSUPPORTED_SYNTAX
+from cline_hooks.handlers.commands import CommandRule
+from cline_hooks.handlers.hooks.pre_tool_use import handle_pre_tool_use
+from cline_hooks.plugins.checkout_lock import LOCK_TTL_SECONDS, UNLOCK_COMMAND, CheckoutLockPlugin, _git_dir_of
+from cline_hooks.plugins.command_rules import CommandRulesPlugin
+from tests.conftest import UNSUPPORTED_SYNTAX, CanonicalProtocol
+
+if TYPE_CHECKING:
+    from cline_hooks.core.hook.models import HookInputPreToolUse
 
 COMMIT = "git commit -m x"
 WRITE = "echo hi > a.txt"
@@ -48,11 +56,23 @@ def _fire(hook: str, root: Path, session: str, **kwargs: object) -> HookResult |
     )
 
 
+def _accepted(
+    result: HookResult | None, root: Path, session: str, tool: str, parameters: dict[str, Any]
+) -> HookResult | None:
+    """Return the check's result, or the result of taking the locks once the call is accepted."""
+    if result is not None and result.block:
+        return result
+    taken = _fire("ToolAccepted", root, session, tool_name=tool, parameters=parameters)
+    return taken if taken is not None and taken.block else result
+
+
 def _edit(root: Path, session: str, name: str) -> HookResult | None:
-    return _fire("PreToolUse", root, session, tool_name=CanonicalTool.EDIT, parameters={"path": name})
+    parameters = {"path": name}
+    result = _fire("PreToolUse", root, session, tool_name=CanonicalTool.EDIT, parameters=parameters)
+    return _accepted(result, root, session, CanonicalTool.EDIT, parameters)
 
 
-def _shell(root: Path, session: str, command: str) -> HookResult | None:
+def _check_shell(root: Path, session: str, command: str) -> HookResult | None:
     return _fire(
         "PreShell",
         root,
@@ -61,6 +81,13 @@ def _shell(root: Path, session: str, command: str) -> HookResult | None:
         command=command,
         parameters={"command": command, "timeout": 5},
     )
+
+
+def _shell(root: Path, session: str, command: str) -> HookResult | None:
+    result = _check_shell(root, session, command)
+    if result is not None and result.updated_input is not None:
+        command = str(result.updated_input["command"])
+    return _accepted(result, root, session, CanonicalTool.SHELL, {"command": command})
 
 
 @pytest.mark.parametrize("command", UNSUPPORTED_SYNTAX)
@@ -218,3 +245,117 @@ def test_a_server_that_read_the_metadata_survives_its_removal(primary: Path) -> 
     binary_names()
     with patch("cline_hooks.core.host.install.distribution", side_effect=importlib.metadata.PackageNotFoundError):
         assert _shell(primary, "s1", "echo hi") is None
+
+
+class _Blocker(HooksPlugin):
+    def on_hook(self, hook_name: str, *, logger: logging.Logger, **kwargs: object) -> HookResult | None:
+        return HookResult(block="no")
+
+
+def test_a_call_another_plugin_blocks_takes_no_lock(primary: Path) -> None:
+    result = collect_hook_results(
+        [CheckoutLockPlugin(), _Blocker()],
+        "PreToolUse",
+        task_id="s1",
+        workspace_roots=[str(primary)],
+        tool_name=CanonicalTool.EDIT,
+        parameters={"path": "a.txt"},
+    )
+    assert result.block == "no"
+    assert _edit(primary, "s2", "a.txt") is None
+
+
+def test_a_blocked_compound_command_leaves_no_lock_from_its_earlier_commands(primary: Path) -> None:
+    _shell(primary, "s1", "echo hi > b.txt")
+    result = _shell(primary, "s2", "echo hi > a.txt && echo hi > b.txt")
+    assert result is not None
+    assert result.block
+    assert _edit(primary, "s3", "a.txt") is None
+
+
+class _RulePlugin(HooksPlugin):
+    @hookimpl
+    def command_rules(self) -> list[CommandRule]:
+        return [CommandRule(command="faketool", blocked_flags=frozenset({"--danger"}), message="no")]
+
+
+def _handled(root: Path, session: str, command: str) -> Outcome:
+    payload = {
+        "clineVersion": "1.0.0",
+        "timestamp": "0",
+        "taskId": session,
+        "userId": "u",
+        "workspaceRoots": [str(root)],
+        "hookName": "PreToolUse",
+        "preToolUse": {"toolName": CanonicalTool.SHELL, "parameters": {"command": command}},
+    }
+    hook = CanonicalProtocol().parse(RawPayload.from_stdin(json.dumps(payload)))
+    with plugins_override([CommandRulesPlugin(), _RulePlugin(), CheckoutLockPlugin()]):
+        return cast("Outcome", handle_pre_tool_use(cast("HookInputPreToolUse", hook)))
+
+
+def _accept(root: Path, session: str, command: str) -> HookResult | None:
+    return _fire("ToolAccepted", root, session, tool_name=CanonicalTool.SHELL, parameters={"command": command})
+
+
+def test_a_command_rule_block_takes_no_lock(primary: Path) -> None:
+    outcome = _handled(primary, "s1", "echo hi > a.txt && faketool --danger")
+    assert outcome.disposition is Disposition.BLOCK
+    assert _edit(primary, "s2", "a.txt") is None
+
+
+def test_an_allowed_call_through_the_handler_takes_its_lock(primary: Path) -> None:
+    assert _handled(primary, "s1", WRITE).disposition is not Disposition.BLOCK
+    result = _edit(primary, "s2", "a.txt")
+    assert result is not None
+    assert result.block
+
+
+def test_a_batch_that_loses_a_race_takes_no_lock(primary: Path) -> None:
+    command = "echo hi > a.txt && echo hi > b.txt"
+    assert _check_shell(primary, "s2", command) is None
+    _accept(primary, "s1", "echo hi > b.txt")
+    result = _accept(primary, "s2", command)
+    assert result is not None
+    assert result.block
+    assert _accept(primary, "s3", "echo hi > a.txt") is None
+
+
+def test_writes_before_an_unlock_are_still_checked(primary: Path) -> None:
+    _accept(primary, "s2", "echo hi > a.txt")
+    result = _check_shell(primary, "s1", f"echo hi > a.txt && {UNLOCK_COMMAND}")
+    assert result is not None
+    assert result.block
+
+
+def test_writes_before_an_unlock_are_still_locked(primary: Path) -> None:
+    result = _shell(primary, "s1", f"echo hi > a.txt && {UNLOCK_COMMAND}")
+    assert result is not None
+    assert result.updated_input is not None
+    blocked = _edit(primary, "s2", "a.txt")
+    assert blocked is not None
+    assert blocked.block
+
+
+def _unwritable(monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse(*_: object, **__: object) -> None:
+        raise OSError("lock state is not writable")
+
+    monkeypatch.setattr("cline_hooks.plugins.checkout_lock.updated_json", refuse)
+
+
+def test_a_call_with_nothing_to_lock_needs_no_writable_lock_state(
+    primary: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _unwritable(monkeypatch)
+    outside = tmp_path / "elsewhere" / "a.txt"
+    assert _shell(primary, "s1", "ls -l") is None
+    assert _edit(primary, "s1", str(outside)) is None
+
+
+def test_a_check_needs_no_writable_lock_state(primary: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert _shell(primary, "s2", "echo hi > a.txt") is None
+    _unwritable(monkeypatch)
+    result = _check_shell(primary, "s1", "echo hi > a.txt")
+    assert result is not None
+    assert result.block
