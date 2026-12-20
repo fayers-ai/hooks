@@ -40,7 +40,7 @@
 | src/cline\_hooks/core/shared/specs.py                   |       21 |        1 |        0 |        0 |     95% |        64 |
 | src/cline\_hooks/core/state.py                          |      199 |        4 |       54 |        2 |     98% |195, 277, 281-282 |
 | src/cline\_hooks/core/user\_install.py                  |       25 |        0 |        4 |        0 |    100% |           |
-| src/cline\_hooks/core/vocabulary.py                     |       57 |        0 |        0 |        0 |    100% |           |
+| src/cline\_hooks/core/vocabulary.py                     |       58 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/frontends/\_\_init\_\_.py              |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/frontends/antigravity/\_\_init\_\_.py  |        3 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/frontends/antigravity/install.py       |       21 |        0 |        4 |        0 |    100% |           |
@@ -83,7 +83,7 @@
 | src/cline\_hooks/handlers/hooks/\_\_init\_\_.py         |        0 |        0 |        0 |        0 |    100% |           |
 | src/cline\_hooks/handlers/hooks/post\_tool\_use.py      |       51 |        3 |       14 |        3 |     91% |57, 69, 138 |
 | src/cline\_hooks/handlers/hooks/pre\_compact.py         |       14 |        1 |        2 |        1 |     88% |        22 |
-| src/cline\_hooks/handlers/hooks/pre\_tool\_use.py       |       79 |        7 |       24 |        4 |     89% |119-121, 207, 222, 227-228, 260-\>263 |
+| src/cline\_hooks/handlers/hooks/pre\_tool\_use.py       |       83 |        8 |       28 |        5 |     88% |119-121, 207, 222, 227-228, 275, 279-\>282 |
 | src/cline\_hooks/handlers/hooks/stop.py                 |       56 |        1 |       20 |        1 |     97% |        84 |
 | src/cline\_hooks/handlers/hooks/task\_lifecycle.py      |       88 |        1 |       20 |        2 |     97% |127-\>131, 177 |
 | src/cline\_hooks/handlers/hooks/user\_prompt.py         |       41 |        0 |       12 |        0 |    100% |           |
@@ -104,7 +104,7 @@
 | src/cline\_hooks/plugins/bash\_timeout.py               |       16 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/plugins/build\_redirect.py             |       73 |        5 |       14 |        0 |     94% |43-44, 123-125 |
 | src/cline\_hooks/plugins/build\_tools.py                |       51 |        4 |       16 |        0 |     94% | 30, 60-62 |
-| src/cline\_hooks/plugins/checkout\_lock.py              |      102 |        7 |       36 |        4 |     92% |55-56, 98, 99-\>94, 101, 117-118, 123 |
+| src/cline\_hooks/plugins/checkout\_lock.py              |      118 |        6 |       44 |        3 |     94% |55-56, 118, 119-\>114, 121, 140-141 |
 | src/cline\_hooks/plugins/command\_rules.py              |      228 |        6 |       94 |        5 |     97% |36-\>30, 165, 238, 301, 336-337, 360 |
 | src/cline\_hooks/plugins/context\_usage.py              |      144 |        1 |       48 |        1 |     99% |       300 |
 | src/cline\_hooks/plugins/delegate\_peer\_guard.py       |       26 |        2 |        6 |        0 |     94% |     30-31 |
@@ -158,7 +158,7 @@
 | src/cline\_hooks/state/track/skills.py                  |      109 |        3 |       30 |        1 |     97% |181, 186-187 |
 | src/cline\_hooks/state/track/workspace.py               |       23 |        0 |        4 |        0 |    100% |           |
 | src/cline\_hooks/uninstall.py                           |       60 |        2 |       22 |        2 |     95% |    37, 88 |
-| **TOTAL**                                               | **7724** |  **609** | **2032** |  **124** | **91%** |           |
+| **TOTAL**                                               | **7745** |  **609** | **2044** |  **124** | **91%** |           |
 
 
 ## Setup coverage badge
