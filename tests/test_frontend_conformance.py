@@ -168,6 +168,8 @@ class TestBorrowedShapeFrontends:
         source = FRONTENDS_BY_NAME[_SHAPE_SOURCE[name]]
         for canonical_hook in _fixture_hooks(_fixture_owner(spec)):
             payload = _payload_for(_fixture_owner(spec), canonical_hook)
+            if "tool_name" in (payload.data or {}):
+                continue  # Codex names its own tools, so tool-bearing hooks differ.
             assert source.protocol().parse(payload).model_dump() == spec.protocol().parse(payload).model_dump()
 
 

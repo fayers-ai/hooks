@@ -238,6 +238,8 @@ class TestCoreDiscovery:
         class Unserved(fai_core.Frontend):
             name = "unserved-fake"
             base_path = ".unserved"
+            display_name = "Unserved"
+            rules_label = "AGENTS.md"
 
             def parse_event(self, payload: object) -> HookEvent:
                 assert isinstance(payload, dict)
@@ -271,6 +273,8 @@ class TestCoreDiscovery:
         class Tooled(fai_core.Frontend):
             name = "tooled-fake"
             base_path = ".tooled"
+            display_name = "Tooled"
+            rules_label = "AGENTS.md"
 
             def parse_event(self, payload: object) -> HookEvent:
                 return HookEvent(

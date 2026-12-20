@@ -26,8 +26,8 @@ if TYPE_CHECKING:
 class CodexProtocol(ClaudeCodeHookSpec):
     """Codex hook protocol.
 
-    Codex reuses Claude Code's hook JSON shape and native tool names, except
-    its own ask tool, so it inherits that payload spec: its output channel is
+    Codex reuses Claude Code's hook JSON shape but names its own tools, so it
+    inherits that payload spec and overrides the tool map: its output channel is
     the plain exit-code contract, and its transcript format is undocumented.
     Only the `turn_id` field Codex adds to its turn-scoped events tells a Codex
     payload from a Claude Code one. Events without it, such as `SessionStart`,
@@ -36,8 +36,14 @@ class CodexProtocol(ClaudeCodeHookSpec):
     """
 
     tool_map: ClassVar[Mapping[str, CanonicalTool]] = {
-        **{name: tool for name, tool in ClaudeCodeHookSpec.tool_map.items() if tool is not CanonicalTool.ASK_USER},
+        "Bash": CanonicalTool.SHELL,
+        "exec_command": CanonicalTool.SHELL,
+        "apply_patch": CanonicalTool.EDIT,
+        "spawn_agent": CanonicalTool.SPAWN_AGENT,
+        "send_message": CanonicalTool.SEND_MESSAGE,
         "request_user_input": CanonicalTool.ASK_USER,
+        "update_plan": CanonicalTool.BOOKKEEPING,
+        "tool_search": CanonicalTool.BOOKKEEPING,
     }
 
     @classmethod
