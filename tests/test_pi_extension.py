@@ -35,6 +35,8 @@ def _run_harness(  # ruff: ignore[too-many-parameters]
     executable: bool = True,
     recover_scripts: tuple[str, ...] = (),
     hook_script: str | None = None,
+    path_dirs: tuple[Path, ...] = (),
+    cwd: Path | None = None,
     **constants: int | str,
 ) -> dict[str, Any]:
     """Runs the harness on the template, with each of `constants` (by lowercase name) set in place of its default.
@@ -77,6 +79,8 @@ def _run_harness(  # ruff: ignore[too-many-parameters]
         text=True,
         check=True,
         timeout=60,
+        cwd=cwd,
+        env={**os.environ, "PATH": os.pathsep.join([*map(str, path_dirs), os.environ["PATH"]])},
     )
     return json.loads(completed.stdout)  # type: ignore[no-any-return]
 
@@ -234,9 +238,52 @@ def test_a_failed_session_start_names_the_recover_script_next_to_the_hook(tmp_pa
 
     result = _run_harness(tmp_path, FAILING_START, {"task": "do it"}, recover_scripts=("fake-recover",))
 
-    note = "cline-hook failed at session start (exit 1: ImportError: boom). Run `fake-recover` to repair it."
+    script = tmp_path / "fake-recover"
+    note = f"cline-hook failed at session start (exit 1: ImportError: boom). Run `{script}` to repair it."
     assert result["notified"] == [note]
     assert note in result["queued"]
+
+
+def test_a_failed_session_start_names_a_recover_script_on_path(tmp_path: Path) -> None:
+    bin_dir = tmp_path / "elsewhere"
+    bin_dir.mkdir()
+    _recover_script(bin_dir, "fake-recover")
+
+    result = _run_harness(
+        tmp_path, FAILING_START, {"task": "do it"}, recover_scripts=("fake-recover",), path_dirs=(bin_dir,)
+    )
+
+    assert result["notified"][0].endswith("Run `fake-recover` to repair it.")
+
+
+def test_a_failed_session_start_prefers_the_bare_name_when_the_script_is_also_next_to_the_hook(tmp_path: Path) -> None:
+    bin_dir = tmp_path / "elsewhere"
+    bin_dir.mkdir()
+    _recover_script(bin_dir, "fake-recover")
+    _recover_script(tmp_path, "fake-recover")
+
+    result = _run_harness(
+        tmp_path, FAILING_START, {"task": "do it"}, recover_scripts=("fake-recover",), path_dirs=(bin_dir,)
+    )
+
+    assert result["notified"][0].endswith("Run `fake-recover` to repair it.")
+
+
+def test_a_failed_session_start_ignores_relative_path_entries(tmp_path: Path) -> None:
+    bin_dir = tmp_path / "rel"
+    bin_dir.mkdir()
+    _recover_script(bin_dir, "fake-recover")
+
+    result = _run_harness(
+        tmp_path,
+        FAILING_START,
+        {"task": "do it"},
+        recover_scripts=("fake-recover",),
+        path_dirs=(Path("rel"),),
+        cwd=tmp_path,
+    )
+
+    assert result["notified"] == [f"cline-hook failed at session start (exit 1: ImportError: boom). {REINSTALL}"]
 
 
 def test_a_failed_session_start_ignores_recover_scripts_no_plugin_ships(tmp_path: Path) -> None:
@@ -252,7 +299,7 @@ def test_a_failed_session_start_names_a_windows_recover_script_without_its_exten
 
     result = _run_harness(tmp_path, FAILING_START, {"task": "do it"}, recover_scripts=("fake-recover",))
 
-    assert result["notified"][0].endswith("Run `fake-recover` to repair it.")
+    assert result["notified"][0].endswith(f"Run `{tmp_path / 'fake-recover'}` to repair it.")
 
 
 def test_a_session_start_hook_that_times_out_says_so(tmp_path: Path) -> None:

@@ -2,7 +2,7 @@
 import { execFile, spawn } from "node:child_process";
 import { accessSync, constants as fsConstants } from "node:fs";
 import { lstat } from "node:fs/promises";
-import { dirname, join, resolve as resolvePath } from "node:path";
+import { delimiter, dirname, isAbsolute, join, resolve as resolvePath } from "node:path";
 import type { ExtensionAPI, ExtensionContext, ToolCallEvent, ToolResultEvent } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { type HookOutcome, hookOutcome, isForwarded, serveHook } from "./cline-hooks/server.ts";
@@ -23,21 +23,24 @@ const STATUS_PATH_FIELDS: Record<string, number> = { "1": 8, "2": 9, u: 10, "?":
 const HEAD_HEADER = "# branch.oid ";
 const UNBORN_HEAD = "(initial)";
 
-/** Says how to repair the hook: each known executable recover script next to it, else a reinstall. */
+/** Says how to repair the hook: each known executable recover script next to it or on PATH, else a reinstall. */
 function recoveryHint(): string {
-  const dir = dirname(BINARY);
-  const scripts = RECOVER_SCRIPTS.filter((name) =>
-    SCRIPT_SUFFIXES.some((suffix) => {
-      try {
-        accessSync(join(dir, name + suffix), fsConstants.X_OK);
-        return true;
-      } catch {
-        return false;
-      }
-    }),
-  );
-  return scripts.length
-    ? `Run ${scripts.map((name) => `\`${name}\``).join(" or ")} to repair it.`
+  const pathDirs = (process.env.PATH ?? "").split(delimiter).filter((dir) => isAbsolute(dir));
+  const isExecutable = (file: string) => {
+    try {
+      accessSync(file, fsConstants.X_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const found = (dir: string, name: string) => SCRIPT_SUFFIXES.some((suffix) => isExecutable(join(dir, name + suffix)));
+  const commands = RECOVER_SCRIPTS.flatMap((name) => {
+    if (pathDirs.some((dir) => found(dir, name))) return [name];
+    return found(dirname(BINARY), name) ? [join(dirname(BINARY), name)] : [];
+  });
+  return commands.length
+    ? `Run ${commands.map((command) => `\`${command}\``).join(" or ")} to repair it.`
     : "Reinstall cline-hooks or its plugins, then rerun `cline-hook install pi`, to repair it.";
 }
 
