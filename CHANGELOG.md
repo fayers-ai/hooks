@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.20.1](https://github.com/fayers-ai/hooks/compare/v0.20.0...v0.20.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* allow git range-diff and other read-only git commands in the checkout lock ([#666](https://github.com/fayers-ai/hooks/issues/666)) ([d32585d](https://github.com/fayers-ai/hooks/commit/d32585d3757f108d36bdaf365bfcef7a64e43434))
+* let unlock free a worktree lock and never drop another session's lock ([#668](https://github.com/fayers-ai/hooks/issues/668)) ([ddce036](https://github.com/fayers-ai/hooks/commit/ddce03664148c01619fc2ead8bfc0482d9bd0d32))
+
+#### checkout-lock
+
+* take no lock for a refused tool call ([#673](https://github.com/fayers-ai/hooks/issues/673)) ([1313a1e](https://github.com/fayers-ai/hooks/commit/1313a1e5afa5875e88b4ca5de9a723d091f116f0))
+
+
+### Miscellaneous Chores
+
+#### deps
+
+* update all non-major dependencies ([#672](https://github.com/fayers-ai/hooks/issues/672)) ([2b8e076](https://github.com/fayers-ai/hooks/commit/2b8e076f5d4a8810dd8b1c61b98f92f6fd37654d))
+* update all non-major dependencies ([#678](https://github.com/fayers-ai/hooks/issues/678)) ([ae03ff4](https://github.com/fayers-ai/hooks/commit/ae03ff45f08f13bda6dc903beb2338cdd05069a4))
+
 ## [0.20.0](https://github.com/fayers-ai/hooks/compare/v0.19.0...v0.20.0) (2026-12-19)
 
 
