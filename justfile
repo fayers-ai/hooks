@@ -58,6 +58,9 @@ test *args: _uv
 
 test-cov: (test "--cov")
 
+# The tests marked platform, which call real OS behaviour that differs by platform. The macOS upgrade smoke test runs these.
+test-platform: (test "-m platform")
+
 # Records the Claude Code hook entries before the upgrade smoke test.
 upgrade-seed:
     #!/bin/sh
