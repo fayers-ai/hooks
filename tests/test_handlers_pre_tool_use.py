@@ -826,9 +826,17 @@ class TestAttemptCompletionDirtyTreeGuard:
 @pytest.mark.parametrize(
     ("tool_name", "scopes"),
     [
-        ("mcp__x__y", {CanonicalHook.PRE_TOOL_USE, PluginScope.PRE_MCP_TOOL_USE, PluginScope.TOOL_ALLOWED}),
-        ("codemode", {CanonicalHook.PRE_TOOL_USE, PluginScope.TOOL_ALLOWED}),
-        ("process", {CanonicalHook.PRE_TOOL_USE, PluginScope.TOOL_ALLOWED}),
+        (
+            "mcp__x__y",
+            {
+                CanonicalHook.PRE_TOOL_USE,
+                PluginScope.PRE_MCP_TOOL_USE,
+                PluginScope.TOOL_ALLOWED,
+                PluginScope.TOOL_ACCEPTED,
+            },
+        ),
+        ("codemode", {CanonicalHook.PRE_TOOL_USE, PluginScope.TOOL_ALLOWED, PluginScope.TOOL_ACCEPTED}),
+        ("process", {CanonicalHook.PRE_TOOL_USE, PluginScope.TOOL_ALLOWED, PluginScope.TOOL_ACCEPTED}),
     ],
 )
 def test_pi_tool_calls_reach_plugins_with_a_parent_id(tool_name: str, scopes: set[str], mocker: MockerFixture) -> None:

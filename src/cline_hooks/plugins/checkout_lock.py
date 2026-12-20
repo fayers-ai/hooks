@@ -20,7 +20,7 @@ from cline_hooks.core.shared.checkout_locks import (  # ruff: ignore[unused-impo
     _mid_operation,
     release as release,
 )
-from cline_hooks.core.vocabulary import FILE_EDIT_TOOLS, CanonicalHook, PluginScope
+from cline_hooks.core.vocabulary import FILE_EDIT_TOOLS, CanonicalHook, CanonicalTool, PluginScope
 from cline_hooks.handlers.commands import (
     extract_commands,
     is_read_only_git,
@@ -30,7 +30,7 @@ from cline_hooks.handlers.commands import (
 )
 from cline_hooks.handlers.search_scope import effective_cwd
 from cline_hooks.server import agent_pid
-from cline_hooks.state.files.jsonfile import updated_json
+from cline_hooks.state.files.jsonfile import read_json, updated_json
 
 if TYPE_CHECKING:
     import logging
@@ -57,28 +57,48 @@ def _alive(lock: _Lock, now: float) -> bool:
     return now - lock["at"] < LOCK_TTL_SECONDS
 
 
-def _claim(paths: list[str | None], session: str, *, tree: bool = False) -> str | None:
-    """Return a block message if another session holds a conflicting lock, else take the session's lock."""
+def _claim(claims: list[tuple[list[str | None], bool]], session: str, *, take: bool) -> str | None:
+    """Return a block message if another session holds a conflicting lock, else take the session's locks.
+
+    The check and every lock taken share one state transaction, so a conflict adds no lock.
+    With `take` False, only check for a conflict and leave every lock as it is.
+    """
     now = _clock()
     spec = get_protocol().frontend_spec
     pid = agent_pid() if spec is not None and spec.name in {"pi", "claude-code"} else None
-    for path in paths:
-        if path is None or (git_dir := _git_dir_of(path)) is None or (tree and not Path(path).is_dir()):
-            continue
-        name = _TREE if tree else str(Path(path).resolve())
-        with updated_json(_locks_path(), list[_Lock]()) as locks:
-            mine = (session, git_dir, name)
-            locks[:] = [lock for lock in locks if _alive(lock, now)]
-            locks[:] = [lock for lock in locks if (lock["session"], lock["git_dir"], lock["name"]) != mine]
-            holder = next((lock for lock in locks if _conflicts(lock, git_dir, name, session)), None)
-            if holder is None:
-                locks.append({"git_dir": git_dir, "name": name, "session": session, "at": now, "pid": pid})
+    targets = [
+        (path, git_dir, _TREE if tree else str(Path(path).resolve()))
+        for paths, tree in claims
+        for path in paths
+        if path is not None and (git_dir := _git_dir_of(path)) is not None and not (tree and not Path(path).is_dir())
+    ]
+    if not targets:
+        return None
+    if not take:
+        return _conflict(read_json(_locks_path(), list[_Lock]()), targets, session, now)
+    with updated_json(_locks_path(), list[_Lock]()) as locks:
+        locks[:] = [lock for lock in locks if _alive(lock, now)]
+        if message := _conflict(locks, targets, session, now):
+            return message
+        mine = {(session, git_dir, name) for _, git_dir, name in targets}
+        locks[:] = [lock for lock in locks if (lock["session"], lock["git_dir"], lock["name"]) not in mine]
+        locks.extend(
+            {"git_dir": git_dir, "name": name, "session": session, "at": now, "pid": pid}
+            for git_dir, name in dict.fromkeys((git_dir, name) for _, git_dir, name in targets)
+        )
+    return None
+
+
+def _conflict(locks: list[_Lock], targets: list[tuple[str, str, str]], session: str, now: float) -> str | None:
+    for path, git_dir, name in targets:
+        holder = next((lock for lock in locks if _conflicts(lock, git_dir, name, session) and _alive(lock, now)), None)
         if holder is not None:
             minutes_left = max(1, int((LOCK_TTL_SECONDS - (now - holder["at"])) // 60))
             return (
-                f"Cannot change {path}: {holder['name'] or 'the checkout'} is locked by session {holder['session']}, "
-                f"free in {minutes_left} min. MUST create your own worktree (`git worktree add <path> -b <branch>`) "
-                f"and work there. Run `{UNLOCK_COMMAND} [path]` when you are done with a file."
+                f"Cannot change {path}: {holder['name'] or 'the checkout'} is locked by session "
+                f"{holder['session']}, free in {minutes_left} min. MUST create your own worktree "
+                f"(`git worktree add <path> -b <branch>`) and work there. "
+                f"Run `{UNLOCK_COMMAND} [path]` when you are done with a file."
             )
     return None
 
@@ -101,52 +121,67 @@ def _git_target(words: list[str], base: str) -> tuple[str | None, str | None]:
     return None, directory
 
 
-def _pre_tool_use(kwargs: PreToolUseKwargs) -> HookResult | None:
+def _pre_tool_use(kwargs: PreToolUseKwargs, *, take: bool) -> HookResult | None:
     if kwargs.tool_name not in FILE_EDIT_TOOLS:
         return None
     path = cast("FileEditParameters", parameters_for(kwargs.tool_name, kwargs.parameters)).path
-    message = path and _claim([resolve_target(path, _base(kwargs.workspace_roots))], kwargs.task_id)
+    claims: list[tuple[list[str | None], bool]] = [
+        ([path and resolve_target(path, _base(kwargs.workspace_roots))], False)
+    ]
+    message = _claim(claims, kwargs.task_id, take=take)
     return HookResult(block=message) if message else None
 
 
-def _pre_shell(kwargs: PreShellKwargs) -> HookResult | None:
+def _pre_shell(kwargs: PreShellKwargs, *, take: bool) -> HookResult | None:
     import bashlex.errors  # ruff: ignore[import-outside-top-level]
 
     try:
         commands = extract_commands(parse_command(kwargs.command))
     except (bashlex.errors.ParsingError, NotImplementedError):
         return None
+    claims: list[tuple[list[str | None], bool]] = []
+    rewrite: HookResult | None = None
     for index, command in enumerate(commands):
         base = effective_cwd(commands, index, _base(kwargs.workspace_roots))
         if command.name in binary_names() and command.args[:1] == ["unlock"]:
-            if "--session" in command.words:
-                return None
-            flagged = f"{UNLOCK_COMMAND} --session {shlex.quote(kwargs.task_id)}"
-            return HookResult(
-                updated_input={**kwargs.parameters, "command": kwargs.command.replace(UNLOCK_COMMAND, flagged, 1)},
-                fallback_notes=[f"MUST run `{flagged} [path]` so the unlock names your session."],
-            )
-        message = _claim(written_paths(command, base), kwargs.task_id)
-        if message is None and command.name == "git" and not is_read_only_git(command):
+            if "--session" not in command.words:
+                flagged = f"{UNLOCK_COMMAND} --session {shlex.quote(kwargs.task_id)}"
+                rewrite = HookResult(
+                    updated_input={**kwargs.parameters, "command": kwargs.command.replace(UNLOCK_COMMAND, flagged, 1)},
+                    fallback_notes=[f"MUST run `{flagged} [path]` so the unlock names your session."],
+                )
+            break
+        claims.append((written_paths(command, base), False))
+        if command.name == "git" and not is_read_only_git(command):
             subcommand, directory = _git_target(command.words, base)
             if subcommand is not None and subcommand not in TREE_NEUTRAL_GIT:
-                message = _claim([directory], kwargs.task_id, tree=True)
-        if message:
-            return HookResult(block=message)
-    return None
+                claims.append(([directory], True))
+    if message := _claim(claims, kwargs.task_id, take=take):
+        return HookResult(block=message)
+    return None if take else rewrite
 
 
 class CheckoutLockPlugin(HooksPlugin):
     """Bundled plugin giving each file and git working tree a single editing session."""
 
     fails_closed = True
+    runs_last = True
 
     def on_hook(self, hook_name: str, *, logger: logging.Logger, **kwargs: object) -> HookResult | None:
         """Return a block for an edit or git command on another session's lock, and release locks as sessions end."""
         if hook_name == CanonicalHook.PRE_TOOL_USE:
-            return _pre_tool_use(PreToolUseKwargs.build(kwargs))
+            return _pre_tool_use(PreToolUseKwargs.build(kwargs), take=False)
         if hook_name == PluginScope.PRE_SHELL:
-            return _pre_shell(PreShellKwargs.build(kwargs))
+            return _pre_shell(PreShellKwargs.build(kwargs), take=False)
+        if hook_name == PluginScope.TOOL_ACCEPTED:
+            accepted = PreToolUseKwargs.build(kwargs)
+            if accepted.tool_name in FILE_EDIT_TOOLS:
+                return _pre_tool_use(accepted, take=True)
+            if accepted.tool_name == CanonicalTool.SHELL:
+                return _pre_shell(
+                    PreShellKwargs.build({**kwargs, "command": accepted.parameters.get("command", "")}), take=True
+                )
+            return None
         ends_turn = hook_name == CanonicalHook.AGENT_IDLE or (
             hook_name == CanonicalHook.STOP and CanonicalHook.AGENT_IDLE not in get_protocol().supported_hooks
         )

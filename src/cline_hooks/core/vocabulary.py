@@ -50,6 +50,7 @@ class PluginScope(StrEnum):
     PRE_MCP_TOOL_USE = "PreMcpToolUse"
     ATTEMPT_COMPLETION = "AttemptCompletion"
     PRE_SHELL = "PreShell"
+    TOOL_ACCEPTED = "ToolAccepted"
     TOOL_ALLOWED = "ToolAllowed"
     TRACK_TOOL_USE = "TrackToolUse"
     TOOL_FAILED = "ToolFailed"
@@ -75,5 +76,10 @@ PLAN_EXIT_TOOLS = frozenset({CanonicalTool.PLAN_EXIT, CanonicalTool.PLAN_MODE_RE
 KNOWN_TOOLS = frozenset(CanonicalTool) - BOOKKEEPING_TOOLS
 
 NO_RESET_TASK_START_SOURCES = frozenset({TaskSource.RESUME, TaskSource.COMPACT})
-PRE_TOOL_HOOKS = frozenset({CanonicalHook.PRE_TOOL_USE, PluginScope.PRE_SHELL, PluginScope.PRE_MCP_TOOL_USE})
+PRE_TOOL_HOOKS = frozenset({
+    CanonicalHook.PRE_TOOL_USE,
+    PluginScope.PRE_SHELL,
+    PluginScope.PRE_MCP_TOOL_USE,
+    PluginScope.TOOL_ACCEPTED,
+})
 DISABLE_PLUGIN = "cline-hook plugins --disable"
