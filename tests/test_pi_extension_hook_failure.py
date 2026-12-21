@@ -7,15 +7,16 @@ from tests import test_pi_extension as harness
 
 pytestmark = harness.pytestmark
 
-PROBLEM = "cline-hook failed before this {} call (exit 1: AttributeError: boom), so its guards did not check it. "
+PROBLEM = "fai-hooks failed before this {} call (exit 1: AttributeError: boom), so its guards did not check it. "
 HOOK = "*'\"tool_call\"'*) echo 'AttributeError: boom' >&2; exit 1;;"
 REPAIRS = [
     "fix-recover --all",
+    "fai-hooks install pi",
     "cline-hook install pi",
     "uv tool install --force cline-hooks",
     'uv tool install "git+https://github.com/fayers-ai/hooks.git"',
 ]
-SHELL = ["git push", *REPAIRS, "cline-hook install pi && git push"]
+SHELL = ["git push", *REPAIRS, "fai-hooks install pi && git push", "cline-hook install pi && git push"]
 CALLS = [*(("bash", cmd) for cmd in SHELL), ("codemode", "")]
 EVENTS = ("tool_call", "tool_result")
 
@@ -27,7 +28,7 @@ def test_a_failed_hook_blocks_any_call_but_a_repair(tmp_path: Path) -> None:
     results = harness._run_harness(tmp_path, HOOK, {}, str(steps_file), recover_scripts=recover)["results"]
     reason = f"{PROBLEM}It did not run. {harness.REINSTALL}"
     bash, codemode = ({"block": True, "reason": reason.format(tool)} for tool in ("bash", "codemode"))
-    assert results == [bash, None, *[None] * 2 * len(REPAIRS), bash, None, codemode, None]
+    assert results == [bash, None, *[None] * 2 * len(REPAIRS), bash, None, bash, None, codemode, None]
 
 
 def test_each_call_in_a_parallel_batch_gets_its_own_guard_decision(tmp_path: Path) -> None:
@@ -48,7 +49,7 @@ def test_each_call_in_a_parallel_batch_gets_its_own_guard_decision(tmp_path: Pat
         "results"
     ]
     seconds = harness.TEST_HOOK_TIMEOUT_MS / 1000
-    hung = f"cline-hook failed before this hung call (timed out after {seconds}s), so its guards did not check it. "
+    hung = f"fai-hooks failed before this hung call (timed out after {seconds}s), so its guards did not check it. "
     failed = PROBLEM.format("failed")
     assert results == [
         None,

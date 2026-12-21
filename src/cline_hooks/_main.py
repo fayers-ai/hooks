@@ -256,7 +256,7 @@ def _plugins_command(parser: argparse.ArgumentParser, args: argparse.Namespace) 
         names |= disabled_plugins.disabled_plugins().keys()
     name = next((name for name in names if name.lower() == requested.lower()), None)
     if name is None:
-        parser.error(f"unknown plugin: {requested}. Run `cline-hook plugins` to list them.")
+        parser.error(f"unknown plugin: {requested}. Run `fai-hooks plugins` to list them.")
     elif args.disable:
         disabled_plugins.disable(name, args.reason)
     else:
