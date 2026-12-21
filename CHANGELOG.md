@@ -5,7 +5,9 @@
 
 ### Bug Fixes
 
-* **pi:** name a recover script found on PATH in the hook failure hint ([#682](https://github.com/fayers-ai/hooks/issues/682)) ([b07cf0d](https://github.com/fayers-ai/hooks/commit/b07cf0d2ea55466a29bd886df930a459912d9615))
+#### pi
+
+* name a recover script found on PATH in the hook failure hint ([#682](https://github.com/fayers-ai/hooks/issues/682)) ([b07cf0d](https://github.com/fayers-ai/hooks/commit/b07cf0d2ea55466a29bd886df930a459912d9615))
 
 ## [0.20.1](https://github.com/fayers-ai/hooks/compare/v0.20.0...v0.20.1) (2026-12-20)
 
