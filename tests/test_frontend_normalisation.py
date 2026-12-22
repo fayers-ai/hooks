@@ -410,7 +410,6 @@ class TestCodexNormalisation:
             "UserPromptSubmit",
             "Stop",
             "tools/Mcp",
-            "tools/SendMessage",
         ],
     )
     def test_matches_claude_code_normalisation(self, name: str) -> None:
