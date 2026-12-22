@@ -293,8 +293,10 @@ def serve() -> int:
         Handlers(_peer_uid, _child, _CHILD_DEADLINE_SECONDS),
     )
     try:
-        import cline_hooks._main  # ruff: ignore[import-outside-top-level, unused-import]
+        from cline_hooks import _main  # ruff: ignore[import-outside-top-level]
 
+        _main._configure_logging()  # ruff: ignore[private-member-access]
+        logger.info("Started the hook server pid=%d socket=%s", os.getpid(), socket_path)
         server.run()
     finally:
         server.shutdown()

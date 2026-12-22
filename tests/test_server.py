@@ -642,3 +642,12 @@ def test_a_served_call_logs_its_total_and_handler_time_and_timings_prints_them(s
     frontend = _FIXTURES[0].stem
     line = next(line for line in completed.stdout.splitlines() if line.startswith(frontend))
     assert re.fullmatch(rf"{frontend} +n=2 +total p50=[\d.]+ p99=[\d.]+ ms +handler p50=[\d.]+ p99=[\d.]+ ms", line)
+
+
+def test_the_server_logs_its_pid_and_socket_path_when_it_starts(server: Server) -> None:
+    server.start()
+    log_file = server.home / "llm-prompts" / "cline-hooks" / "state" / "cline-hooks.log"
+    wait_for(lambda: log_file.exists() and "Started the hook server" in log_file.read_text())
+
+    assert server.process is not None
+    assert f"Started the hook server pid={server.process.pid} socket={server.socket_path}" in log_file.read_text()
