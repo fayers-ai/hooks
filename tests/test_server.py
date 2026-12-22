@@ -387,6 +387,41 @@ def _patch_hook(body: str) -> str:
     )
 
 
+def test_a_request_that_fails_after_the_code_changed_gets_retry_and_the_server_stops(
+    server: Server, tmp_path: Path
+) -> None:
+    record = tmp_path / "site" / "dist-info" / "RECORD"
+    record.parent.mkdir(parents=True)
+    record.write_text("")
+    prelude = (
+        "import cline_hooks.hook_server.loop as loop\n"
+        f"loop.fingerprint_files = lambda: ('1', [__import__('pathlib').Path({str(record)!r})])\n"
+    )
+    server.start(
+        prelude=prelude
+        + _patch_hook(
+            f"open({str(record)!r}, 'a').write('x')\nos.utime({str(record)!r}, (1, 1))\nraise RuntimeError('boom')\n"
+        )
+    )
+
+    first, reply = request(server.socket_path, _allow_stdin(), server.env, tmp_path)
+
+    assert first == _ACK
+    assert reply is not None
+    assert reply["retry"] is True
+    assert server.process is not None
+    assert server.process.wait(timeout=_START_SECONDS) == 0
+
+
+def test_a_hook_that_raises_logs_its_traceback(server: Server, tmp_path: Path) -> None:
+    server.start(prelude=_patch_hook("raise RuntimeError('boom')\n"))
+
+    request(server.socket_path, _allow_stdin(), server.env, tmp_path)
+
+    logs = "".join(path.read_text() for path in server.home.rglob("*.log"))
+    assert "RuntimeError: boom" in logs
+
+
 def test_a_child_that_exits_without_a_reply_gives_eof_after_the_ack_at_once(server: Server, tmp_path: Path) -> None:
     server.start(prelude=_patch_hook("os._exit(1)\n"))
     started = time.monotonic()
