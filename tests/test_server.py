@@ -31,7 +31,6 @@ _START_SECONDS = 10
 _ACK = b"A"
 _RETRY = b"R"
 _GO = b"G"
-_RANDOM_PLUGINS_OFF = {"NudgesPlugin": {"reason": "adds reminders at random", "at": "2026-01-01T00:00:00+00:00"}}
 _TIMESTAMP = re.compile(r"^\S+ |\b\d{10}\.\d+\b", re.MULTILINE)
 _SERVED = re.compile(r"^INFO hooks\.server\[.*$\n", re.MULTILINE)
 _NOW = re.compile(r"TIME: \w{3} \d\d \w{3} \d{4} \d\d:\d\d \S+\.")
@@ -166,7 +165,6 @@ def test_a_served_call_answers_and_writes_state_as_the_in_process_call_does(
         shutil.rmtree(client_home, ignore_errors=True)
         state = client_home / "llm-prompts" / "cline-hooks" / "state"
         state.mkdir(parents=True)
-        (state / "disabled_plugins.json").write_text(json.dumps(_RANDOM_PLUGINS_OFF), encoding="utf-8")
         completed = hook_call(stdin, {**env, "CLINE_HOOKS_SERVER": switch}, tmp_path)
         stdout = _NOW.sub("TIME: <now>.", completed.stdout)
         results.append((completed.returncode, stdout, completed.stderr, state_files(client_home)))

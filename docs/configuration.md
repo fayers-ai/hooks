@@ -21,12 +21,10 @@ Other environment variables:
 | Variable | Effect |
 |----------|--------|
 | `LLM_PROMPTS_HOME` | Replaces the XDG folders with one root shared with llm-prompts and mcp-memory, one folder per tool and kind. |
-| `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` | Any non-empty value turns on the delegation nudges. |
 | `PI_CODING_AGENT_DIR` | Pi's agent directory for `install pi`. |
 | `PI_CONTEXT_WORKTREE` | Set by pi-context for a writer delegate. The pi frontend sends it as the payload's `cwd`. |
 | `PI_CONTEXT_CHILD`, `PI_CONTEXT_FORK_MODE` | Set by pi-context for a delegate. With both set and the mode `warm` or `from`, the session gets no git context note at start and no TIME note per prompt. |
 | `CLINE_HOOKS_MODEL_CALL` | Set by cline-hooks in the `model_command` child. `cline-hook` exits 0 at once with no output while it is set, so a nested assistant does not run hooks again. |
-| `HERDR_PANE_ID` | The session's Herdr pane, read by the handoff acknowledgement plugin. |
 
 ## Commands
 

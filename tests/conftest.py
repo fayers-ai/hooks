@@ -290,7 +290,6 @@ def isolate_state_files(mocker: MockerFixture, tmp_path: Path, monkeypatch: pyte
     load_settings.cache_clear()
     mocker.patch.dict(state_store_module._pending, clear=True)
     mocker.patch.object(core_state_module, "_context", core_state_module._HookContext())
-    mocker.patch.dict(os.environ, {"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": ""})
     set_protocol(CanonicalProtocol())
     yield
     get_data_dir.cache_clear()
