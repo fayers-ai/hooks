@@ -2,6 +2,7 @@
 
 Rules for changing this repo. The README and `docs/` are for users.
 Rules shared by every repo, such as commits, PRs and Copilot review, are in [.github/AGENTS.shared.md](.github/AGENTS.shared.md).
+MUST read the [fai design principles](https://github.com/fayers-ai/prompts/blob/main/docs/design/fai/README.md) and the [ADRs](https://github.com/fayers-ai/prompts/tree/main/docs/design/fai/adr) that apply before changing code.
 
 ## Build and test
 
