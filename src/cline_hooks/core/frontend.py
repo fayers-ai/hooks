@@ -35,7 +35,7 @@ class FrontendSpec:
     """Everything cline-hooks needs to know about one supported frontend.
 
     Attributes:
-        name: CLI slug for `cline-hook install <name>`, and fixture file stem.
+        name: CLI slug for `fai-hooks install <name>`, and fixture file stem.
         display_name: Human-readable name, used in generated docs.
         protocol: The frontend's Protocol class.
         installer: How to install it, or None where it has no install step.
@@ -100,7 +100,7 @@ def frontend(  # ruff: ignore[too-many-parameters]
     """Register the decorated Protocol class as a supported frontend.
 
     Args:
-        name: CLI slug for `cline-hook install <name>`, and fixture file stem.
+        name: CLI slug for `fai-hooks install <name>`, and fixture file stem.
         display_name: Human-readable name, used in generated docs.
         installer: How to install it, or None where it has no install step.
         detect_priority: `EXACT_MATCH` where detection reads an exact signal,

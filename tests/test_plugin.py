@@ -1,16 +1,12 @@
 from __future__ import annotations
 
-import importlib
-import importlib.metadata
 import logging
-import sys
 from typing import TYPE_CHECKING, cast
 
 import pytest
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
-    from pathlib import Path
 
 from cline_hooks.core.plugin import (
     AgentInfo,
@@ -22,8 +18,6 @@ from cline_hooks.core.plugin import (
     is_subagent,
     load_plugins,
 )
-import cline_hooks.plugins as plugins_pkg
-from cline_hooks.plugins.command_rules import CommandRulesPlugin
 
 
 class TestHooksPluginDefaults:
@@ -264,11 +258,6 @@ class TestLoadPlugins:
         plugins = load_plugins()
         assert isinstance(plugins, list)
 
-    def test_includes_command_rules_plugin(self) -> None:
-        _plugin_cache._loaded = None
-        plugins = load_plugins()
-        assert any(isinstance(p, CommandRulesPlugin) for p in plugins)
-
     def test_result_is_cached(self) -> None:
         _plugin_cache._loaded = None
         first = load_plugins()
@@ -279,31 +268,3 @@ class TestLoadPlugins:
         _plugin_cache._loaded = None
         plugins = load_plugins()
         assert plugins is not None
-
-    def test_subclass_visible_in_two_bundled_modules_loaded_once(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        origin_name = "cline_hooks.plugins.temp_origin_plugin"
-        reexport_name = "cline_hooks.plugins.temp_reexport_plugin"
-        (tmp_path / "temp_origin_plugin.py").write_text(
-            "from cline_hooks.core.plugin import HooksPlugin\n\n\nclass FakePlugin(HooksPlugin):\n    pass\n"
-        )
-        (tmp_path / "temp_reexport_plugin.py").write_text(
-            'from cline_hooks.plugins.temp_origin_plugin import FakePlugin\n\n__all__ = ["FakePlugin"]\n'
-        )
-
-        def fake_entry_points(
-            **_kwargs: object,
-        ) -> tuple[importlib.metadata.EntryPoint, ...]:
-            return ()
-
-        monkeypatch.setattr(plugins_pkg, "__path__", [*plugins_pkg.__path__, str(tmp_path)])
-        monkeypatch.setattr(importlib.metadata, "entry_points", fake_entry_points)
-
-        try:
-            plugins = load_plugins()
-            origin_module = importlib.import_module(origin_name)
-            assert sum(isinstance(p, origin_module.FakePlugin) for p in plugins) == 1
-        finally:
-            sys.modules.pop(origin_name, None)
-            sys.modules.pop(reexport_name, None)

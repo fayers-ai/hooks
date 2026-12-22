@@ -26,11 +26,10 @@ from cline_hooks.core.host.cli import build_parser
 from cline_hooks.core.host.frontends import FRONTENDS, FRONTENDS_BY_NAME
 from cline_hooks.core.host.install import binary_names
 from cline_hooks.core.plugin import HookResult, HooksPlugin, collect_contributions, collect_hook_results, hookimpl
+from cline_hooks.core.shared.specs import CommandRulesSpec
 import cline_hooks.core.state as core_state_module
 from cline_hooks.core.vocabulary import CanonicalHook
 from cline_hooks.handlers.commands import CommandRule
-from cline_hooks.plugins.command_rules import CommandRulesPlugin
-from cline_hooks.plugins.tracking import TrackingPlugin
 from cline_hooks.settings import _DEFAULT_MAX_MEMORY_MB
 import cline_hooks.state.files.disabled_plugins as disabled_plugins_module
 from cline_hooks.state.store import session_counts
@@ -477,6 +476,10 @@ class Talker(HooksPlugin):
         return HookResult(notes=[f"talker saw {hook_name}"])
 
 
+class RulesOwner(HooksPlugin):
+    hookspecs = CommandRulesSpec
+
+
 class ElsewhereTalker(Talker):
     def applies(self, workspace_roots: list[str]) -> bool:
         return workspace_roots != ["/repo"]
@@ -540,7 +543,7 @@ class TestPluginToggles:
     def test_a_hook_run_from_stdin_skips_a_plugin_that_does_not_apply_to_its_workspace(
         self, use_plugins: Callable[..., None]
     ) -> None:
-        use_plugins(CommandRulesPlugin(), ElsewhereTalker())
+        use_plugins(RulesOwner(), ElsewhereTalker())
 
         def outputs(roots: list[str]) -> str:
             shell = [{"toolName": "execute_command", "parameters": {"command": c}} for c in ("ls", "faketool")]
@@ -716,27 +719,6 @@ class TestSessionCounts:
         })
 
         assert session_counts("task-1")["commands"] == expected
-
-    def test_counts_each_skill_load_and_subagent_type(self, use_plugins: Callable[..., None]) -> None:
-        use_plugins(TrackingPlugin())
-        calls = [
-            ("use_skill", {"skill": "git-usage"}),
-            ("use_skill", {"skill": "git-usage"}),
-            ("spawn_agent", {"prompt": "look", "subagent_type": "Explore"}),
-            ("spawn_agent", {"prompt": "look"}),
-        ]
-
-        for tool_name, parameters in calls:
-            _run({
-                "hookName": "PostToolUse",
-                "taskId": "task-1",
-                "workspaceRoots": [],
-                "postToolUse": {"toolName": tool_name, "parameters": parameters, "success": True, "executionTimeMs": 0},
-            })
-
-        counts = session_counts("task-1")
-        assert counts["skills"] == {"git-usage": 2}
-        assert counts["agents"] == {"Explore": 1, "spawn_agent": 1}
 
     def test_sums_the_counts_of_the_sessions_subagents(self, use_plugins: Callable[..., None]) -> None:
         use_plugins(Talker())

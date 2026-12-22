@@ -9,7 +9,7 @@ MUST read the [fai design principles](https://github.com/fayers-ai/prompts/blob/
 - `uv sync` installs the dev environment.
 - `just` runs lint, type-check and tests. Run it before every commit. CI runs the same checks on every push and PR.
 - `just --list` lists the other recipes, and the `justfile` shows what each runs.
-- `tests/test_readme_matrix.py` fails when the hook matrix in `docs/frontends.md` or the extension point table in `docs/plugins.md` differs from the one built from the code. After a code change, update the table between the markers to match.
+- `tests/test_readme_matrix.py` fails when the hook matrix in `docs/frontends.md` differs from the one built from the code. After a code change, update the table between the markers to match.
 
 ## Frontends
 

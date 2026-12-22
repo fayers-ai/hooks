@@ -10,6 +10,7 @@ import signal
 import sys
 import time
 from typing import TYPE_CHECKING, NoReturn
+import warnings
 
 from cline_hooks.config import get_max_memory_mb
 from cline_hooks.core.frontend import select_protocol
@@ -18,6 +19,7 @@ from cline_hooks.core.hook.response import allow, emit
 from cline_hooks.core.host.cli import build_parser
 from cline_hooks.core.plugin import workspace
 from cline_hooks.core.protocol import Protocol, RawPayload, exit_allow, set_protocol
+from cline_hooks.core.shared.legacy import LegacyImportWarning
 from cline_hooks.core.state import set_hook_context
 import cline_hooks.handlers.hooks.post_tool_use  # ruff: ignore[unused-import]
 import cline_hooks.handlers.hooks.pre_compact  # ruff: ignore[unused-import]
@@ -176,6 +178,7 @@ def _parse_hook(payload: RawPayload) -> tuple[Protocol, HookInput]:
 
 def _run_hook() -> NoReturn:
     """Read hook input from stdin, dispatch it, and write the session counts it gathered."""
+    warnings.filterwarnings("ignore", category=LegacyImportWarning)
     try:
         _dispatch_hook()
     finally:
@@ -256,7 +259,7 @@ def _plugins_command(parser: argparse.ArgumentParser, args: argparse.Namespace) 
         names |= disabled_plugins.disabled_plugins().keys()
     name = next((name for name in names if name.lower() == requested.lower()), None)
     if name is None:
-        parser.error(f"unknown plugin: {requested}. Run `cline-hook plugins` to list them.")
+        parser.error(f"unknown plugin: {requested}. Run `fai-hooks plugins` to list them.")
     elif args.disable:
         disabled_plugins.disable(name, args.reason)
     else:

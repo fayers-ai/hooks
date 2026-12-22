@@ -1,8 +1,11 @@
-"""Shared helpers for handoff-style nudges: the agent-team clause, and is_pi() for pi's compact wording."""
+"""Deprecated handoff nudge helpers: the agent-team clause and the pi check."""
 
 from __future__ import annotations
 
+from fai_core.definitions.ai.frontends.pi import Pi
+
 from cline_hooks.core.protocol import get_protocol
+from cline_hooks.core.shared.legacy import warn_legacy
 from cline_hooks.state.track.agents import has_agent_use
 
 _TEAM_ACTIVE_CLAUSE = (
@@ -15,10 +18,15 @@ _PI_TEAM_ACTIVE_CLAUSE = (
 )
 
 
+def _is_pi() -> bool:
+    spec = get_protocol().frontend_spec
+    return spec is not None and spec.name == Pi.name
+
+
 def is_pi() -> bool:
     """Return whether the active frontend is pi, which compacts in place of handing off."""
-    spec = get_protocol().frontend_spec
-    return spec is not None and spec.name == "pi"
+    warn_legacy(f"{__name__}.is_pi")
+    return _is_pi()
 
 
 def with_team_clause(note: str, task_id: str) -> str:
@@ -31,7 +39,8 @@ def with_team_clause(note: str, task_id: str) -> str:
     Returns:
         The note, with the team clause appended when an agent team is active.
     """
+    warn_legacy(f"{__name__}.with_team_clause")
     if has_agent_use(task_id):
-        clause = _PI_TEAM_ACTIVE_CLAUSE if is_pi() else _TEAM_ACTIVE_CLAUSE
+        clause = _PI_TEAM_ACTIVE_CLAUSE if _is_pi() else _TEAM_ACTIVE_CLAUSE
         return f"{note}\n\n{clause}"
     return note

@@ -4,6 +4,7 @@ import pytest
 
 from cline_hooks.core.frontend import select_protocol
 from cline_hooks.core.protocol import RawPayload
+from cline_hooks.core.vocabulary import MESSAGE_TOOLS
 from cline_hooks.frontends.claude_code.protocol import ClaudeCodeProtocol
 from cline_hooks.frontends.codex.protocol import CodexProtocol
 
@@ -14,6 +15,15 @@ def _payload(data: dict[str, object], env: dict[str, str] | None = None) -> RawP
 
 def _codex_stop() -> dict[str, object]:
     return {"hook_event_name": "Stop", "session_id": "s1", "turn_id": "t1", "stop_hook_active": False}
+
+
+def test_send_input_parses_as_the_message_tool() -> None:
+    call = {"tool_name": "send_input", "tool_input": {"message": "hi"}}
+    data = {**_codex_stop(), "hook_event_name": "PreToolUse", **call}
+
+    hook = CodexProtocol().parse(_payload(data))
+
+    assert hook.preToolUse.toolName in MESSAGE_TOOLS  # type: ignore[attr-defined]
 
 
 class TestDetection:

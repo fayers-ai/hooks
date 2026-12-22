@@ -237,6 +237,8 @@ class TestCoreDiscovery:
 
         class Unserved(fai_core.Frontend):
             name = "unserved-fake"
+            display_name = "Unserved"
+            rules_label = "RULES.md"
             base_path = ".unserved"
 
             def parse_event(self, payload: object) -> HookEvent:
@@ -270,6 +272,8 @@ class TestCoreDiscovery:
 
         class Tooled(fai_core.Frontend):
             name = "tooled-fake"
+            display_name = "Tooled"
+            rules_label = "RULES.md"
             base_path = ".tooled"
 
             def parse_event(self, payload: object) -> HookEvent:

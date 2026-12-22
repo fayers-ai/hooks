@@ -68,6 +68,29 @@ class CanonicalProtocol(Protocol):
 
 CanonicalProtocol.frontend_spec = FrontendSpec(name="canonical", display_name="Canonical", protocol=CanonicalProtocol)
 
+BASE_PAYLOAD = {
+    "clineVersion": "1.0.0",
+    "timestamp": "0",
+    "taskId": "task-1",
+    "userId": "user-1",
+    "workspaceRoots": [],
+}
+
+
+def parse_data(raw: str) -> HookInput:
+    """Parse a payload already in the canonical shape.
+
+    Returns:
+        The parsed hook input.
+    """
+    return CanonicalProtocol().parse(RawPayload.from_stdin(raw))
+
+
+def assert_subagent_state_key(captured: Mapping[str, object]) -> None:
+    """Assert that a plugin got agent-7's own state key."""
+    assert captured.get("task_id") == "task-1:agent-7"
+    assert captured.get("agent_id") == "agent-7"
+
 
 @dataclass
 class StubTranscript(TranscriptReader):
@@ -290,7 +313,6 @@ def isolate_state_files(mocker: MockerFixture, tmp_path: Path, monkeypatch: pyte
     load_settings.cache_clear()
     mocker.patch.dict(state_store_module._pending, clear=True)
     mocker.patch.object(core_state_module, "_context", core_state_module._HookContext())
-    mocker.patch.dict(os.environ, {"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": ""})
     set_protocol(CanonicalProtocol())
     yield
     get_data_dir.cache_clear()

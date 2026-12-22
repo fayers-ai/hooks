@@ -40,7 +40,7 @@ class Installer(ABC):
     """Installs cline-hooks entry points for one frontend.
 
     Attributes:
-        help: Help text for this frontend's `cline-hook install` subcommand.
+        help: Help text for this frontend's `fai-hooks install` subcommand.
         argument: The subcommand's positional argument, if it takes one.
     """
 

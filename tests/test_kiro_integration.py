@@ -69,25 +69,6 @@ class TestDispatch:
 
 
 class TestEndToEndKiro:
-    def test_pre_tool_use_block_rm_rf(self) -> None:
-        """Kiro preToolUse with rm -rf should exit 2 with error on stderr."""
-        data = json.dumps({
-            "hook_event_name": "preToolUse",
-            "cwd": "/tmp/test",
-            "tool_name": "shell",
-            "tool_input": {"command": "rm -rf /tmp/test"},
-        })
-        result = subprocess.run(
-            [sys.executable, "-m", "cline_hooks"],
-            input=data,
-            capture_output=True,
-            text=True,
-            check=False,
-            env=_KIRO_ENV,
-        )
-        assert result.returncode == 2
-        assert "rm -f is not allowed" in result.stderr
-
     def test_pre_tool_use_allow_safe_command(self) -> None:
         """Kiro preToolUse with safe command should exit 0."""
         data = json.dumps({

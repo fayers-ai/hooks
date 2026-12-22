@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import os
 
+from cline_hooks.core.shared.legacy import warn_legacy
+
 
 def agent_teams_enabled() -> bool:
-    """Return whether agent teams are enabled for this session.
+    """Return whether agent teams are enabled for this session. Deprecated.
 
     Read from CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS, which the harness gates on
     presence rather than value, so any non-empty value counts as enabled.
     """
+    warn_legacy(f"{__name__}.agent_teams_enabled")
     return bool(os.environ.get("CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS", ""))
 
 
