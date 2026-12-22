@@ -807,6 +807,13 @@ class TestMemoryReminderGate:
         result = _run(_make_hook("use_skill", parameters={"skill": "session-end"}))
         assert "No memory writes" in str((result or {}).get("contextModification", ""))
 
+    def test_an_edit_observation_write_clears_the_session_end_warning(self, use_plugins: Callable[..., None]) -> None:
+        use_plugins(NudgesPlugin(), PersistencePlugin(), TrackingPlugin())
+        mark_edited("task-1")
+        _run(_make_hook("use_mcp_tool", parameters={"server_name": "memory", "tool_name": "edit_observation"}))
+        result = _run(_make_hook("use_skill", parameters={"skill": "session-end"}))
+        assert "No memory writes" not in str((result or {}).get("contextModification", ""))
+
     def test_failed_memory_call_does_not_mark_memory_up(self, use_plugins: Callable[..., None]) -> None:
         use_plugins(NudgesPlugin(), PersistencePlugin(), TrackingPlugin())
         mark_edited("task-1")
