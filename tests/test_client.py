@@ -144,6 +144,34 @@ def test_a_server_that_answers_retry_twice_runs_the_event_in_process(client: Cli
     assert _outcome(result) == _outcome(expected)
 
 
+def test_a_server_that_answers_retry_after_the_ack_gets_the_event_run_again(client: Client, tmp_path: Path) -> None:
+    stdin = _stdin("Stop")
+    expected = client.in_process(stdin, tmp_path, CLINE_HOOKS_DATA_DIR=str(tmp_path / "in-process"))
+    marker = tmp_path / "second-request"
+    client.start(
+        prelude=f"""
+        from cline_hooks import server
+        MARKER = {str(marker)!r}
+        original = server._answer
+        import os
+        def _answer(conn, _server):
+            if os.path.exists(MARKER + ".first"):
+                open(MARKER, "w").close()
+                return original(conn, _server)
+            open(MARKER + ".first", "w").close()
+            conn.sendall(server.ACK)
+            server._retry_reply(conn)
+            return None
+        server._answer = _answer
+        """
+    )
+
+    result = client.hook(stdin, tmp_path, CLINE_HOOKS_DATA_DIR=str(tmp_path / "served"))
+
+    assert _outcome(result) == _outcome(expected)
+    assert marker.exists()
+
+
 def test_a_child_that_dies_after_the_ack_allows_with_a_warning(client: Client, tmp_path: Path) -> None:
     client.start(
         prelude="""

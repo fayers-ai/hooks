@@ -51,6 +51,7 @@ from cline_hooks.hook_server.wire import (
     _exit_code,
     _read_request,
     _reply,
+    _retry_reply,
 )
 from cline_hooks.state.paths import RUN
 from cline_hooks.state.tool_paths import tool_dir
@@ -132,8 +133,9 @@ def _run_request(request: dict[str, Any]) -> int:
         _main._run_hook()  # ruff: ignore[private-member-access]
     except SystemExit as error:
         code = _exit_code(error)
-    except BaseException:  # ruff: ignore[catch-exception-or-base-exception]
+    except BaseException:
         traceback.print_exc()
+        logger.exception("The hook raised")
         code = 1
     else:
         code = 0
@@ -179,6 +181,11 @@ def _answer(conn: socket.socket, server: _Server) -> None:
         for file in (out, err):
             file.seek(0)
             outputs.append(file.read().decode(errors="replace"))
+    if code and fingerprint(*server.records) != server.fingerprint:
+        logger.info("Stopping the hook server: the code changed while a request ran")
+        os.kill(os.getppid(), signal.SIGTERM)
+        _retry_reply(conn)
+        return
     _reply(conn, code, *outputs)
 
 

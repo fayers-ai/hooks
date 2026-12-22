@@ -41,7 +41,7 @@ class _NotStartedError(Exception):
 
 
 class _RetryError(_NotStartedError):
-    """The server answered `retry`, so nothing ran."""
+    """The server answered `retry`, so the event runs again on fresh code."""
 
 
 def _connect(socket_path: Path) -> socket.socket:
@@ -124,11 +124,20 @@ def _read_reply(conn: socket.socket) -> tuple[int, str, str]:
     Returns:
         The exit status, stdout and stderr. A server that dies, times out or sends a malformed reply allows
         with a warning.
+
+    Raises:
+        _RetryError: The reply asks for a retry on fresh code.
     """
+    reply = None
     try:
         header = _read_exact(conn, _LENGTH.size)
         body = _read_exact(conn, _LENGTH.unpack(header)[0]) if header else None
         reply = json.loads(body) if body else None
+    except (OSError, ValueError, TypeError):
+        pass
+    if isinstance(reply, dict) and reply.get("retry"):
+        raise _RetryError
+    try:
         if isinstance(reply, dict):
             return int(reply.get("code", 0)), str(reply.get("stdout", "")), str(reply.get("stderr", ""))
     except (OSError, ValueError, TypeError):
