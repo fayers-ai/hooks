@@ -35,7 +35,7 @@ from cline_hooks.state.track.finished import finished_keys, live_keys, mark_fini
 from cline_hooks.state.track.memory import has_memory_writes, record_memory_write
 from cline_hooks.state.track.skills import is_skill_called, record_skill
 from cline_hooks.state.track.workspace import record_workspace, should_note_workspace_change
-from tests.conftest import CanonicalProtocol
+from tests.conftest import CanonicalProtocol, assert_subagent_state_key
 
 
 def _task_start(
@@ -238,8 +238,7 @@ class TestHandleTaskStart:
             ),
         ):
             self._run(hook)
-        assert captured.get("task_id") == "task-1:agent-7"
-        assert captured.get("agent_id") == "agent-7"
+        assert_subagent_state_key(captured)
 
     def _run_raw(self, hook: HookInputTaskStart) -> str:
         output: list[str] = []

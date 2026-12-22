@@ -17,7 +17,7 @@ from cline_hooks.frontends.pi import PiProtocol
 from cline_hooks.handlers.commands import CommandRule
 from cline_hooks.handlers.hooks.pre_tool_use import handle_pre_tool_use
 from cline_hooks.state.store import TaskStateStore
-from tests.conftest import UNSUPPORTED_SYNTAX, CanonicalProtocol
+from tests.conftest import BASE_PAYLOAD, UNSUPPORTED_SYNTAX, parse_data
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -25,21 +25,10 @@ if TYPE_CHECKING:
 
     from pytest_mock import MockerFixture
 
-    from cline_hooks.core.hook.models import HookInput, HookInputPreToolUse
+    from cline_hooks.core.hook.models import HookInputPreToolUse
 
 
-def parse_data(raw: str) -> HookInput:
-    return CanonicalProtocol().parse(RawPayload.from_stdin(raw))
-
-
-_BASE = {
-    "clineVersion": "1.0.0",
-    "timestamp": "0",
-    "taskId": "task-1",
-    "userId": "user-1",
-    "workspaceRoots": [],
-    "hookName": "PreToolUse",
-}
+_BASE = {**BASE_PAYLOAD, "hookName": "PreToolUse"}
 
 
 def _make_hook(

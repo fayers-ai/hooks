@@ -14,7 +14,6 @@ from cline_hooks.core.plugin import (
 )
 from cline_hooks.core.protocol import (
     Protocol,
-    RawPayload,
     set_protocol,
 )
 from cline_hooks.frontends.claude_code.protocol import ClaudeCodeProtocol
@@ -23,27 +22,15 @@ from cline_hooks.handlers.hooks.user_prompt import (
     _is_agent_message,
     handle_user_prompt_submit,
 )
-from tests.conftest import CanonicalProtocol
+from tests.conftest import BASE_PAYLOAD, CanonicalProtocol, assert_subagent_state_key, parse_data
 
 if TYPE_CHECKING:
     from cline_hooks.core.hook.models import (
-        HookInput,
         HookInputUserPromptSubmit,
     )
 
 
-def parse_data(raw: str) -> HookInput:
-    return CanonicalProtocol().parse(RawPayload.from_stdin(raw))
-
-
-_BASE = {
-    "clineVersion": "1.0.0",
-    "timestamp": "0",
-    "taskId": "task-1",
-    "userId": "user-1",
-    "workspaceRoots": [],
-    "hookName": "UserPromptSubmit",
-}
+_BASE = {**BASE_PAYLOAD, "hookName": "UserPromptSubmit"}
 
 
 def _make_hook(user_message: str = "") -> HookInputUserPromptSubmit:
@@ -259,8 +246,7 @@ class TestPluginMessageForwarding:
             contextlib.suppress(SystemExit),
         ):
             handle_user_prompt_submit(hook)
-        assert captured.get("task_id") == "task-1:agent-7"
-        assert captured.get("agent_id") == "agent-7"
+        assert_subagent_state_key(captured)
 
 
 def test_a_pi_fork_that_inherits_the_lead_prefix_gets_no_time_note(pi_fork_inherits: bool) -> None:
