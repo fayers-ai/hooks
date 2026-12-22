@@ -3,6 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 import re
 
+from fai_core.definitions.ai.frontends.opencode import Opencode
+from fai_core.definitions.ai.frontends.pi import Pi
 import pytest
 
 import cline_hooks
@@ -10,9 +12,9 @@ from cline_hooks.uninstall import CLINE_HOOK_NAMES, uninstall_cline
 
 _SRC = Path(cline_hooks.__file__).parent
 _GENERATED = [
-    _SRC / "frontends" / "pi" / "extension.ts",
-    _SRC / "frontends" / "opencode" / "plugin.ts",
-    _SRC / "frontends" / "pi" / "cline-hooks" / "server.ts",
+    _SRC / "frontends" / Pi.name / "extension.ts",
+    _SRC / "frontends" / Opencode.name / "plugin.ts",
+    _SRC / "frontends" / Pi.name / "cline-hooks" / "server.ts",
 ]
 _SCOPED = [
     *_GENERATED,

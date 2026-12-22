@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from fai_core.definitions.ai.frontends.pi import Pi
+
 from cline_hooks.core.protocol import get_protocol
 from cline_hooks.core.shared.legacy import warn_legacy
 from cline_hooks.state.track.agents import has_agent_use
@@ -18,7 +20,7 @@ _PI_TEAM_ACTIVE_CLAUSE = (
 
 def _is_pi() -> bool:
     spec = get_protocol().frontend_spec
-    return spec is not None and spec.name == "pi"
+    return spec is not None and spec.name == Pi.name
 
 
 def is_pi() -> bool:
