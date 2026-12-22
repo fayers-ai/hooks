@@ -66,6 +66,12 @@ def _reply(conn: socket.socket, code: int, stdout: str, stderr: str, *, flags: i
     conn.sendall(_LENGTH.pack(len(body)) + body, flags)
 
 
+def _retry_reply(conn: socket.socket) -> None:
+    """Tell the client, after the ack, to run the event again on fresh code."""
+    body = json.dumps({"retry": True}).encode()
+    conn.sendall(_LENGTH.pack(len(body)) + body)
+
+
 def _exit_code(error: SystemExit) -> int:
     """Return the exit status Python gives a process that raised `error`, printing a message code to stderr.
 

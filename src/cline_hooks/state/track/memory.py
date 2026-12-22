@@ -32,6 +32,21 @@ _MEMORY_WRITE_TOOLS: frozenset[str] = frozenset({
     "delete_entity",
     "delete_observations",
     "delete_relation",
+    "edit_observation",
+    "set_metadata",
+    "merge_observations",
+    "merge_entities",
+    "rename_entity",
+    "rename_project",
+    "delete_project",
+    "move_project_entities",
+    "move_entity_cross_scope",
+    "restore_entity",
+    "restore_observations",
+    "restore_relation",
+    "trim_observations_to_outcome",
+    "set_entity_links",
+    "vote",
 })
 
 _MEMORY_TOOLS: frozenset[str] = _MEMORY_WRITE_TOOLS | {"read_graph", "search_nodes", "get_entity_with_relations"}

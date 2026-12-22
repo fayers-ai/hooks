@@ -323,7 +323,7 @@ def _tool_hook_fields(
         hook: The canonical tool hook being parsed.
         raw_tool: The tool name as the frontend sent it.
         protocol_cls: The frontend's StandardPayloadProtocol subclass.
-        event: The core event for the payload, whose tool fields replace the ones derived here.
+        event: The core event, whose tool fields replace the derived ones (see `own_tool_names`).
 
     Returns:
         The frontend's declared fields model, or the canonical one where it
@@ -340,7 +340,10 @@ def _tool_hook_fields(
     fields_cls = protocol_cls.hook_models.get(hook) or _TOOL_HOOK_FIELDS[hook]
     validated = fields_cls.model_validate(merged)
     if event is not None and "tool_name" in event.fields:
-        return validated.model_copy(update=core_tool_fields(event))
+        core_fields = core_tool_fields(event)
+        if protocol_cls.own_tool_names and raw_tool in protocol_cls.tool_map:
+            core_fields["toolName"] = tool
+        return validated.model_copy(update=core_fields)
     return validated
 
 
@@ -422,6 +425,7 @@ class StandardPayloadProtocol(Protocol):
         tool_models: Per-tool parameter models, keyed by canonical tool.
         mcp_prefix: Prefix marking a native tool name as an MCP tool call.
         mcp_separators: Separators between server and tool in that name, in precedence order.
+        own_tool_names: Whether the frontend's own tool_map names win over the core event's tool name.
         hook_event_key: Payload key naming the native hook event.
     """
 
@@ -431,6 +435,7 @@ class StandardPayloadProtocol(Protocol):
     mcp_prefix: ClassVar[str]
     mcp_separators: ClassVar[tuple[str, ...]]
     hook_event_key: ClassVar[str] = "hook_event_name"
+    own_tool_names: ClassVar[bool] = False
 
     @classmethod
     def names_native_event(cls, payload: RawPayload) -> bool:

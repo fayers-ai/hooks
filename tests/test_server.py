@@ -368,6 +368,41 @@ def _patch_hook(body: str) -> str:
     )
 
 
+def test_a_request_that_fails_after_the_code_changed_gets_retry_and_the_server_stops(
+    server: Server, tmp_path: Path
+) -> None:
+    record = tmp_path / "site" / "dist-info" / "RECORD"
+    record.parent.mkdir(parents=True)
+    record.write_text("")
+    prelude = (
+        "import cline_hooks.hook_server.loop as loop\n"
+        f"loop.fingerprint_files = lambda: ('1', [__import__('pathlib').Path({str(record)!r})])\n"
+    )
+    server.start(
+        prelude=prelude
+        + _patch_hook(
+            f"open({str(record)!r}, 'a').write('x')\nos.utime({str(record)!r}, (1, 1))\nraise RuntimeError('boom')\n"
+        )
+    )
+
+    first, reply = request(server.socket_path, _allow_stdin(), server.env, tmp_path)
+
+    assert first == _ACK
+    assert reply is not None
+    assert reply["retry"] is True
+    assert server.process is not None
+    assert server.process.wait(timeout=_START_SECONDS) == 0
+
+
+def test_a_hook_that_raises_logs_its_traceback(server: Server, tmp_path: Path) -> None:
+    server.start(prelude=_patch_hook("raise RuntimeError('boom')\n"))
+
+    request(server.socket_path, _allow_stdin(), server.env, tmp_path)
+
+    logs = "".join(path.read_text() for path in server.home.rglob("*.log"))
+    assert "RuntimeError: boom" in logs
+
+
 def test_a_child_that_exits_without_a_reply_gives_eof_after_the_ack_at_once(server: Server, tmp_path: Path) -> None:
     server.start(prelude=_patch_hook("os._exit(1)\n"))
     started = time.monotonic()
@@ -588,3 +623,12 @@ def test_a_served_call_logs_its_total_and_handler_time_and_timings_prints_them(s
     frontend = _FIXTURES[0].stem
     line = next(line for line in completed.stdout.splitlines() if line.startswith(frontend))
     assert re.fullmatch(rf"{frontend} +n=2 +total p50=[\d.]+ p99=[\d.]+ ms +handler p50=[\d.]+ p99=[\d.]+ ms", line)
+
+
+def test_the_server_logs_its_pid_and_socket_path_when_it_starts(server: Server) -> None:
+    server.start()
+    log_file = server.home / "llm-prompts" / "cline-hooks" / "state" / "cline-hooks.log"
+    wait_for(lambda: log_file.exists() and "Started the hook server" in log_file.read_text())
+
+    assert server.process is not None
+    assert f"Started the hook server pid={server.process.pid} socket={server.socket_path}" in log_file.read_text()
