@@ -7,7 +7,7 @@ Plugins add command rules, build tool detection, research tools, tooling notes, 
 - Build tool detection and build failure alerts
 - Shell command rules, such as `rm -f`, commit messages, inline JSON parsing and the push block
 - Fixup guard: blocks a new commit that overlaps an unpushed one
-- Skill guard: when a command or edit needs a skill, or a part file, that is not read yet, delivers its text. A command that needs a skill is blocked until the skill is read, and the block carries the skill text. Parts attach their text and let the call run. The `skill-commands.json` file in the installed skills directory maps each command to its skills, as `{"<command>": [{"skill": "<name>", "block": <bool>}]}`
+- Skill guard: when a command or edit needs a skill, or a part file, that is not read yet, delivers its text. A command that needs a skill is blocked until the skill is read, and the block carries the skill text. Parts attach their text and let the call run. A read-only git call delivers the installed text of a skill that other git calls need, and runs without a block. The `skill-commands.json` file in the installed skills directory maps each command to its skills, as `{"<command>": [{"skill": "<name>", "block": <bool>}]}`
 - File structure note: a new file that takes a folder to `MAX_FILES_PER_FOLDER` (`plugins/file_structure.py`) gets a note to use a subfolder, except at the repo root
 - Guards for files managed by llm-prompts
 - Research lookups, and the research trace at `Stop`
