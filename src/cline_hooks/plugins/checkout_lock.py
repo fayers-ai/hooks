@@ -124,10 +124,9 @@ def _git_target(words: list[str], base: str) -> tuple[str | None, str | None]:
 def _pre_tool_use(kwargs: PreToolUseKwargs, *, take: bool) -> HookResult | None:
     if kwargs.tool_name not in FILE_EDIT_TOOLS:
         return None
-    path = cast("FileEditParameters", parameters_for(kwargs.tool_name, kwargs.parameters)).path
-    claims: list[tuple[list[str | None], bool]] = [
-        ([path and resolve_target(path, _base(kwargs.workspace_roots))], False)
-    ]
+    edited = cast("FileEditParameters", parameters_for(kwargs.tool_name, kwargs.parameters)).all_paths
+    base = _base(kwargs.workspace_roots)
+    claims: list[tuple[list[str | None], bool]] = [([resolve_target(path, base) for path in edited], False)]
     message = _claim(claims, kwargs.task_id, take=take)
     return HookResult(block=message) if message else None
 

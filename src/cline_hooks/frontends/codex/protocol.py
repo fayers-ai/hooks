@@ -9,10 +9,12 @@ from cline_hooks.core.protocol import exit_allow, exit_block
 from cline_hooks.core.vocabulary import CanonicalTool
 from cline_hooks.frontends.claude_code.protocol import ClaudeCodeHookSpec
 from cline_hooks.frontends.codex.install import CodexInstaller, home_dir
+from cline_hooks.frontends.codex.models import CodexApplyPatchParams
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from cline_hooks.core.payload import ToolParams
     from cline_hooks.core.protocol import RawPayload
 
 
@@ -26,8 +28,8 @@ if TYPE_CHECKING:
 class CodexProtocol(ClaudeCodeHookSpec):
     """Codex hook protocol.
 
-    Codex reuses Claude Code's hook JSON shape and native tool names, except
-    its own ask tool, so it inherits that payload spec: its output channel is
+    Codex reuses Claude Code's hook JSON shape but has its own tool names and
+    `apply_patch` input, so it inherits that payload spec: its output channel is
     the plain exit-code contract, and its transcript format is undocumented.
     Only the `turn_id` field Codex adds to its turn-scoped events tells a Codex
     payload from a Claude Code one. Events without it, such as `SessionStart`,
@@ -35,9 +37,20 @@ class CodexProtocol(ClaudeCodeHookSpec):
     names the frontend.
     """
 
+    own_tool_names: ClassVar[bool] = True
     tool_map: ClassVar[Mapping[str, CanonicalTool]] = {
-        **{name: tool for name, tool in ClaudeCodeHookSpec.tool_map.items() if tool is not CanonicalTool.ASK_USER},
+        "Bash": CanonicalTool.SHELL,
+        "exec_command": CanonicalTool.SHELL,
+        "apply_patch": CanonicalTool.EDIT,
+        "spawn_agent": CanonicalTool.SPAWN_AGENT,
+        "send_input": CanonicalTool.SEND_MESSAGE,
+        "web_search": CanonicalTool.WEB_SEARCH,
+        "update_plan": CanonicalTool.BOOKKEEPING,
         "request_user_input": CanonicalTool.ASK_USER,
+    }
+    tool_models: ClassVar[Mapping[CanonicalTool, type[ToolParams]]] = {
+        **ClaudeCodeHookSpec.tool_models,
+        CanonicalTool.EDIT: CodexApplyPatchParams,
     }
 
     @classmethod

@@ -54,9 +54,9 @@ def changed_paths(fields: PostToolUseFields, cwd: str) -> list[str]:
     """
     found = []
     if fields.toolName in FILE_EDIT_TOOLS and fields.success:
-        path = cast("FileEditParameters", parameters_for(fields.toolName, fields.parameters)).path
-        resolved = resolve_target(path, cwd) if path else None
-        found = [_real_path(os.path.normpath(resolved))] if resolved else []
+        edited = cast("FileEditParameters", parameters_for(fields.toolName, fields.parameters)).all_paths
+        resolved = [resolve_target(path, cwd) for path in edited]
+        found = [_real_path(os.path.normpath(path)) for path in resolved if path]
     elif fields.toolName == CanonicalTool.SHELL:
         command = ShellParameters.build(fields.parameters).command
         if fields.success and isinstance(command, str) and command.strip():

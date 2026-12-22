@@ -83,8 +83,8 @@ def _pre_tool_use_guard(**kwargs: object) -> HookResult | None:
     if tool_name not in {CanonicalTool.EDIT, CanonicalTool.WRITE}:
         return None
     parameters = cast("dict[str, Any]", kwargs.get("parameters") or {})
-    file_path = FileEditParameters.build(parameters).path
-    if not file_path or not _is_managed_path(file_path):
+    file_path = next((path for path in FileEditParameters.build(parameters).all_paths if _is_managed_path(path)), None)
+    if file_path is None:
         return None
     return HookResult(
         block=(
