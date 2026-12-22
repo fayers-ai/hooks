@@ -11,10 +11,19 @@
 
 ### Bug Fixes
 
-* **codex:** map Codex's own tool names and parse apply_patch paths ([#690](https://github.com/fayers-ai/hooks/issues/690)) ([64e7891](https://github.com/fayers-ai/hooks/commit/64e789110150ec803c272da6942b05eb96121302))
 * count every mcp-memory write tool as a memory write ([#692](https://github.com/fayers-ai/hooks/issues/692)) ([6cdbadb](https://github.com/fayers-ai/hooks/commit/6cdbadb69786f1c39b8273b80b6cef56176c72b8))
-* **plugins:** deliver the git-usage skill on the first read-only git call ([#688](https://github.com/fayers-ai/hooks/issues/688)) ([9b8b821](https://github.com/fayers-ai/hooks/commit/9b8b82122deec44493d1084eeb9da879dd224027))
-* **server:** retry a request that fails after the code was reinstalled ([#689](https://github.com/fayers-ai/hooks/issues/689)) ([fa22508](https://github.com/fayers-ai/hooks/commit/fa22508e389ceb709e1e6017c0d4ca4bcd9e5f10))
+
+#### codex
+
+* map Codex's own tool names and parse apply_patch paths ([#690](https://github.com/fayers-ai/hooks/issues/690)) ([64e7891](https://github.com/fayers-ai/hooks/commit/64e789110150ec803c272da6942b05eb96121302))
+
+#### plugins
+
+* deliver the git-usage skill on the first read-only git call ([#688](https://github.com/fayers-ai/hooks/issues/688)) ([9b8b821](https://github.com/fayers-ai/hooks/commit/9b8b82122deec44493d1084eeb9da879dd224027))
+
+#### server
+
+* retry a request that fails after the code was reinstalled ([#689](https://github.com/fayers-ai/hooks/issues/689)) ([fa22508](https://github.com/fayers-ai/hooks/commit/fa22508e389ceb709e1e6017c0d4ca4bcd9e5f10))
 
 ## [0.20.2](https://github.com/fayers-ai/hooks/compare/v0.20.1...v0.20.2) (2026-12-21)
 
