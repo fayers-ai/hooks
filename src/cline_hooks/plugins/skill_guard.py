@@ -102,8 +102,11 @@ def _missing_for_command(command: str, task_id: str) -> tuple[list[str], frozens
     commands = extract_commands(parsed)
 
     skills = required_skills_for([cmd.name for cmd in commands if not is_read_only_git(cmd)])
+    # A read-only git call delivers the installed skill early, so the first write call is not blocked.
+    early = required_skills_for([cmd.name for cmd in commands if is_read_only_git(cmd)])
+    early_skills = [skill for skill in early if skill not in skills and installed_skill_file(skill)]
     parts = [part for matches, part in _SHELL_PART_REQUIREMENTS for cmd in commands if matches(cmd)]
-    return _missing(task_id, list(skills), parts), frozenset(skills)
+    return _missing(task_id, [*skills, *early_skills], parts), frozenset(skills)
 
 
 def _missing_for_edit(
