@@ -109,7 +109,13 @@ class FileEditParameters(ToolParameters):
     """Parameters for a file edit or write tool call."""
 
     path: str = ""
+    paths: list[str] = Field(default_factory=list)
     diff: str = ""
+
+    @property
+    def all_paths(self) -> list[str]:
+        """Every path the call touches: `paths` where the frontend gives them, else `path`."""
+        return list(self.paths) or ([self.path] if self.path else [])
 
 
 @parameter_model(CanonicalTool.SKILL)

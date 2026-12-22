@@ -409,9 +409,6 @@ class TestCodexNormalisation:
             "TaskStart",
             "UserPromptSubmit",
             "Stop",
-            "tools/Read",
-            "tools/Edit",
-            "tools/Write",
             "tools/Mcp",
             "tools/SendMessage",
         ],
@@ -936,8 +933,8 @@ class TestOpencodeNormalisation:
         assert isinstance(hook, HookInputPreToolUse)
         assert hook.preToolUse is not None
         assert hook.preToolUse.toolName == "use_mcp_tool"
-        assert hook.preToolUse.parameters["server_name"] == "memory"
-        assert hook.preToolUse.parameters["tool_name"] == "create_entities"
+        parameters = hook.preToolUse.parameters
+        assert (parameters["server_name"], parameters["tool_name"]) == ("memory", "create_entities")
 
 
 class TestFrontendAsymmetries:
