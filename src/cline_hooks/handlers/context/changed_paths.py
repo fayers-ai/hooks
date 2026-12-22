@@ -4,16 +4,15 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
-from cline_hooks.core.parameters import ShellParameters, parameters_for
+from cline_hooks.core.parameters import FileEditParameters, ShellParameters
 from cline_hooks.core.vocabulary import FILE_EDIT_TOOLS, CanonicalTool
 from cline_hooks.handlers.commands import changed_targets, extract_commands, parse_command, resolve_target
 from cline_hooks.handlers.search_scope import effective_cwd
 
 if TYPE_CHECKING:
     from cline_hooks.core.hook.models import PostToolUseFields
-    from cline_hooks.core.parameters import FileEditParameters
 
 
 def _real_path(path: str) -> str:
@@ -54,7 +53,7 @@ def changed_paths(fields: PostToolUseFields, cwd: str) -> list[str]:
     """
     found = []
     if fields.toolName in FILE_EDIT_TOOLS and fields.success:
-        path = cast("FileEditParameters", parameters_for(fields.toolName, fields.parameters)).path
+        path = FileEditParameters.build(fields.parameters).path
         resolved = resolve_target(path, cwd) if path else None
         found = [_real_path(os.path.normpath(resolved))] if resolved else []
     elif fields.toolName == CanonicalTool.SHELL:

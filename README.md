@@ -34,4 +34,4 @@ fai-hooks install kiro ~/.kiro/agents/my-agent.json
 
 - [Configuration](docs/configuration.md): env vars and command notes
 - [Frontends](docs/frontends.md): install notes and the hooks each assistant fires
-- [Plugins](docs/plugins.md): what the bundled plugins do and how to write your own
+- [Plugins](docs/plugins.md): how to write your own

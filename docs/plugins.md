@@ -2,25 +2,7 @@
 
 Plugins add command rules, build tool detection, research tools, tooling notes, and notes or blocks on any hook. Each extension point belongs to one owning plugin, and other plugins contribute to it.
 
-`fai-hooks plugins` lists the loaded plugins, bundled and installed, and their extension points. The bundled plugins are in `src/cline_hooks/plugins/` and cover:
-
-- Build tool detection and build failure alerts
-- Shell command rules, such as `rm -f`, commit messages, inline JSON parsing and the push block
-- Fixup guard: blocks a new commit that overlaps an unpushed one
-- Skill guard: when a command or edit needs a skill, or a part file, that is not read yet, delivers its text. A command that needs a skill is blocked until the skill is read, and the block carries the skill text. Parts attach their text and let the call run. The `skill-commands.json` file in the installed skills directory maps each command to its skills, as `{"<command>": [{"skill": "<name>", "block": <bool>}]}`
-- File structure note: a new file that takes a folder to `MAX_FILES_PER_FOLDER` (`plugins/file_structure.py`) gets a note to use a subfolder, except at the repo root
-- Guards for files managed by llm-prompts
-- Research lookups, and the research trace at `Stop`
-- Tooling notes, startup blocks and context usage notes
-- Nudges for commit size, retrospectives, memory, delegation, plan handoff and stopped subagents
-- Handoff acknowledgement between sessions
-- Checkout lock: one editing session per file and per git working tree
-- Bash timeout: a Pi bash call with no timeout gets `DEFAULT_BASH_TIMEOUT_SECONDS` (`plugins/bash_timeout.py`)
-- Writer redirect: a Pi writer's edit in the primary checkout goes to its worktree
-- Build redirect: a build piped into `grep`, `head` or `tail` writes to a log that the filter reads, where the frontend allows a rewrite. Other filtered builds are blocked
-- Fork watch: a Pi fork's `llm-prompts watch` call is blocked with how to wait, unless it is a single plain watch call with `--help` or a `--timeout` from 0 to 600 seconds
-- Fork guard: a lead's test run or debugger gets a note to use a fork, and a read of a file over `_LARGE_FILE_THRESHOLD` lines (`plugins/tool_guards.py`) is blocked and sent to a fork
-- Tracking of skill loads, memory writes, agent spawns and MCP tool use
+cline-hooks ships no plugins of its own. Plugins are external packages. `fai-hooks plugins` lists the loaded plugins and their extension points.
 
 ## Creating a plugin
 
@@ -89,7 +71,7 @@ my-plugins = "my_package.plugins"
 
 3. Install your package next to cline-hooks, then rerun `cline-hook install pi` if you use pi, so its extension knows your recover script.
 
-Entry points load after the bundled plugins, sorted by name, then value. An entry point plugin whose class name matches a bundled plugin replaces it, in the bundled plugin's place. `plugins_override` takes the final plugin set, so it skips this replacement. A plugin that fails to load or register, or that still defines a removed `get_*` method, is reported at TaskStart to both the agent and the user. For an entry point that fails to load, the report names its distribution and says to run `<distribution>-recover` when that script is on PATH, or to reinstall the distribution. In pi, a `cline-hook` that cannot start, times out or exits with an error at session start is reported the same way, naming the `<distribution>-recover` script of cline-hooks or a plugin distribution found on PATH (by name) or next to `cline-hook` (by full path), or else says to reinstall and rerun `cline-hook install pi`.
+Entry points load sorted by name, then value. A plugin that fails to load or register, or that still defines a removed `get_*` method, is reported at TaskStart to both the agent and the user. For an entry point that fails to load, the report names its distribution and says to run `<distribution>-recover` when that script is on PATH, or to reinstall the distribution. In pi, a `cline-hook` that cannot start, times out or exits with an error at session start is reported the same way, naming the `<distribution>-recover` script of cline-hooks or a plugin distribution found on PATH (by name) or next to `cline-hook` (by full path), or else says to reinstall and rerun `cline-hook install pi`.
 
 A distribution can ship a recover script that repairs its install. It is named `<distribution>-recover`, as written or PEP 503 normalized (`My_Plugin` gives `My_Plugin-recover` or `my-plugin-recover`). It must be executable and on PATH. Pi also accepts one next to `cline-hook` and then names its full path. Pi ignores relative PATH entries. The distribution may write it at runtime instead of declaring it as a console script, as llm-prompts does with `llm-prompts-recover`.
 
@@ -113,29 +95,9 @@ class TurnWatcher(HooksPlugin):
 
 ## Extension points
 
-<!-- EXTENSION_POINTS_START -->
-| Extension point | Owner | Purpose | Return |
-|-----------------|-------|---------|--------|
-| `build_commands()` | `BuildToolsPlugin` | Return command names that are considered build tools. | `frozenset[str]` |
-| `command_rules()` | `CommandRulesPlugin` | Return CommandRule instances this plugin wants to enforce. | `list[CommandRule]` |
-| `ecosystem_tooling_note(workspace_roots)` | `EcosystemPlugin` | Return this plugin's ecosystem tooling note for these workspace roots. | `ToolingNote \| None` |
-| `research_tools()` | `ResearchPlugin` | Return the tools that count as research lookups, with their detail extractors. | `dict[str, Callable[[dict[str, Any]], str]]` |
-| `startup_blocks(workspace_roots)` | `StartupBlocksPlugin` | Return the startup blocks this plugin injects at session start. | `list[StartupBlock]` |
-<!-- EXTENSION_POINTS_END -->
-
 `on_hook` is not an extension point. Every plugin that applies gets each hook event, in registration order.
 
-## Merge rules
-
-Contributions run `tryfirst` first, then the last-registered plugin first, so entry point plugins come before bundled ones. A contribution that is `None`, raises, or has the wrong type is skipped. Raising or a wrong type is logged against the plugin.
-
-| Extension point | Merge rule |
-|-----------------|------------|
-| `build_commands` | The union of all contributions. |
-| `command_rules` | Concatenated in order. The first matching rule wins. |
-| `research_tools` | Merged in order. The first entry for a tool name wins. |
-| `ecosystem_tooling_note` | The generic note unless one replaces it, then replacing notes, then additive notes. |
-| `startup_blocks` | Joined, filtered by flags and sorted by (order, title). Each body gets the characters left. A body over budget becomes its fallback note, and a fallback note that does not fit is dropped. |
+A plugin owns an extension point, and other plugins contribute to it. Contributions run `tryfirst` first, then the last-registered plugin first. A contribution that is `None`, raises, or has the wrong type is skipped. Raising or a wrong type is logged against the plugin.
 
 ## Owning an extension point
 

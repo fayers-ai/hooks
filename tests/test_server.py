@@ -14,7 +14,6 @@ import textwrap
 import time
 from typing import TYPE_CHECKING, Any
 
-import git
 import pytest
 
 from cline_hooks.proc.scope import in_user_scope
@@ -173,24 +172,6 @@ def test_a_served_call_answers_and_writes_state_as_the_in_process_call_does(
         results.append((completed.returncode, stdout, completed.stderr, state_files(client_home)))
 
     assert results[1] == results[0]
-
-
-def test_a_served_checkout_lock_records_the_agent_pid(server: Server, tmp_path: Path) -> None:
-    repo = tmp_path / "repo"
-    git.Repo.init(repo)
-    payload = {
-        "hook_event_name": "tool_call",
-        "cwd": str(repo),
-        "session_id": "one",
-        "tool_name": "bash",
-        "tool_input": {"command": "echo x > notes.txt"},
-    }
-    server.start()
-
-    hook_call(json.dumps(payload) + "\n", {**server.env, "CLINE_HOOKS_SERVER": "1"}, repo)
-
-    locks = json.loads((server.home / "llm-prompts" / "cline-hooks" / "state" / "checkout-locks.json").read_text())
-    assert [lock["pid"] for lock in locks] == [os.getpid()]
 
 
 def hook_call(stdin: str, env: dict[str, str], cwd: Path) -> subprocess.CompletedProcess[str]:
