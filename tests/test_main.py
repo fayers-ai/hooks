@@ -493,6 +493,15 @@ class ElsewhereTalker(Talker):
         return [CommandRule(command="faketool", message="talker rule blocked faketool")]
 
 
+_EXITS_ON_HOOK = """
+from cline_hooks.plugin_api import HooksPlugin
+
+class Exiting(HooksPlugin):
+    def on_hook(self, hook_name, **kwargs):
+        raise SystemExit("bad config")
+"""
+
+
 def _run_plugins_verb(*args: str) -> None:
     with patch("sys.argv", ["cline-hook", "plugins", *args]), pytest.raises(SystemExit) as excinfo:
         main()
@@ -566,6 +575,31 @@ class TestPluginToggles:
         output = "\n".join(_run_main(_TASK_START_PAYLOAD))
         assert "BrokenTalker failed on TaskStart" in output
         assert output.count("talker saw TaskStart") == 1
+
+    @pytest.mark.usefixtures("fresh_plugin_cache")
+    @pytest.mark.parametrize(
+        ("path", "source"),
+        [
+            ("fakeep_exit.py", "raise SystemExit('bad config')\n"),
+            ("fakeep_exit/broken.py", "raise SystemExit('bad config')\n"),
+            ("fakeep_exit.py", _EXITS_ON_HOOK),
+        ],
+        ids=["module-load", "package-load", "run"],
+    )
+    def test_a_plugin_that_exits_leaves_the_block_of_another_plugin(
+        self, path: str, source: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        module = tmp_path / path
+        module.parent.mkdir(exist_ok=True)
+        module.write_text(source)
+        values = {"a": "fakeep_exit", "b": f"{__name__}:ElsewhereTalker"}
+        entry_points = [importlib.metadata.EntryPoint(name, value, "cline_hooks") for name, value in values.items()]
+        monkeypatch.setattr(importlib.metadata, "entry_points", lambda **_kwargs: entry_points)
+        shell = {"toolName": "execute_command", "parameters": {"command": "ls"}}
+
+        output = "\n".join(_run_main({**_PRE_TOOL_USE_PAYLOAD, "preToolUse": shell}))
+
+        assert "talker blocked ls" in output
 
     def test_the_list_shows_whether_each_plugin_applies_to_the_current_directory(
         self, use_plugins: Callable[..., None], capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch

@@ -120,7 +120,7 @@ def record_research_use(
             continue
         try:
             detail = str(extractor(arguments) or "")
-        except Exception:
+        except (Exception, SystemExit):
             logger.exception("Research detail extractor for %s failed", research_tool)
             detail = ""
         record_research(task_id, research_tool, detail, agent)
