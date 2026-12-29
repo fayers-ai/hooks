@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/fayers-ai/hooks/compare/v0.21.0...v0.22.0) (2026-12-29)
+
+
+### Features
+
+* export parse_command from plugin_api ([#699](https://github.com/fayers-ai/hooks/issues/699)) ([95737bf](https://github.com/fayers-ai/hooks/commit/95737bff072a29cf33ca0b20dca6a013073e52ce))
+
 ## [0.21.0](https://github.com/fayers-ai/hooks/compare/v0.20.2...v0.21.0) (2026-12-22)
 
 
