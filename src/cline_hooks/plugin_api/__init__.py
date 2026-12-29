@@ -12,7 +12,7 @@ from cline_hooks.core.hook.hook_kwargs import (
 from cline_hooks.core.plugin import HookResult, HooksPlugin, UserFacingNote, collect_contributions, hookimpl, hookspec
 from cline_hooks.core.shared.specs import StartupBlock, ToolingNote
 from cline_hooks.core.vocabulary import CanonicalHook, CanonicalTool, PluginScope
-from cline_hooks.handlers.commands import CommandRule, ParsedCommand, extract_commands
+from cline_hooks.handlers.commands import CommandRule, ParsedCommand, extract_commands, parse_command
 from cline_hooks.model import ModelBackend, ModelReply, ModelRequest, complete_model
 
 __all__ = [
@@ -39,4 +39,5 @@ __all__ = [
     "extract_commands",
     "hookimpl",
     "hookspec",
+    "parse_command",
 ]

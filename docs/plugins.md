@@ -51,7 +51,7 @@ class MyPlugin(HooksPlugin):
         return None
 ```
 
-   `cline_hooks.plugin_api` is the stable import path for plugins. Import everything a plugin uses from it, not from the modules behind it. It also exports `HookKwargs`, `PreShellKwargs`, `ToolFailedKwargs` and `TrackToolUseKwargs`. Build one from `kwargs` with its `build` method, after checking `hook_name`. It also exports `CanonicalHook`, `CanonicalTool`, `PluginScope`, `UserFacingNote`, `StartupBlock`, `ParsedCommand` and `extract_commands`.
+   `cline_hooks.plugin_api` is the stable import path for plugins. Import everything a plugin uses from it, not from the modules behind it. It also exports `HookKwargs`, `PreShellKwargs`, `ToolFailedKwargs` and `TrackToolUseKwargs`. Build one from `kwargs` with its `build` method, after checking `hook_name`. It also exports `CanonicalHook`, `CanonicalTool`, `PluginScope`, `UserFacingNote`, `StartupBlock`, `ParsedCommand`, `parse_command` and `extract_commands`.
 
    `on_hook` kwargs also carry `headless`, a bool. It is true when the session has no UI, such as a pi session started with `-p` or with `PI_CONTEXT_HEADLESS=1`. It is false on frontends that do not report it. A plugin that writes for a person to read, such as a startup block, can skip a headless session.
 
@@ -140,7 +140,7 @@ CommandRule(
 
 A `validator` gets `(cmd: ParsedCommand, all_commands: list[ParsedCommand])` and returns `True` to block.
 
-Parse a shell command with `parse_command` from `cline_hooks.handlers.commands`, never `bashlex.parse`. It raises `bashlex.errors.ParsingError` on a command bashlex cannot finish parsing. Pass the result to `extract_commands`.
+Parse a shell command with `parse_command` from `cline_hooks.plugin_api`, never `bashlex.parse`. It raises `bashlex.errors.ParsingError` on a command bashlex cannot finish parsing. Pass the result to `extract_commands`.
 
 ## Session counts
 
