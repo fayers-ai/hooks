@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.1](https://github.com/fayers-ai/hooks/compare/v0.22.0...v0.22.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* keep running when a plugin exits ([#701](https://github.com/fayers-ai/hooks/issues/701)) ([06cc8c8](https://github.com/fayers-ai/hooks/commit/06cc8c8454cdb6c72b7a552e73d2eed1a4b8224d))
+
 ## [0.22.0](https://github.com/fayers-ai/hooks/compare/v0.21.0...v0.22.0) (2026-12-29)
 
 
