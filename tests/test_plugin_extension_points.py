@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from cline_hooks.core.plugin import HooksPlugin, collect_contributions, hookimpl, plugins_override
 from tests.conftest import GreeterOwner, GreeterSpec
 
@@ -8,7 +10,7 @@ def greeter(result: object) -> HooksPlugin:
     class Greeter(HooksPlugin):
         @hookimpl
         def greetings(self, name: str) -> object:
-            if isinstance(result, Exception):
+            if isinstance(result, BaseException):
                 raise result
             return result
 
@@ -21,8 +23,9 @@ def collect_greetings(plugins: list[HooksPlugin]) -> list[list[str]]:
 
 
 class TestCollectContributions:
-    def test_a_raising_contribution_leaves_the_other_contributions(self) -> None:
-        plugins = [GreeterOwner(), greeter(RuntimeError("boom")), greeter(["hello Ada"])]
+    @pytest.mark.parametrize("error", [RuntimeError("boom"), SystemExit("boom")])
+    def test_a_raising_contribution_leaves_the_other_contributions(self, error: BaseException) -> None:
+        plugins = [GreeterOwner(), greeter(error), greeter(["hello Ada"])]
 
         assert collect_greetings(plugins) == [["hello Ada"]]
 

@@ -217,7 +217,7 @@ def collect_hook_results(plugins: list[HooksPlugin], hook_name: str, **kwargs: o
             result = plugin.on_hook(hook_name, logger=plugin_logger, **kwargs) if applies_here(plugin) else None
         except MemoryError:
             raise
-        except Exception as exc:
+        except (Exception, SystemExit) as exc:
             plugin_logger.exception("Hook raised on command: %r", cmd := str(kwargs.get("command", "")))
             result = HookResult(notes=[f"{(name := type(plugin).__name__)} failed on {hook_name}, so it was skipped."])
             if plugin.fails_closed and hook_name in PRE_TOOL_HOOKS and not re.fullmatch(rf"{DISABLE_PLUGIN} \w+", cmd):
@@ -390,7 +390,7 @@ def _package_plugins(package: ModuleType) -> list[HooksPlugin]:
     for name in sorted(info.name for info in pkgutil.iter_modules(package.__path__, package.__name__ + ".")):
         try:
             plugins.extend(_module_plugins(importlib.import_module(name)))
-        except Exception:
+        except (Exception, SystemExit):
             logger.exception("Failed to load plugin module: %s", name)
             _plugin_cache.add_load_failure(f"Plugin module {name} failed to load and is ignored")
     return plugins
@@ -467,7 +467,7 @@ def load_plugins() -> list[HooksPlugin]:
     for ep in sorted(importlib.metadata.entry_points(group=ENTRY_POINT_GROUP), key=lambda ep: (ep.name, ep.value)):
         try:
             loaded.extend(_entry_point_plugins(ep.load()))
-        except Exception:
+        except (Exception, SystemExit):
             logger.exception("Failed to load external plugin: %s", ep.name)
             _plugin_cache.add_load_failure(_external_load_failure(ep))
 
@@ -590,7 +590,7 @@ def collect_contributions[T](spec: Callable[..., object], expected: type[T], **k
         contributor_logger = impl.plugin.logger.getChild(spec.__name__)
         try:
             result = impl.function(*(kwargs[name] for name in impl.argnames)) if applies_here(impl.plugin) else None
-        except Exception:
+        except (Exception, SystemExit):
             contributor_logger.exception("Contribution raised")
             continue
         if result is None:
